@@ -3,7 +3,6 @@ import { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import prisma from "@/prisma/client";
-import { PrismaClient } from "@prisma/client";
 import { z } from "zod";
 
 export const AuthOptions: NextAuthOptions = {
@@ -12,7 +11,7 @@ export const AuthOptions: NextAuthOptions = {
     CredentialsProvider({
       name: "Credentials",
       credentials: {
-        email: { label: "Email", type: "text", placeholder: "jsmith@example.com" },
+        email: { label: "Email", type: "text", placeholder: "ABC@example.com" },
         password: { label: "Password", type: "password" },
       },
       authorize: async (credentials) => {
@@ -21,7 +20,7 @@ export const AuthOptions: NextAuthOptions = {
         // Input validation
         const schema = z.object({
           email: z.string().email(),
-          password: z.string().min(8),
+          password: z.string().min(3),
         });
 
         const parsed = schema.safeParse(credentials);
@@ -48,7 +47,7 @@ export const AuthOptions: NextAuthOptions = {
           );
         }
 
-        const isValidPassword = await bcrypt.compare(password, user.password);
+        const isValidPassword = await bcrypt.compare(password, user.password!);
 
         if (!isValidPassword) {
           const failedAttempts = user.failedAttempts + 1;
@@ -66,7 +65,9 @@ export const AuthOptions: NextAuthOptions = {
           });
 
           if (lockoutUntil) {
-            throw new Error("Too many failed attempts. Try again in 15 minutes.");
+            throw new Error(
+              "Too many failed attempts. Try again in 15 minutes."
+            );
           } else {
             throw new Error("Invalid email or password");
           }
@@ -81,19 +82,34 @@ export const AuthOptions: NextAuthOptions = {
           },
         });
 
-        return user;
+        // Return a User object with non-nullable fields
+        return {
+          id: user.id,
+          email: user.email!, // Ensure email is non-null
+          role: user.role!, // Ensure role is non-null
+        };
       },
     }),
   ],
   callbacks: {
     jwt: async ({ token, user }) => {
       if (user) {
-        token.user = user;
+        token.user = {
+          id: user.id,
+          email: user.email,
+          role: user.role,
+        };
       }
       return token;
     },
     session: async ({ session, token }) => {
-      session.user = token.user!;
+      if (token.user) {
+        session.user = token.user as {
+          id: string;
+          email: string;
+          role: "admin" | "teacher" | "parent" | "student" | "financeManager";
+        };
+      }
       return session;
     },
   },
@@ -101,7 +117,7 @@ export const AuthOptions: NextAuthOptions = {
     strategy: "jwt",
     maxAge: 2 * 60 * 60,
   },
-  adapter: PrismaAdapter(new PrismaClient()),
+  adapter: PrismaAdapter(prisma),
   pages: {
     signIn: "/auth/sign-in",
   },
