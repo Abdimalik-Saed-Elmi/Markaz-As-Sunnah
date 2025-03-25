@@ -1,0 +1,282 @@
+// schema.prisma
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id               String    @id @default(auto()) @map("_id") @db.ObjectId
+  email            String    @unique
+  password         String
+  emailVerified    DateTime?
+  image            String?
+  role             UserRole  @default(admin)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  resetToken       String?
+  resetTokenExpiry DateTime?
+  failedAttempts   Int       @default(0) // Track failed attempts
+  lockoutUntil     DateTime? // Lockout expiry time
+  // Optional one-to-one relations with profile models.
+  student          Student?  @relation(name: "UserStudent", fields: [studentId], references: [id])
+  studentId        String?   @unique @db.ObjectId
+
+  teacher   Teacher? @relation(name: "UserTeacher", fields: [teacherId], references: [id])
+  teacherId String?  @unique @db.ObjectId
+
+  admin   Admin?  @relation(name: "UserAdmin", fields: [adminId], references: [id])
+  adminId String? @unique @db.ObjectId
+
+  parent           Parent?         @relation(name: "UserParent", fields: [parentId], references: [id])
+  parentId         String?         @unique @db.ObjectId
+  financeManager   FinanceManager? @relation(name: "UserFinanceManager", fields: [financeManagerId], references: [id])
+  financeManagerId String?         @unique @db.ObjectId
+}
+
+enum UserRole {
+  admin
+  teacher
+  student
+  financeManager
+}
+
+model Admin {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  firstName String
+  lastName  String
+  email     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  User      User?    @relation(name: "UserAdmin")
+}
+
+model FinanceManager {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  firstName String
+  lastName  String
+  email     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  User      User?    @relation(name: "UserFinanceManager")
+}
+
+model Student {
+  id                 String             @id @default(auto()) @map("_id") @db.ObjectId
+  studentFirstName   String
+  studentLastName    String
+  studentDateOfBirth DateTime
+  studentGender      String
+  studentAddress     String
+  studentPhoneNumber String
+  studentEmail       String
+  // Relations
+  parent             Parent?            @relation(fields: [parentId], references: [id])
+  parentId           String?            @db.ObjectId
+  classroom          Classroom?         @relation(fields: [classroomId], references: [id])
+  classroomId        String?            @db.ObjectId
+  studentClassrooms  StudentClassroom[]
+  enrollments        Enrollment[]
+  attendances        Attendance[]
+  examResults        ExamResult[]
+  examScores         ExamScore[]
+  borrowedBooks      BorrowedBook[]
+  fees               Fee[]
+  User               User?              @relation(name: "UserStudent")
+}
+
+model Parent {
+  id          String    @id @default(auto()) @map("_id") @db.ObjectId
+  firstName   String
+  lastName    String
+  phoneNumber String
+  email       String
+  // Relations
+  students    Student[]
+  User        User?     @relation(name: "UserParent")
+}
+
+model Classroom {
+  id                String             @id @default(auto()) @map("_id") @db.ObjectId
+  classroomName     String
+  // Relations
+  grade             Grade              @relation(fields: [gradeId], references: [id])
+  gradeId           String             @db.ObjectId
+  teacher           Teacher            @relation(fields: [teacherId], references: [id])
+  teacherId         String             @db.ObjectId
+  studentClassrooms StudentClassroom[]
+  attendances       Attendance[]
+  Student           Student[]
+}
+
+model Grade {
+  id         String      @id @default(auto()) @map("_id") @db.ObjectId
+  gradeName  String
+  // Relations
+  classrooms Classroom[]
+}
+
+model Teacher {
+  id                 String             @id @default(auto()) @map("_id") @db.ObjectId
+  teacherFirstName   String
+  teacherLastName    String
+  teacherDateOfBirth DateTime
+  teacherGender      String
+  teacherAddress     String
+  teacherPhoneNumber String
+  teacherEmail       String
+  // Relations
+  department         Department         @relation(fields: [departmentId], references: [id])
+  departmentId       String             @db.ObjectId
+  teacherType        TeacherType        @relation(fields: [teacherTypeId], references: [id])
+  teacherTypeId      String             @db.ObjectId
+  courses            Course[]
+  studentClassrooms  StudentClassroom[]
+  Classroom          Classroom[]
+  User               User?              @relation(name: "UserTeacher")
+}
+
+model Department {
+  id             String    @id @default(auto()) @map("_id") @db.ObjectId
+  departmentName String
+  // Relations
+  teachers       Teacher[]
+  courses        Course[]
+}
+
+model TeacherType {
+  id       String    @id @default(auto()) @map("_id") @db.ObjectId
+  typeName String
+  // Relations
+  teachers Teacher[]
+}
+
+model Course {
+  id           String       @id @default(auto()) @map("_id") @db.ObjectId
+  courseName   String
+  description  String?
+  // Relations
+  teacher      Teacher      @relation(fields: [teacherId], references: [id])
+  teacherId    String       @db.ObjectId
+  department   Department   @relation(fields: [departmentId], references: [id])
+  departmentId String       @db.ObjectId
+  enrollments  Enrollment[]
+  assignments  Assignment[]
+  exams        Exam[]
+}
+
+model StudentClassroom {
+  id             String    @id @default(auto()) @map("_id") @db.ObjectId
+  enrollmentDate DateTime
+  // Optional teacher reference (if needed)
+  teacher        Teacher?  @relation(fields: [teacherId], references: [id])
+  teacherId      String?   @db.ObjectId
+  student        Student   @relation(fields: [studentId], references: [id])
+  studentId      String    @db.ObjectId
+  classroom      Classroom @relation(fields: [classroomId], references: [id])
+  classroomId    String    @db.ObjectId
+}
+
+model Enrollment {
+  id             String   @id @default(auto()) @map("_id") @db.ObjectId
+  enrollmentDate DateTime
+  // Relations
+  student        Student  @relation(fields: [studentId], references: [id])
+  studentId      String   @db.ObjectId
+  course         Course   @relation(fields: [courseId], references: [id])
+  courseId       String   @db.ObjectId
+}
+
+model Attendance {
+  id          String    @id @default(auto()) @map("_id") @db.ObjectId
+  date        DateTime
+  status      String // e.g., "Present", "Absent"
+  // Relations
+  student     Student   @relation(fields: [studentId], references: [id])
+  studentId   String    @db.ObjectId
+  classroom   Classroom @relation(fields: [classroomId], references: [id])
+  classroomId String    @db.ObjectId
+}
+
+model Exam {
+  id          String       @id @default(auto()) @map("_id") @db.ObjectId
+  examName    String
+  date        DateTime
+  // Relations
+  course      Course       @relation(fields: [courseId], references: [id])
+  courseId    String       @db.ObjectId
+  examType    ExamType     @relation(fields: [examTypeId], references: [id])
+  examTypeId  String       @db.ObjectId
+  examResults ExamResult[]
+  examScores  ExamScore[]
+}
+
+model ExamType {
+  id       String @id @default(auto()) @map("_id") @db.ObjectId
+  typeName String // e.g., "Midterm", "Final", "Quiz"
+  // Relations
+  exams    Exam[]
+}
+
+model ExamResult {
+  id        String  @id @default(auto()) @map("_id") @db.ObjectId
+  score     Float
+  // Relations
+  student   Student @relation(fields: [studentId], references: [id])
+  studentId String  @db.ObjectId
+  exam      Exam    @relation(fields: [examId], references: [id])
+  examId    String  @db.ObjectId
+}
+
+model Assignment {
+  id             String   @id @default(auto()) @map("_id") @db.ObjectId
+  assignmentName String
+  dueDate        DateTime
+  // Relations
+  course         Course   @relation(fields: [courseId], references: [id])
+  courseId       String   @db.ObjectId
+}
+
+model ExamScore {
+  id        String  @id @default(auto()) @map("_id") @db.ObjectId
+  score     Float
+  // Relations
+  exam      Exam    @relation(fields: [examId], references: [id])
+  examId    String  @db.ObjectId
+  student   Student @relation(fields: [studentId], references: [id])
+  studentId String  @db.ObjectId
+}
+
+model Library {
+  id            String         @id @default(auto()) @map("_id") @db.ObjectId
+  bookTitle     String
+  author        String
+  isbn          String
+  quantity      Int
+  // Relations
+  borrowedBooks BorrowedBook[]
+}
+
+model BorrowedBook {
+  id         String    @id @default(auto()) @map("_id") @db.ObjectId
+  borrowDate DateTime
+  returnDate DateTime?
+  // Relations
+  student    Student   @relation(fields: [studentId], references: [id])
+  studentId  String    @db.ObjectId
+  library    Library   @relation(fields: [libraryId], references: [id])
+  libraryId  String    @db.ObjectId
+}
+
+model Fee {
+  id        String    @id @default(auto()) @map("_id") @db.ObjectId
+  amount    Float
+  dueDate   DateTime
+  paidDate  DateTime?
+  // Relations
+  student   Student   @relation(fields: [studentId], references: [id])
+  studentId String    @db.ObjectId
+}
