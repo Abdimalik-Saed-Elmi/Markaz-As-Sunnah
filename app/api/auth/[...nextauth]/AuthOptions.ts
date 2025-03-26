@@ -14,7 +14,7 @@ export const AuthOptions: NextAuthOptions = {
         email: { label: "Email", type: "text", placeholder: "ABC@example.com" },
         password: { label: "Password", type: "password" },
       },
-      authorize: async (credentials) => {
+      authorize: async (credentials, req) => {
         if (!credentials) return null;
 
         // Input validation
@@ -65,9 +65,7 @@ export const AuthOptions: NextAuthOptions = {
           });
 
           if (lockoutUntil) {
-            throw new Error(
-              "Too many failed attempts. Try again in 15 minutes."
-            );
+            throw new Error("Too many failed attempts. Try again in 15 minutes.");
           } else {
             throw new Error("Invalid email or password");
           }
@@ -83,10 +81,12 @@ export const AuthOptions: NextAuthOptions = {
         });
 
         // Return a User object with non-nullable fields
+        // Ensure role is one of the allowed values
+        const role = user.role as "admin" | "superAdmin" | "employee" | "finance_manager";
         return {
           id: user.id,
           email: user.email!, // Ensure email is non-null
-          role: user.role!, // Ensure role is non-null
+          role, // Cast to allowed role types
         };
       },
     }),
@@ -104,11 +104,7 @@ export const AuthOptions: NextAuthOptions = {
     },
     session: async ({ session, token }) => {
       if (token.user) {
-        session.user = token.user as {
-          id: string;
-          email: string;
-          role: "admin" | "teacher" | "parent" | "student" | "financeManager";
-        };
+        session.user = token.user as { id: string; email: string; role: "superAdmin" | "admin" | "employee" | "finance_manager" };
       }
       return session;
     },

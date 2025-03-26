@@ -6,7 +6,11 @@ import {
   FiPackage,
   FiTruck,
   FiDollarSign,
+  FiBell,
+  FiSettings,
   FiSearch,
+  FiArrowUp,
+  FiArrowDown,
   FiMoreHorizontal,
 } from "react-icons/fi";
 import axios from "axios";

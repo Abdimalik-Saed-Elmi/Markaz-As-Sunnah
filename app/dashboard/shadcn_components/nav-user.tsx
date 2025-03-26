@@ -43,6 +43,7 @@ export function NavUser({
   };
 }) {
   const { isMobile } = useSidebar();
+  const { setTheme } = useTheme();
 
   const handleLogout = async () => {
     await signOut({ redirect: false }); // Prevent immediate redirect

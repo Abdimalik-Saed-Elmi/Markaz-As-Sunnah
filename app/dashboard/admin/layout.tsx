@@ -1,7 +1,7 @@
 import React from 'react';
 import Layout from '@/app/dashboard/_components/Layout';
 
-const AdminLayout = ({ children }: { children: React.ReactNode }) => {
+const EmployeeLayout = ({ children }: { children: React.ReactNode }) => {
     return (
         <Layout>
             {children}
@@ -9,4 +9,4 @@ const AdminLayout = ({ children }: { children: React.ReactNode }) => {
     );
 };
 
-export default AdminLayout;
+export default EmployeeLayout;

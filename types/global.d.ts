@@ -4,14 +4,14 @@ declare module "next-auth" {
   interface User {
     id: string;
     email: string;
-    role: "admin" | "teacher" | "parent" | "student" | "financeManager";
+    role: "superAdmin" | "admin" | "employee" | "finance_manager";
   }
 
   interface Session {
     user: {
       id: string;
       email: string;
-      role: "admin" | "teacher" | "parent" | "student" | "financeManager";
+      role: "superAdmin" | "admin" | "employee" | "finance_manager";
     };
   }
 }

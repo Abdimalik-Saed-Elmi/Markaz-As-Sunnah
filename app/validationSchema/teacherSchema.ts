@@ -1,0 +1,34 @@
+import { z } from "zod";
+
+// Base schema for teacher fields
+const teacherBaseSchema = z.object({
+    firstName: z.string().min(1, "First name is required"),
+    lastName: z.string().min(1, "Last name is required"),
+    dateOfBirth: z.coerce.date({
+        required_error: "Date of birth is required",
+        invalid_type_error: "Date of birth must be a valid date",
+    }),
+    gender: z.string().min(1, "Gender is required"),
+    address: z.string().min(1, "Address is required"),
+    phone: z.string().min(1, "Phone number is required"),
+    email: z.string().email("Invalid email address"),
+    employmentType: z.string().min(1, "Teacher type is required"),
+});
+
+// Schema for creating a new teacher
+export const createTeacherSchema = teacherBaseSchema;
+
+// Schema for updating a teacher (all fields optional except id)
+export const updateTeacherSchema = teacherBaseSchema.partial().extend({
+    id: z.string().min(1, "Teacher ID is required"),
+});
+
+// Schema for getting or deleting a teacher by ID
+export const teacherIdSchema = z.object({
+    id: z.string().min(1, "Teacher ID is required"),
+});
+
+// Type definitions based on schemas
+export type CreateTeacherInput = z.infer<typeof createTeacherSchema>;
+export type UpdateTeacherInput = z.infer<typeof updateTeacherSchema>;
+export type TeacherIdInput = z.infer<typeof teacherIdSchema>;

@@ -1,0 +1,52 @@
+import { NextRequest, NextResponse } from "next/server";
+import prisma from "@/prisma/client";
+import { createUserSchema } from "@/app/validationSchema/userSchema";
+
+// POST: Create a new user
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json();
+    const validation = createUserSchema.safeParse(body);
+
+    if (!validation.success) {
+      return NextResponse.json(validation.error.format(), { status: 400 });
+    }
+
+    const user = await prisma.user.create({
+      data: {
+        email: body.email,
+        password: body.password, // Note: Should be hashed in production
+        role: body.role,
+        image: body.image,
+        studentId: body.studentId,
+        teacherId: body.teacherId,
+        adminId: body.adminId,
+        parentId: body.parentId,
+        financeManagerId: body.financeManagerId,
+      },
+    });
+
+    return NextResponse.json(user, { status: 201 });
+  } catch (error) {
+    console.error("Error creating user:", error);
+    return NextResponse.json(
+      { error: "Failed to create user" },
+      { status: 500 }
+    );
+  }
+}
+
+// GET: Fetch all users
+export async function GET(request: NextRequest) {
+  try {
+    const users = await prisma.user.findMany();
+
+    return NextResponse.json(users, { status: 200 });
+  } catch (error) {
+    console.error("Error fetching users:", error);
+    return NextResponse.json(
+      { error: "Failed to fetch users" },
+      { status: 500 }
+    );
+  }
+}

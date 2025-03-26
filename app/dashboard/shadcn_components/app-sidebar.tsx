@@ -2,9 +2,7 @@
 
 import * as React from "react";
 import { useSession } from "next-auth/react"; 
-import { LucideIcon, Users, User2, UserCheck, FlagIcon, Building, Anchor, Ship, PaperclipIcon, LucideBanknote, Banknote, Activity, PenTool, Receipt, VaultIcon } from "lucide-react";
-import { FaFileInvoiceDollar, FaMoneyCheck } from "react-icons/fa"; 
-
+import { LucideIcon, Users, Book, School, Calendar, ClipboardList, Library, GraduationCap, BookOpen, Clock, FileText, DollarSign, LineChart } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -15,7 +13,6 @@ import {
 import { TeamSwitcher } from "./team-switcher";
 import { NavMain } from "./nav-main";
 import { NavUser } from "./nav-user";
-import { User } from "@prisma/client";
 
 type NavigationItem = {
   title: string;
@@ -24,346 +21,207 @@ type NavigationItem = {
   items?: { title: string; url: string }[];
 };
 
-const superAdminNav: NavigationItem[] = [
-  {
-    title: "Shareholders",
-    url: "/dashboard/admin/shareholders",
-    icon: Banknote,
-    items: [
-      { title: "Manage Shareholders", url: "/dashboard/admin/shareholders" },
-      { title: "Deleted Shareholders", url: "/dashboard/admin/shareholders/deleted" },
-    ],
-  },
-  {
-    title: "Employees",
-    url: "/dashboard/admin/employees",
-    icon: Users,
-    items: [
-      { title: "Manage Employees", url: "/dashboard/admin/employees" },
-      { title: "Deleted Employees", url: "/dashboard/admin/employees/deleted" },
-    ],
-  },
-  {
-    title: "Users",
-    url: "/dashboard/admin/users",
-    icon: User2,
-    items: [
-      { title: "Manage Users", url: "/dashboard/admin/users" },
-      { title: "Deleted Users", url: "/dashboard/admin/users/deleted" },
-    ],
-  },
-  {
-    title: "Countries",
-    url: "/dashboard/admin/countries",
-    icon: FlagIcon,
-    items: [
-      { title: "Manage Countries", url: "/dashboard/admin/countries" },
-      { title: "Deleted Countries", url: "/dashboard/admin/countries/deleted" },
-    ],
-  },
-  {
-    title: "Cities",
-    url: "/dashboard/admin/cities",
-    icon: Building,
-    items: [
-      { title: "Manage Cities", url: "/dashboard/admin/cities" },
-      { title: "Deleted Cities", url: "/dashboard/admin/cities/deleted" },
-    ],
-  },
-  {
-    title: "Ports",
-    url: "/dashboard/admin/ports",
-    icon: Anchor,
-    items: [
-      { title: "Manage Ports", url: "/dashboard/admin/ports" },
-      { title: "Deleted Ports", url: "/dashboard/admin/ports/deleted" },
-    ],
-  },
-  {
-    title: "Vessels",
-    url: "/dashboard/admin/vessels",
-    icon: Ship,
-    items: [
-      { title: "Manage Vessels", url: "/dashboard/admin/vessels" },
-      { title: "Deleted Vessels", url: "/dashboard/admin/vessels/deleted" },
-    ],
-  },
-  {
-    title: "Voyages",
-    url: "/dashboard/admin/voyages",
-    icon: Ship,
-    items: [
-      { title: "Manage Voyages", url: "/dashboard/admin/voyages" },
-      { title: "Deleted Voyages", url: "/dashboard/admin/voyages/deleted" },
-    ],
-  },
-  {
-    title: "Invoices",
-    url: "/dashboard/admin/invoices",
-    icon: Receipt,
-    items: [
-      { title: "Manage Invoices", url: "/dashboard/admin/invoices" },
-      { title: "Deleted Invoices", url: "/dashboard/admin/invoices/deleted" },
-    ],
-  },
-  {
-    title: "Payments",
-    url: "/dashboard/admin/payments",
-    icon: LucideBanknote,
-    items: [
-      { title: "Manage Payments", url: "/dashboard/admin/payments" },
-      { title: "Deleted Payments", url: "/dashboard/admin/payments/deleted" },
-    ],
-  },
-  {
-    title: "Expenses",
-    url: "/dashboard/admin/expenses",
-    icon: FaFileInvoiceDollar as LucideIcon,
-    items: [
-      { title: "Manage Expenses", url: "/dashboard/admin/expenses" },
-      { title: "Deleted Expenses", url: "/dashboard/admin/expenses/deleted" },
-    ],
-  },
-  {
-    title: "Reports",
-    url: "/dashboard/admin/reports",
-    icon: PenTool,
-    items: [
-      { title: "Customer Reports", url: "/dashboard/admin/reports/customer-report/customers" },
-      { title: "Financial Reports", url: "/dashboard/admin/reports/financial-report" },
-      { title: "Vendor Reports", url: "/dashboard/admin/reports/vendor-report" },
-      { title: "Expense Reports", url: "/dashboard/admin/reports/expense-report" },
-      { title: "Transaction Reports", url: "/dashboard/admin/reports/transaction-report" },
-      { title: "Accounting Reports", url: "/dashboard/admin/reports/accounting-report" },
-    ],
-  },
-  {
-    title: "Activity-log",
-    url: "/dashboard/admin/activity-log",
-    icon: Activity,
-    items: [
-      { title: "Manage Activity-log", url: "/dashboard/admin/activity-log" },
-    ],
-  },
-];
-
 const adminNav: NavigationItem[] = [
   {
-    title: "Shareholders",
-    url: "/dashboard/admin/shareholders",
-    icon: Banknote,
+    title: "Students",
+    url: "/dashboard/admin/student",
+    icon: GraduationCap,
     items: [
-      { title: "Manage Shareholders", url: "/dashboard/admin/shareholders" },
-      { title: "Deleted Shareholders", url: "/dashboard/admin/shareholders/deleted" },
+      { title: "Manage Students", url: "/dashboard/admin/student" },
+      { title: "Enrollment Records", url: "/dashboard/admin/student/enrollment" },
     ],
   },
   {
-    title: "Employees",
-    url: "/dashboard/admin/employees",
-    icon: Users,
+    title: "Teachers",
+    url: "/dashboard/admin/teachers",
+    icon: School,
     items: [
-      { title: "Manage Employees", url: "/dashboard/admin/employees" },
-      { title: "Deleted Employees", url: "/dashboard/admin/employees/deleted" },
+      { title: "Manage Teachers", url: "/dashboard/admin/teacher" },
+      { title: "Departments", url: "/dashboard/admin/teachers/department" },
     ],
   },
   {
-    title: "Users",
-    url: "/dashboard/admin/users",
-    icon: User2,
+    title: "Classes",
+    url: "/dashboard/admin/classes",
+    icon: BookOpen,
     items: [
-      { title: "Manage Users", url: "/dashboard/admin/users" },
-      { title: "Deleted Users", url: "/dashboard/admin/users/deleted" },
+      { title: "Classrooms", url: "/dashboard/admin/class" },
+      { title: "Grades", url: "/dashboard/admin/class/grade" },
+      { title: "Attendance", url: "/dashboard/admin/class/attendance" },
     ],
   },
   {
-    title: "Countries",
-    url: "/dashboard/admin/countries",
-    icon: FlagIcon,
+    title: "Courses",
+    url: "/dashboard/admin/courses",
+    icon: Book,
     items: [
-      { title: "Manage Countries", url: "/dashboard/admin/countries" },
-      { title: "Deleted Countries", url: "/dashboard/admin/countries/deleted" },
+      { title: "Manage Courses", url: "/dashboard/admin/course" },
+      { title: "Assign Teachers", url: "/dashboard/admin/courses/assignment" },
     ],
   },
   {
-    title: "Cities",
-    url: "/dashboard/admin/cities",
-    icon: Building,
+    title: "Academics",
+    url: "/dashboard/admin/academics",
+    icon: ClipboardList,
     items: [
-      { title: "Manage Cities", url: "/dashboard/admin/cities" },
-      { title: "Deleted Cities", url: "/dashboard/admin/cities/deleted" },
+      { title: "Exams", url: "/dashboard/admin/academic/exam" },
+      { title: "Assignments", url: "/dashboard/admin/academics/assignment" },
+      { title: "Grades", url: "/dashboard/admin/academics/grade" },
     ],
   },
   {
-    title: "Ports",
-    url: "/dashboard/admin/ports",
-    icon: Anchor,
+    title: "Library",
+    url: "/dashboard/admin/library",
+    icon: Library,
     items: [
-      { title: "Manage Ports", url: "/dashboard/admin/ports" },
-      { title: "Deleted Ports", url: "/dashboard/admin/ports/deleted" },
+      { title: "Book Inventory", url: "/dashboard/admin/library" },
+      { title: "Borrowing Records", url: "/dashboard/admin/library/record" },
     ],
   },
   {
-    title: "Vessels",
-    url: "/dashboard/admin/vessels",
-    icon: Ship,
+    title: "Finance",
+    url: "/dashboard/admin/finance",
+    icon: DollarSign,
     items: [
-      { title: "Manage Vessels", url: "/dashboard/admin/vessels" },
-      { title: "Deleted Vessels", url: "/dashboard/admin/vessels/deleted" },
-    ],
-  },
-  {
-    title: "Voyages",
-    url: "/dashboard/admin/voyages",
-    icon: Ship,
-    items: [
-      { title: "Manage Voyages", url: "/dashboard/admin/voyages" },
-      { title: "Deleted Voyages", url: "/dashboard/admin/voyages/deleted" },
-    ],
-  },
-  {
-    title: "Invoices",
-    url: "/dashboard/admin/invoices",
-    icon: Receipt,
-    items: [
-      { title: "Manage Invoices", url: "/dashboard/admin/invoices" },
-      { title: "Deleted Invoices", url: "/dashboard/admin/invoices/deleted" },
-    ],
-  },
-  {
-    title: "Payments",
-    url: "/dashboard/admin/payments",
-    icon: LucideBanknote,
-    items: [
-      { title: "Manage Payments", url: "/dashboard/admin/payments" },
-      { title: "Deleted Payments", url: "/dashboard/admin/payments/deleted" },
-    ],
-  },
-  {
-    title: "Expenses",
-    url: "/dashboard/admin/expenses",
-    icon: FaFileInvoiceDollar as LucideIcon,
-    items: [
-      { title: "Manage Expenses", url: "/dashboard/admin/expenses" },
-      { title: "Deleted Expenses", url: "/dashboard/admin/expenses/deleted" },
+      { title: "Fee Management", url: "/dashboard/admin/finance/fee" },
+      { title: "Payment Records", url: "/dashboard/admin/finance/payment" },
     ],
   },
   {
     title: "Reports",
     url: "/dashboard/admin/reports",
-    icon: PenTool,
+    icon: LineChart,
     items: [
-      { title: "Customer Reports", url: "/dashboard/admin/reports/customer-report/customers" },
-      { title: "Financial Reports", url: "/dashboard/admin/reports/financial-report" },
-      { title: "Vendor Reports", url: "/dashboard/admin/reports/vendor-report" },
-      { title: "Expense Reports", url: "/dashboard/admin/reports/expense-report" },
-      { title: "Transaction Reports", url: "/dashboard/admin/reports/transaction-report" },
-      { title: "Accounting Reports", url: "/dashboard/admin/reports/accounting-report" },
-    ],
-  },
-  {
-    title: "Activity-log",
-    url: "/dashboard/admin/activity-log",
-    icon: Activity,
-    items: [
-      { title: "Manage Activity-log", url: "/dashboard/admin/activity-log" },
+      { title: "Academic Reports", url: "/dashboard/admin/reports/academic" },
+      { title: "Attendance Reports", url: "/dashboard/admin/reports/attendance" },
+      { title: "Financial Reports", url: "/dashboard/admin/reports/financial" },
     ],
   },
 ];
 
+const teacherNav: NavigationItem[] = [
+  {
+    title: "My Classes",
+    url: "/dashboard/teacher/class",
+    icon: BookOpen,
+    items: [
+      { title: "Class Schedule", url: "/dashboard/teacher/class" },
+      { title: "Attendance", url: "/dashboard/teacher/class/attendance" },
+    ],
+  },
+  {
+    title: "Courses",
+    url: "/dashboard/teacher/course",
+    icon: Book,
+    items: [
+      { title: "My Courses", url: "/dashboard/teacher/course" },
+      { title: "Assignments", url: "/dashboard/teacher/course/assignment" },
+    ],
+  },
+  {
+    title: "Exams",
+    url: "/dashboard/teacher/exam",
+    icon: ClipboardList,
+    items: [
+      { title: "Create Exams", url: "/dashboard/teacher/exam/create" },
+      { title: "Grade Exams", url: "/dashboard/teacher/exam/grading" },
+    ],
+  },
+  {
+    title: "Students",
+    url: "/dashboard/teacher/student",
+    icon: GraduationCap,
+    items: [
+      { title: "Student Roster", url: "/dashboard/teacher/student" },
+      { title: "Progress Reports", url: "/dashboard/teacher/students/progress" },
+    ],
+  },
+];
+
+const studentNav: NavigationItem[] = [
+  {
+    title: "My Classes",
+    url: "/dashboard/student/class",
+    icon: BookOpen,
+    items: [
+      { title: "Schedule", url: "/dashboard/student/classes" },
+      { title: "Attendance", url: "/dashboard/student/classes/attendance" },
+    ],
+  },
+  {
+    title: "Assignments",
+    url: "/dashboard/student/assignments",
+    icon: ClipboardList,
+    items: [
+      { title: "Current Assignments", url: "/dashboard/student/assignment" },
+      { title: "Submission History", url: "/dashboard/student/assignment/history" },
+    ],
+  },
+  {
+    title: "Exams",
+    url: "/dashboard/student/exams",
+    icon: School,
+    items: [
+      { title: "Upcoming Exams", url: "/dashboard/student/exam" },
+      { title: "Results", url: "/dashboard/student/exams/result" },
+    ],
+  },
+  {
+    title: "Library",
+    url: "/dashboard/student/library",
+    icon: Library,
+    items: [
+      { title: "Browse Books", url: "/dashboard/student/library" },
+      { title: "My Borrowings", url: "/dashboard/student/library/borrowing" },
+    ],
+  },
+];
 
 const financeNav: NavigationItem[] = [
   {
-    title: "Payments",
-    url: "/dashboard/admin/payments",
-    icon: LucideBanknote,
+    title: "Fee Management",
+    url: "/dashboard/finance/fee",
+    icon: DollarSign,
     items: [
-      { title: "Manage Payments", url: "/dashboard/admin/payments" },
-      { title: "Deleted Payments", url: "/dashboard/admin/payments/deleted" },
+      { title: "Fee Records", url: "/dashboard/finance/fee" },
+      { title: "Payment Tracking", url: "/dashboard/finance/payment" },
+      { title: "Outstanding Balances", url: "/dashboard/finance/balance" },
     ],
   },
   {
-    title: "Expenses",
-    url: "/dashboard/admin/finance-manager/expenses",
-    icon: FaFileInvoiceDollar as LucideIcon,
+    title: "Reports",
+    url: "/dashboard/finance/report",
+    icon: LineChart,
     items: [
-      { title: "Manage Expenses", url: "/dashboard/admin/finance-manager/expenses" },
-      { title: "Deleted Expenses", url: "/dashboard/admin/finance-manager/expenses/deleted" },
-    ],
-  },
-  
-
-];
-
-const employeeNav: NavigationItem[] = [
-  {
-    title: "Invoices",
-    url: "/dashboard/admin/invoices",
-    icon: Receipt,
-    items: [
-      { title: "Manage Invoices", url: "/dashboard/admin/invoices" },
-      // { title: "Deleted Invoices", url: "/dashboard/admin/invoices/deleted" },
-    ],
-  },
-  {
-    title: "Vendor Reports",
-    url: "/dashboard/admin/reports/vendor-report",
-    icon: VaultIcon,
-    items: [
-      { title: "Vendor Reports", url: "/dashboard/admin/reports/vendor-report" },
-    ],
-  },
-  {
-    title: "Voyages",
-    url: "/dashboard/admin/voyages",
-    icon: Ship,
-    items: [
-      { title: "Manage Voyages", url: "/dashboard/admin/voyages" },
-
+      { title: "Financial Summary", url: "/dashboard/finance/report/summary" },
+      { title: "Payment History", url: "/dashboard/finance/report/payments" },
     ],
   },
 ];
+
 const getNavigationItems = (role: string): NavigationItem[] => {
-  let navItems: NavigationItem[] = [];
-
-  if (role === "superAdmin") {
-    //  SuperAdmin has full access to all pages
-    navItems = [...superAdminNav];
-  } else if (role === "admin") {
-    //  Admin has access to all pages EXCEPT "Users" and "Deleted" items
-    navItems = [...adminNav, ...financeNav]
-      .filter((item) => item.title !== "Users") // Remove "Users" from adminNav
-      .map((item) => ({
-        ...item,
-        items: item.items?.filter((subItem) => !subItem.url.includes("/deleted")) || [],
-      }));
-  } else if (role === "finance_manager") {
-    //  Hide "Deleted Payments" and "Deleted Expenses"
-    navItems = financeNav.map((item) => ({
-      ...item,
-      items: item.items?.filter((subItem) => !subItem.url.includes("/deleted")) || [],
-    }));
-  } else if (role === "employee") {
-    //  Hide "Deleted Invoices" for Employees
-    navItems = employeeNav.map((item) => ({
-      ...item,
-      items: item.items?.filter((subItem) => !subItem.url.includes("/deleted")) || [],
-    }));
+  switch(role) {
+    case "admin":
+      return adminNav;
+    case "teacher":
+      return teacherNav;
+    case "student":
+      return studentNav;
+    case "financeManager":
+      return financeNav;
+    default:
+      return [];
   }
-
-  return navItems;
 };
-
-
-
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { data: session } = useSession();
-  const role = session?.user.role || "guest"; 
+  const role = session?.user.role || "guest";
 
   return (
     <Sidebar collapsible="icon" {...props}>
       <SidebarHeader>
-        <TeamSwitcher teams={[{ name: "Dashboard", logo: FlagIcon, plan: "Dashboard" }]} />
+        <TeamSwitcher teams={[{ name: "School Portal", logo: School, plan: "Education" }]} />
       </SidebarHeader>
       <SidebarContent>
         <NavMain items={getNavigationItems(role)} />
@@ -371,9 +229,9 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       <SidebarFooter>
         <NavUser
           user={{
-            name: props.user?.split("@")[0] ?? "defaultName",
-            email: props.user ?? "default@example.com",
-            avatar: props.user ? props.user.charAt(0).toLowerCase() : "defaultAvatar",
+            name: props.user?.split("@")[0] ?? "Guest",
+            email: props.user ?? "guest@example.com",
+            avatar: props.user ? props.user.charAt(0).toUpperCase() : "G",
           }}
         />
       </SidebarFooter>

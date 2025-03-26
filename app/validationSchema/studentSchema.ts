@@ -1,0 +1,35 @@
+import { z } from "zod";
+
+// Base schema for student fields
+const studentBaseSchema = z.object({
+    firstName: z.string().min(1, "First name is required"),
+    lastName: z.string().min(1, "Last name is required"),
+    dateOfBirth: z.coerce.date({
+        required_error: "Date of birth is required",
+        invalid_type_error: "Date of birth must be a valid date",
+    }),
+    gender: z.string().min(1, "Gender is required"),
+    address: z.string().min(1, "Address is required"),
+    admissionDate: z.string().min(1, "AdmissionDate is required"),
+    phone: z.string().optional(),
+    email: z.string().optional(),
+    parentId: z.string().optional(),
+});
+
+// Schema for creating a new student
+export const createStudentSchema = studentBaseSchema;
+
+// Schema for updating a student (all fields optional except id)
+export const updateStudentSchema = studentBaseSchema.partial().extend({
+    id: z.string().min(1, "Student ID is required"),
+});
+
+// Schema for getting or deleting a student by ID
+export const studentIdSchema = z.object({
+    id: z.string().min(1, "Student ID is required"),
+});
+
+// Type definitions based on schemas
+export type CreateStudentInput = z.infer<typeof createStudentSchema>;
+export type UpdateStudentInput = z.infer<typeof updateStudentSchema>;
+export type StudentIdInput = z.infer<typeof studentIdSchema>;

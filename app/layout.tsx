@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { Geist_Mono, Inter } from "next/font/google";
+
 import "./globals.css";
-import ReactQueryClientProvider from "./_components/Providers/ReactQueryClientProvider";
-import { Toaster } from "sonner";
-import NextAuthProvider from "./_components/Providers/NextAuthProvider";
+import SessionProviderWrapper from "./_components/SessionProviderWrapper";
+import ReactQueryClientProvider from "./_components/ReactQueryClientProvider";
+import { Toaster } from "react-hot-toast"; // Keeping the import
 
 const inter = Inter({
   variable: "--font-inter",
@@ -30,11 +31,11 @@ export default function RootLayout({
       <ReactQueryClientProvider>
         <body className={`${inter.variable} ${geistMono.variable} antialiased`}>
           <Toaster />
-          <NextAuthProvider>
+          <SessionProviderWrapper>
             <ReactQueryClientProvider>
               {children}
             </ReactQueryClientProvider>
-          </NextAuthProvider>
+          </SessionProviderWrapper>
         </body>
       </ReactQueryClientProvider>
     </html>
