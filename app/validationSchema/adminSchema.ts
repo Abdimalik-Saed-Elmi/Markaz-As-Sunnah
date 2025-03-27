@@ -7,6 +7,7 @@ export const adminSchema = z.object({
     .email("This is not a valid email.")
     .max(255, { message: "This field has to be filled." }),
     phone: z.string().min(7, "phone must be at least 7 character").max(255, "phone should not be more than 255 characters"),
+    password: z.string().min(8, "Password must be at least 8 characters"),
 });
 
 

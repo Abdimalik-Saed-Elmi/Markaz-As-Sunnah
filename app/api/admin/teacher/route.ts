@@ -41,7 +41,7 @@ export async function GET(request: NextRequest) {
   try {
     const teachers = await prisma.teacher.findMany({
       include: {
-        User: true,
+        user: true,
       },
     });
 

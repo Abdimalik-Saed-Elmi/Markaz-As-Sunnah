@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/prisma/client";
 import { createUserSchema } from "@/app/validationSchema/userSchema";
+import bcrypt from 'bcryptjs';
 
 // POST: Create a new user
 export async function POST(request: NextRequest) {
@@ -12,10 +13,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(validation.error.format(), { status: 400 });
     }
 
+    const hashedPassword = await bcrypt.hash(body.password, 12);
+
     const user = await prisma.user.create({
       data: {
         email: body.email,
-        password: body.password, // Note: Should be hashed in production
+        password: hashedPassword,
         role: body.role,
         image: body.image,
         studentId: body.studentId,
@@ -36,7 +39,7 @@ export async function POST(request: NextRequest) {
   }
 }
 
-// GET: Fetch all users
+// GET: Fetch all users remains unchanged
 export async function GET(request: NextRequest) {
   try {
     const users = await prisma.user.findMany();

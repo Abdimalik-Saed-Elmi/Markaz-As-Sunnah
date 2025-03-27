@@ -51,7 +51,7 @@ model Admin {
   email     String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  User      User?    @relation(name: "UserAdmin")
+  user      User?    @relation(name: "UserAdmin")
 }
 
 model FinanceManager {
@@ -61,7 +61,7 @@ model FinanceManager {
   email     String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  User      User?    @relation(name: "UserFinanceManager")
+  user      User?    @relation(name: "UserFinanceManager")
 }
 
 model Teacher {
@@ -76,7 +76,7 @@ model Teacher {
   employmentType TeacherType @default(fullTime)
   hireDate       DateTime
   courses        Course[]
-  User           User?       @relation(name: "UserTeacher")
+  user           User?       @relation(name: "UserTeacher")
 }
 
 enum TeacherType {
@@ -95,7 +95,7 @@ model Parent {
   email      String?
   occupation String?
   students   Student[]
-  User       User?     @relation(name: "UserParent")
+  user       User?     @relation(name: "UserParent")
 }
 
 model Student {
