@@ -18,6 +18,7 @@ export async function POST(request: NextRequest) {
         lastName: body.lastName,
         email: body.email || null,
         phone: body.phone,
+        occupation: body.occupation || null,
       },
     });
 

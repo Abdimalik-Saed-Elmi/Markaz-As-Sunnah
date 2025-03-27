@@ -2,6 +2,18 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/prisma/client";
 import { createStudentSchema } from "@/app/validationSchema/studentSchema";
 
+
+// Function to generate a unique Student ID
+async function generateStudentId(admissionYear: string) {
+  // Count existing students to get the next available number
+  const count = await prisma.student.count();
+
+  // Format student number as a 4-digit string (e.g., 0001, 0023)
+  const studentNumber = String(count + 1).padStart(4, "0");
+
+  return `STD-${admissionYear}-${studentNumber}`;
+}
+
 // POST: Create a new student
 export async function POST(request: NextRequest) {
   try {
@@ -12,6 +24,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(validation.error.format(), { status: 400 });
     }
 
+    const studentId = await generateStudentId(body.admissionDate.slice(2, 4));
     const student = await prisma.student.create({
       data: {
         firstName: body.firstName,
@@ -23,6 +36,7 @@ export async function POST(request: NextRequest) {
         phone: body.phone || null,
         email: body.email || null,
         parentId: body.parentId || null,
+        studentId,
       },
     });
 

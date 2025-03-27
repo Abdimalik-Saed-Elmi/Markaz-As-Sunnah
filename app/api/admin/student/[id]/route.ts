@@ -5,6 +5,17 @@ import {
   studentIdSchema,
 } from "@/app/validationSchema/studentSchema";
 
+// Function to generate a unique Student ID
+async function generateStudentId(admissionYear: string) {
+  // Count existing students to get the next available number
+  const count = await prisma.student.count();
+
+  // Format student number as a 4-digit string (e.g., 0001, 0023)
+  const studentNumber = String(count + 1).padStart(4, "0");
+
+  return `STD-${admissionYear}-${studentNumber}`;
+}
+
 // PATCH: Update an existing student
 export async function PATCH(
   request: NextRequest,
@@ -20,6 +31,8 @@ export async function PATCH(
     if (!validation.success) {
       return NextResponse.json(validation.error.format(), { status: 400 });
     }
+    const studentId = await generateStudentId(body.admissionDate.slice(2, 4));
+
 
     // Check if student exists
     const existingStudent = await prisma.student.findUnique({
@@ -43,6 +56,7 @@ export async function PATCH(
         phone: body.phone || null,
         email: body.email || null,
         parentId: body.parentId || null,
+        studentId,
       },
     });
 

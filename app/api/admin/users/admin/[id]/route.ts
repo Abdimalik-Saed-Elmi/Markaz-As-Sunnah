@@ -1,18 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/prisma/client";
+import bcrypt from "bcryptjs";
 import {
   adminIdSchema,
   updatedAdminSchema,
 } from "@/app/validationSchema/adminSchema";
 
-// PATCH: Update an existing finance manager
+// PATCH: Update an existing admin
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const body = await request.json();
-    const { id } = await params;
+    const { id } =  await params;
 
     // Validate the ID
     const idValidation = adminIdSchema.safeParse({ id });
@@ -21,44 +22,67 @@ export async function PATCH(
     }
 
     // Validate the request body
-    const validation = updatedAdminSchema.safeParse(body);
+    const validation = updatedAdminSchema.safeParse({ ...body, id });
     if (!validation.success) {
       return NextResponse.json(validation.error.format(), { status: 400 });
     }
 
-    // Check if finance manager exists
+    // Check if admin exists
     const existingAdmin = await prisma.admin.findUnique({
       where: { id },
+      include: { user: true }
     });
 
     if (!existingAdmin) {
       return NextResponse.json(
-        { error: "Finance Manager not found" },
+        { error: "Admin not found" },
         { status: 404 }
       );
     }
 
-    // Update the finance manager
-    const updatedAdmin = await prisma.admin.update({
-      where: { id },
-      data: {
-        name: body.name,
-        phone: body.phone,
-        email: body.email,
-      },
+    // Start a transaction to update both admin and user
+    const result = await prisma.$transaction(async (tx) => {
+      // Update the admin
+      const updatedAdmin = await tx.admin.update({
+        where: { id },
+        data: {
+          name: body.name,
+          phone: body.phone,
+          email: body.email,
+        },
+      });
+
+      // Update the associated user if email changed
+      if (body.email && body.email !== existingAdmin.email) {
+        await tx.user.update({
+          where: { adminId: id },
+          data: { email: body.email }
+        });
+      }
+
+      // Update password if provided
+      if (body.password) {
+        const hashedPassword = await bcrypt.hash(body.password, 12);
+        await tx.user.update({
+          where: { adminId: id },
+          data: { password: hashedPassword }
+        });
+      }
+
+      return updatedAdmin;
     });
 
-    return NextResponse.json(updatedAdmin, { status: 200 });
+    return NextResponse.json(result, { status: 200 });
   } catch (error) {
-    console.error("Error updating finance manager:", error);
+    console.error("Error updating admin:", error);
     return NextResponse.json(
-      { error: "Failed to update finance manager" },
+      { error: "Failed to update admin" },
       { status: 500 }
     );
   }
 }
 
-// DELETE: Delete a finance manager
+// DELETE: Delete an admin
 export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -72,31 +96,32 @@ export async function DELETE(
       return NextResponse.json(validation.error.format(), { status: 400 });
     }
 
-    // Check if finance manager exists
+    // Check if admin exists
     const existingAdmin = await prisma.admin.findUnique({
       where: { id },
     });
 
     if (!existingAdmin) {
       return NextResponse.json(
-        { error: "Finance Manager not found" },
+        { error: "Admin not found" },
         { status: 404 }
       );
     }
 
-    // Delete the finance manager
-    await prisma.admin.delete({
-      where: { id },
-    });
+    // Delete both admin and user in a transaction
+    await prisma.$transaction([
+      prisma.user.delete({ where: { adminId: id } }),
+      prisma.admin.delete({ where: { id } })
+    ]);
 
     return NextResponse.json(
-      { message: "Finance Manager deleted successfully" },
+      { message: "Admin deleted successfully" },
       { status: 200 }
     );
   } catch (error) {
-    console.error("Error deleting finance manager:", error);
+    console.error("Error deleting admin:", error);
     return NextResponse.json(
-      { error: "Failed to delete finance manager" },
+      { error: "Failed to delete admin" },
       { status: 500 }
     );
   }

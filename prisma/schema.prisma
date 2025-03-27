@@ -24,23 +24,23 @@ model User {
   lockoutUntil     DateTime?
 
   // Role-specific relationships
-  student          Student?        @relation(name: "UserStudent", fields: [studentId], references: [id])
-  studentId        String?         @unique @db.ObjectId
-  teacher          Teacher?        @relation(name: "UserTeacher", fields: [teacherId], references: [id])
-  teacherId        String?         @unique @db.ObjectId
-  admin            Admin?          @relation(name: "UserAdmin", fields: [adminId], references: [id])
-  adminId          String?         @unique @db.ObjectId
-  parent           Parent?         @relation(name: "UserParent", fields: [parentId], references: [id])
-  parentId         String?         @unique @db.ObjectId
-  financeManager   FinanceManager? @relation(name: "UserFinanceManager", fields: [financeManagerId], references: [id])
-  financeManagerId String?         @unique @db.ObjectId
+  student     Student?   @relation(name: "UserStudent", fields: [studentId], references: [id])
+  studentId   String?    @unique @db.ObjectId
+  teacher     Teacher?   @relation(name: "UserTeacher", fields: [teacherId], references: [id])
+  teacherId   String?    @unique @db.ObjectId
+  admin       Admin?     @relation(name: "UserAdmin", fields: [adminId], references: [id])
+  adminId     String?    @unique @db.ObjectId
+  parent      Parent?    @relation(name: "UserParent", fields: [parentId], references: [id])
+  parentId    String?    @unique @db.ObjectId
+  financier   Financier? @relation(name: "UserFinancier", fields: [financierId], references: [id])
+  financierId String?    @unique @db.ObjectId
 }
 
 enum UserRole {
   admin
   teacher
   student
-  financeManager
+  financier
   parent
 }
 
@@ -54,14 +54,14 @@ model Admin {
   user      User?    @relation(name: "UserAdmin")
 }
 
-model FinanceManager {
+model Financier {
   id        String   @id @default(auto()) @map("_id") @db.ObjectId
   name      String
   phone     String
   email     String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  user      User?    @relation(name: "UserFinanceManager")
+  user      User?    @relation(name: "UserFinancier")
 }
 
 model Teacher {
@@ -77,6 +77,8 @@ model Teacher {
   hireDate       DateTime
   courses        Course[]
   user           User?       @relation(name: "UserTeacher")
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
 }
 
 enum TeacherType {
@@ -96,26 +98,31 @@ model Parent {
   occupation String?
   students   Student[]
   user       User?     @relation(name: "UserParent")
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
 }
 
 model Student {
-  id            String         @id @default(auto()) @map("_id") @db.ObjectId
-  firstName     String
-  lastName      String
-  dateOfBirth   DateTime
-  gender        String
-  address       String
-  phone         String?
-  email         String?
-  admissionDate DateTime
-  parent        Parent?        @relation(fields: [parentId], references: [id])
-  parentId      String?        @db.ObjectId
-  attendances   Attendance[]
-  examResults   ExamResult[]
-  borrowedBooks BorrowedBook[]
-  fees          Fee[]
-  user          User?          @relation(name: "UserStudent")
+  id               String             @id @default(auto()) @map("_id") @db.ObjectId
+  firstName        String
+  lastName         String
+  dateOfBirth      DateTime
+  gender           String
+  address          String
+  phone            String?
+  email            String?
+  studentId        String?            @unique
+  admissionDate    DateTime
+  parent           Parent?            @relation(fields: [parentId], references: [id])
+  parentId         String?            @db.ObjectId
+  attendances      Attendance[]
+  examResults      ExamResult[]
+  borrowedBooks    BorrowedBook[]
+  fees             Fee[]
+  user             User?              @relation(name: "UserStudent")
   studentClassroom StudentClassroom[]
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
 }
 
 // School Structure Models
@@ -123,6 +130,8 @@ model Grade {
   id         String      @id @default(auto()) @map("_id") @db.ObjectId
   gradeName  String // e.g., "Form I", "Class 5", "Grade 10"
   classrooms Classroom[]
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
 
   @@unique([gradeName])
 }
@@ -137,7 +146,8 @@ model Classroom {
   Course            Course[]
   StudentClassroom  StudentClassroom[]
   Attendance        Attendance[]
-
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
   @@unique([gradeId, className, academicYear])
 }
 
@@ -149,6 +159,8 @@ model Subject {
   curriculum        String? // e.g., "National Curriculum"
   classroomSubjects ClassroomSubject[]
   courses           Course[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
   @@unique([subjectName, curriculum])
 }
 
@@ -160,20 +172,23 @@ model ClassroomSubject {
   subject      Subject   @relation(fields: [subjectId], references: [id])
   subjectId    String    @db.ObjectId
   assignedDate DateTime  @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model Course {
-  id          String       @id @default(auto()) @map("_id") @db.ObjectId
-  subject     Subject      @relation(fields: [subjectId], references: [id])
-  subjectId   String       @db.ObjectId
-  classroom   Classroom    @relation(fields: [classroomId], references: [id])
-  classroomId String       @db.ObjectId
-  teacher     Teacher      @relation(fields: [teacherId], references: [id])
-  teacherId   String       @db.ObjectId
+  id          String    @id @default(auto()) @map("_id") @db.ObjectId
+  subject     Subject   @relation(fields: [subjectId], references: [id])
+  subjectId   String    @db.ObjectId
+  classroom   Classroom @relation(fields: [classroomId], references: [id])
+  classroomId String    @db.ObjectId
+  teacher     Teacher   @relation(fields: [teacherId], references: [id])
+  teacherId   String    @db.ObjectId
   schedule    String? // e.g., "Mon/Wed/Fri 10:00 AM"
   exams       Exam[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
-
 
 model StudentClassroom {
   id          String    @id @default(auto()) @map("_id") @db.ObjectId
@@ -182,6 +197,8 @@ model StudentClassroom {
   classroomId String    @db.ObjectId
   classroom   Classroom @relation(fields: [classroomId], references: [id])
   enrolledAt  DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 // Attendance Tracking
@@ -193,6 +210,8 @@ model Attendance {
   studentId   String           @db.ObjectId
   classroom   Classroom        @relation(fields: [classroomId], references: [id])
   classroomId String           @db.ObjectId
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 enum AttendanceStatus {
@@ -213,12 +232,16 @@ model Exam {
   examDate   DateTime
   maxScore   Int?
   results    ExamResult[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model ExamType {
   id       String @id @default(auto()) @map("_id") @db.ObjectId
   typeName String // e.g., "Midterm", "Final", "Monthly Test"
   exams    Exam[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model ExamResult {
@@ -229,6 +252,8 @@ model ExamResult {
   examId    String  @db.ObjectId
   score     Float
   grade     String? // e.g., "A", "B+", "C-"
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 // School Operations
@@ -240,6 +265,8 @@ model Library {
   quantity      Int
   category      String? // e.g., "Textbook", "Reference"
   borrowedBooks BorrowedBook[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model BorrowedBook {
@@ -251,6 +278,8 @@ model BorrowedBook {
   borrowedAt DateTime
   returnedAt DateTime?
   dueDate    DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model Fee {
@@ -262,4 +291,6 @@ model Fee {
   dueDate       DateTime
   paidDate      DateTime?
   paymentMethod String? // e.g., "Cash", "Mobile Payment"
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }

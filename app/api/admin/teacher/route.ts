@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/prisma/client";
-import { createTeacherSchema } from "@/app/validationSchema/teacherSchema";
+import { teacherSchema } from "@/app/validationSchema/teacherSchema";
 
 // POST: Create a new teacher
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const validation = createTeacherSchema.safeParse(body);
+    const validation = teacherSchema.safeParse(body);
 
     if (!validation.success) {
       return NextResponse.json(validation.error.format(), { status: 400 });
@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
 }
 
 // GET: Fetch all teachers
-export async function GET(request: NextRequest) {
+export async function GET() {
   try {
     const teachers = await prisma.teacher.findMany({
       include: {

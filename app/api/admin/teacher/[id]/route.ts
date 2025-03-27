@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/prisma/client";
 import {
-  updateTeacherSchema,
+  updateTeacher,
   teacherIdSchema,
 } from "@/app/validationSchema/teacherSchema";
 
@@ -15,7 +15,7 @@ export async function PATCH(
     const { id } = await params;
 
     // Validate the body with the update schema
-    const validation = updateTeacherSchema.safeParse({ ...body, id });
+    const validation = updateTeacher.safeParse({ ...body, id });
 
     if (!validation.success) {
       return NextResponse.json(validation.error.format(), { status: 400 });

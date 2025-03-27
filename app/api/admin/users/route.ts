@@ -25,7 +25,7 @@ export async function POST(request: NextRequest) {
         teacherId: body.teacherId,
         adminId: body.adminId,
         parentId: body.parentId,
-        financeManagerId: body.financeManagerId,
+        financier: body.financier,
       },
     });
 

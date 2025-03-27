@@ -10,10 +10,14 @@ const studentBaseSchema = z.object({
     }),
     gender: z.string().min(1, "Gender is required"),
     address: z.string().min(1, "Address is required"),
-    admissionDate: z.string().min(1, "AdmissionDate is required"),
+    admissionDate: z.coerce.date({
+        required_error: "Date of admission is required",
+        invalid_type_error: "Date of admission must be a valid date",
+    }),
     phone: z.string().optional(),
     email: z.string().optional(),
     parentId: z.string().optional(),
+    studentId: z.string().optional(),
 });
 
 // Schema for creating a new student

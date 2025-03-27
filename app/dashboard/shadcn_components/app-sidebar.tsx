@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useSession } from "next-auth/react"; 
-import { LucideIcon, Users, Book, School, Calendar, ClipboardList, Library, GraduationCap, BookOpen, Clock, FileText, DollarSign, LineChart } from "lucide-react";
+import { LucideIcon, Users, Book, School, Calendar, ClipboardList, Library, GraduationCap, BookOpen, Clock, FileText, DollarSign, LineChart, UserIcon, UsersRound } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -23,11 +23,21 @@ type NavigationItem = {
 
 const adminNav: NavigationItem[] = [
   {
+    title: "Users",
+    url: "/dashboard/admin/user",
+    icon: UserIcon,
+    items: [
+      { title: "Manage Admin", url: "/dashboard/admin/user/admin" },
+      { title: "Manage Finance Manager", url: "/dashboard/admin/user/financier" },
+    ],
+  },
+  {
     title: "Students",
     url: "/dashboard/admin/student",
     icon: GraduationCap,
     items: [
       { title: "Manage Students", url: "/dashboard/admin/student" },
+      { title: "Create Student user", url: "/dashboard/admin/student/user" },
       { title: "Enrollment Records", url: "/dashboard/admin/student/enrollment" },
     ],
   },
@@ -38,6 +48,15 @@ const adminNav: NavigationItem[] = [
     items: [
       { title: "Manage Teachers", url: "/dashboard/admin/teacher" },
       { title: "Departments", url: "/dashboard/admin/teachers/department" },
+    ],
+  },
+  {
+    title: "Parent",
+    url: "/dashboard/admin/parent",
+    icon: UsersRound,
+    items: [
+      { title: "Manage Parents", url: "/dashboard/admin/parent" },
+      { title: "Create parent user", url: "/dashboard/admin/parent/user" },
     ],
   },
   {

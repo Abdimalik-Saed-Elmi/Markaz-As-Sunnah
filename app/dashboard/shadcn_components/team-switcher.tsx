@@ -30,7 +30,7 @@ export function TeamSwitcher({
   return (
     <>
       <div className="flex justify-center mb-4">
-      <img src="/logo.png" alt="Logo" className="h-20 w-auto" />
+      <img src="/logo.jpg" alt="Logo" className="h-20 w-auto" />
       </div>
       <SidebarMenu>
       <SidebarMenuItem>

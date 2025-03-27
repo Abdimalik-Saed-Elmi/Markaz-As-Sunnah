@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+const EmploymentTypeEnum = z.enum(["fullTime", "partTime", "substitute", "specialNeeds"]);
+
 // Base schema for teacher fields
 const teacherBaseSchema = z.object({
     firstName: z.string().min(1, "First name is required"),
@@ -12,14 +14,18 @@ const teacherBaseSchema = z.object({
     address: z.string().min(1, "Address is required"),
     phone: z.string().min(1, "Phone number is required"),
     email: z.string().email("Invalid email address"),
-    employmentType: z.string().min(1, "Teacher type is required"),
+    employmentType: EmploymentTypeEnum,
+    hireDate: z.coerce.date({
+        required_error: "Hire date is required",
+        invalid_type_error: "Hire date must be a valid date",
+    }),
 });
 
 // Schema for creating a new teacher
-export const createTeacherSchema = teacherBaseSchema;
+export const teacherSchema = teacherBaseSchema;
 
 // Schema for updating a teacher (all fields optional except id)
-export const updateTeacherSchema = teacherBaseSchema.partial().extend({
+export const updateTeacher = teacherBaseSchema.partial().extend({
     id: z.string().min(1, "Teacher ID is required"),
 });
 
@@ -29,6 +35,6 @@ export const teacherIdSchema = z.object({
 });
 
 // Type definitions based on schemas
-export type CreateTeacherInput = z.infer<typeof createTeacherSchema>;
-export type UpdateTeacherInput = z.infer<typeof updateTeacherSchema>;
+export type TeacherSchemaInput = z.infer<typeof teacherSchema>;
+export type UpdateTeacherInput = z.infer<typeof updateTeacher>;
 export type TeacherIdInput = z.infer<typeof teacherIdSchema>;

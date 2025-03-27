@@ -1,9 +1,8 @@
-import React from 'react'
+import React from "react";
+import List from "./_components/List";
+const Admin = async () => {
 
-const StudentPage = () => {
-  return (
-    <div>StudentPage</div>
-  )
-}
+  return <List />;
+};
 
-export default StudentPage
+export default Admin;
