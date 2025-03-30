@@ -1,7 +1,7 @@
 import React from 'react'
 import prisma from '@/prisma/client';
 import TeacherRegisterForm from '../../add/_components/TeacherRegisterForm';
-import TeacherProfile from '../_components/FinancierProfile';
+import TeacherProfile from '../_components/TeacherProfile';
 
 const teacherViewId =  async ({ params }: { params: Promise<{ id: string }> }) => {
   const { id } = await params;

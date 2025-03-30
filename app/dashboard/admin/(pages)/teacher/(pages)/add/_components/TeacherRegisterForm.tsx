@@ -58,7 +58,7 @@ const TeacherRegisterForm = ({ teacher }: { teacher?: Teacher }) => {
       const response = teacher
         ? await axios.patch(`${API}/admin/teacher/${teacher.id}`, values)
         : await axios.post(`${API}/admin/teacher`, values);
-      queryClient.invalidateQueries({ queryKey: ["teachers"] });
+      queryClient.invalidateQueries({ queryKey: ["teacher"] });
       toast.success(teacher ? "Successfully updated teacher" : "Successfully registered teacher");
       router.push("/dashboard/admin/teacher");
     } catch (error: any) {

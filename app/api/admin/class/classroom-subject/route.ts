@@ -18,7 +18,8 @@ export async function POST(request: NextRequest) {
       data: {
         classroomId: body.classroomId,
         subjectId: body.subjectId,
-        assignedDate: body.assignedDate || new Date().toISOString(),
+        teacherId: body.teacherId,
+        schedule: body.schedule,
       },
     });
 

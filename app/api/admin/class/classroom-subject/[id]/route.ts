@@ -39,7 +39,8 @@ export async function PATCH(
       data: {
         classroomId: body.classroomId,
         subjectId: body.subjectId,
-        assignedDate: body.assignedDate,
+        teacherId: body.teacherId,
+        schedule: body.schedule,
       },
     });
 

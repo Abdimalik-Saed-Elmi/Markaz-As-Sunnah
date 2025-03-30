@@ -36,7 +36,11 @@ export async function POST(request: NextRequest) {
 // GET: Fetch all classrooms
 export async function GET(request: NextRequest) {
   try {
-    const classrooms = await prisma.classroom.findMany();
+    const classrooms = await prisma.classroom.findMany({
+      include:{
+        grade: true,
+      }
+    });
 
     return NextResponse.json(classrooms, { status: 200 });
   } catch (error) {

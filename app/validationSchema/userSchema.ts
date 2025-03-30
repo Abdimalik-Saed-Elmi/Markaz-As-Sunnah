@@ -4,7 +4,7 @@ import { z } from "zod";
 const userBaseSchema = z.object({
     email: z.string().email("Invalid email address"),
     password: z.string().min(6, "Password must be at least 6 characters long"),
-    role: z.enum(["admin", "teacher", "student", "financeManager", "parent"]),
+    role: z.enum(["admin", "teacher", "student", "financier", "parent"]),
     image: z.string().url("Invalid URL").optional(),
     studentId: z.string().optional(),
     teacherId: z.string().optional(),
@@ -15,7 +15,7 @@ const userBaseSchema = z.object({
 
 // Schema for creating a new user
 export const createUserSchema = userBaseSchema.extend({
-    role: z.enum(["admin", "teacher", "student", "financeManager", "parent"]),
+    role: z.enum(["admin", "teacher", "student", "financier", "parent"]),
 });
 
 // Schema for updating a user (all fields optional except id)

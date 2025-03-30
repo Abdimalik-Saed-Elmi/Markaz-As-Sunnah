@@ -65,20 +65,20 @@ model Financier {
 }
 
 model Teacher {
-  id             String      @id @default(auto()) @map("_id") @db.ObjectId
-  firstName      String
-  lastName       String
-  dateOfBirth    DateTime
-  gender         String
-  address        String
-  phone          String
-  email          String
-  employmentType TeacherType @default(fullTime)
-  hireDate       DateTime
-  courses        Course[]
-  user           User?       @relation(name: "UserTeacher")
-  createdAt      DateTime    @default(now())
-  updatedAt      DateTime    @updatedAt
+  id               String             @id @default(auto()) @map("_id") @db.ObjectId
+  firstName        String
+  lastName         String
+  dateOfBirth      DateTime
+  gender           String
+  address          String
+  phone            String
+  email            String
+  employmentType   TeacherType        @default(fullTime)
+  hireDate         DateTime
+  user             User?              @relation(name: "UserTeacher")
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  classroomSubject ClassroomSubject[]
 }
 
 enum TeacherType {
@@ -142,12 +142,12 @@ model Classroom {
   grade             Grade              @relation(fields: [gradeId], references: [id])
   gradeId           String             @db.ObjectId
   classroomSubjects ClassroomSubject[]
-  academicYear      DateTime // e.g., 2023-2024 school year
-  Course            Course[]
+  academicYear      String // e.g., 2023-2024 school year
   StudentClassroom  StudentClassroom[]
   Attendance        Attendance[]
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
   @@unique([gradeId, className, academicYear])
 }
 
@@ -158,25 +158,14 @@ model Subject {
   subjectCode       String? // e.g., "MATH101"
   curriculum        String? // e.g., "National Curriculum"
   classroomSubjects ClassroomSubject[]
-  courses           Course[]
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
   @@unique([subjectName, curriculum])
 }
 
 // Academic Models
 model ClassroomSubject {
-  id           String    @id @default(auto()) @map("_id") @db.ObjectId
-  classroom    Classroom @relation(fields: [classroomId], references: [id])
-  classroomId  String    @db.ObjectId
-  subject      Subject   @relation(fields: [subjectId], references: [id])
-  subjectId    String    @db.ObjectId
-  assignedDate DateTime  @default(now())
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-}
-
-model Course {
   id          String    @id @default(auto()) @map("_id") @db.ObjectId
   subject     Subject   @relation(fields: [subjectId], references: [id])
   subjectId   String    @db.ObjectId
@@ -186,8 +175,8 @@ model Course {
   teacherId   String    @db.ObjectId
   schedule    String? // e.g., "Mon/Wed/Fri 10:00 AM"
   exams       Exam[]
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 }
 
 model StudentClassroom {
@@ -197,8 +186,8 @@ model StudentClassroom {
   classroomId String    @db.ObjectId
   classroom   Classroom @relation(fields: [classroomId], references: [id])
   enrolledAt  DateTime
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 }
 
 // Attendance Tracking
@@ -210,8 +199,8 @@ model Attendance {
   studentId   String           @db.ObjectId
   classroom   Classroom        @relation(fields: [classroomId], references: [id])
   classroomId String           @db.ObjectId
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
 }
 
 enum AttendanceStatus {
@@ -223,33 +212,33 @@ enum AttendanceStatus {
 
 // Examination System
 model Exam {
-  id         String       @id @default(auto()) @map("_id") @db.ObjectId
-  examName   String
-  examType   ExamType     @relation(fields: [examTypeId], references: [id])
-  examTypeId String       @db.ObjectId
-  course     Course       @relation(fields: [courseId], references: [id])
-  courseId   String       @db.ObjectId
-  examDate   DateTime
-  maxScore   Int?
-  results    ExamResult[]
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id                 String           @id @default(auto()) @map("_id") @db.ObjectId
+  examName           String
+  examType           ExamType         @relation(fields: [examTypeId], references: [id])
+  examTypeId         String           @db.ObjectId
+  classroomSubject   ClassroomSubject @relation(fields: [classroomSubjectId], references: [id])
+  classroomSubjectId String           @db.ObjectId
+  examDate           DateTime
+  maxScore           Int?
+  results            ExamResult[]
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
 }
 
 model ExamType {
-  id       String @id @default(auto()) @map("_id") @db.ObjectId
-  typeName String // e.g., "Midterm", "Final", "Monthly Test"
-  exams    Exam[]
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  typeName  String // e.g., "Midterm", "Final", "Monthly Test"
+  exams     Exam[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
 
 model ExamResult {
-  id        String  @id @default(auto()) @map("_id") @db.ObjectId
-  student   Student @relation(fields: [studentId], references: [id])
-  studentId String  @db.ObjectId
-  exam      Exam    @relation(fields: [examId], references: [id])
-  examId    String  @db.ObjectId
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  student   Student  @relation(fields: [studentId], references: [id])
+  studentId String   @db.ObjectId
+  exam      Exam     @relation(fields: [examId], references: [id])
+  examId    String   @db.ObjectId
   score     Float
   grade     String? // e.g., "A", "B+", "C-"
   createdAt DateTime @default(now())
@@ -265,8 +254,8 @@ model Library {
   quantity      Int
   category      String? // e.g., "Textbook", "Reference"
   borrowedBooks BorrowedBook[]
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
 }
 
 model BorrowedBook {
@@ -278,8 +267,8 @@ model BorrowedBook {
   borrowedAt DateTime
   returnedAt DateTime?
   dueDate    DateTime
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
 }
 
 model Fee {
@@ -291,6 +280,6 @@ model Fee {
   dueDate       DateTime
   paidDate      DateTime?
   paymentMethod String? // e.g., "Cash", "Mobile Payment"
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 }

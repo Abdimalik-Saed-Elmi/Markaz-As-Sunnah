@@ -4,7 +4,8 @@ import { z } from "zod";
 const classroomSubjectBaseSchema = z.object({
     classroomId: z.string().min(1, "Classroom ID is required"),
     subjectId: z.string().min(1, "Subject ID is required"),
-    assignedDate: z.string().optional(), // Optional since it may default to now()
+    teacherId: z.string().min(1, "Teacher ID is required"),
+    schedule: z.string().min(1, "Schedule is required"),
 });
 
 // Schema for creating a new classroom subject

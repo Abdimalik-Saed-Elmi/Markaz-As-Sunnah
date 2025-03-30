@@ -1,32 +1,35 @@
 import React from 'react'
 import prisma from '@/prisma/client';
-import StudentRegisterForm from '../../add/_components/StudentRegisterForm';
-import StudentProfile from '../_components/FinancierProfile';
+import StudentProfile from '../_components/StudentProfile';
 
-const studentViewId =  async ({ params }: { params: Promise<{ id: string }> }) => {
+const userViewId = async ({ params }: { params: Promise<{ id: string }> }) => {
   const { id } = await params;
 
-  let student;
-try {
-    student = await prisma.student.findUnique({ where: { id: id }
+  let user;
+  try {
+    user = await prisma.student.findUnique({
+      where: { id: id },
+      include: {
+        user: true,
+      }
     });
   } catch (err) {
     console.error('error', err);
-    student == null
+    user == null
   }
   // Convert null to undefined if necessary
-  if (student == undefined) {
+  if (user == undefined) {
     return (
       <div>
-       not found
+        not found
       </div>
     );
   }
   return (
     <div>
-    <StudentProfile student={student}/>
+      <StudentProfile student={user} />
     </div>
   )
 }
 
-export default studentViewId
+export default userViewId

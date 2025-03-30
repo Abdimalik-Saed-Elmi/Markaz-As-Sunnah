@@ -64,7 +64,7 @@ const adminNav: NavigationItem[] = [
     url: "/dashboard/admin/classes",
     icon: BookOpen,
     items: [
-      { title: "Classrooms", url: "/dashboard/admin/class" },
+      { title: "Classrooms", url: "/dashboard/admin/class/classroom" },
       { title: "Grades", url: "/dashboard/admin/class/grade" },
       { title: "Attendance", url: "/dashboard/admin/class/attendance" },
     ],
