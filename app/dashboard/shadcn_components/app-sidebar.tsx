@@ -38,7 +38,7 @@ const adminNav: NavigationItem[] = [
     items: [
       { title: "Manage Students", url: "/dashboard/admin/student" },
       { title: "Create Student user", url: "/dashboard/admin/student/user" },
-      { title: "Enrollment Records", url: "/dashboard/admin/student/enrollment" },
+      { title: "Enrollment Records", url: "/dashboard/admin/student/student-classroom" },
     ],
   },
   {
@@ -70,12 +70,12 @@ const adminNav: NavigationItem[] = [
     ],
   },
   {
-    title: "Courses",
-    url: "/dashboard/admin/courses",
+    title: "Subject",
+    url: "/dashboard/admin/subject",
     icon: Book,
     items: [
-      { title: "Manage Courses", url: "/dashboard/admin/course" },
-      { title: "Assign Teachers", url: "/dashboard/admin/courses/assignment" },
+      { title: "Manage Subject", url: "/dashboard/admin/class/subject" },
+      { title: "Assign Class", url: "/dashboard/admin/class/classroom-subject" },
     ],
   },
   {

@@ -1,15 +1,11 @@
 import type { Metadata } from "next";
-import {  Inter } from "next/font/google";
 
 import "./globals.css";
 import SessionProviderWrapper from "./_components/SessionProviderWrapper";
 import ReactQueryClientProvider from "./_components/ReactQueryClientProvider";
 import { Toaster } from "react-hot-toast"; // Keeping the import
 
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin"],
-});
+
 
 
 
@@ -24,7 +20,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <ReactQueryClientProvider>
-        <body className={`${inter.variable}  antialiased`}>
+        <body className={` antialiased`}>
           <Toaster />
           <SessionProviderWrapper>
             <ReactQueryClientProvider>

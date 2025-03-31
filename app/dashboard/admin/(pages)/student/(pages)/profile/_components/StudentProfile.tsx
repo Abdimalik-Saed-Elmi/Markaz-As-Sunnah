@@ -3,7 +3,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 
 
-const StudentProfile = ({ student } : {student: any}) => {
+const StudentProfile = ({ student }: { student: any }) => {
+    console.log('student', student);
     return (
         <div className="flex flex-col md:flex-row gap-6 p-6 bg-gray-50 rounded-lg shadow-lg">
             {/* Left Section - Student Profile */}
@@ -25,7 +26,7 @@ const StudentProfile = ({ student } : {student: any}) => {
                                 <p className="text-sm text-gray-500">Student ID: {student.studentId || 'Not assigned'}</p>
                                 <p className="text-sm text-gray-500">Admitted: {new Date(student.admissionDate).toLocaleDateString()}</p>
                             </div>
-                            
+
                             <div className="flex justify-center gap-2">
                                 <span className="px-3 py-1 text-xs font-medium bg-blue-100 text-blue-800 rounded-full">{student.gender}</span>
                             </div>
@@ -142,7 +143,7 @@ const StudentProfile = ({ student } : {student: any}) => {
                                             <tr key={enrollment.id} className="hover:bg-gray-50 transition-colors duration-200">
                                                 <td className="px-4 py-3 whitespace-nowrap font-medium text-blue-600">{enrollment.classroom?.className}</td>
                                                 <td className="px-4 py-3 whitespace-nowrap">{enrollment.classroom?.grade?.gradeName}</td>
-                                                <td className="px-4 py-3 whitespace-nowrap">{new Date(enrollment.classroom?.academicYear).getFullYear()}</td>
+                                                <td className="px-4 py-3 whitespace-nowrap">{enrollment.classroom?.academicYear}</td>
                                                 <td className="px-4 py-3 whitespace-nowrap text-gray-500">{new Date(enrollment.enrolledAt).toLocaleDateString()}</td>
                                             </tr>
                                         ))}
@@ -190,13 +191,12 @@ const StudentProfile = ({ student } : {student: any}) => {
                                                 <td className="px-4 py-3 whitespace-nowrap">{result.exam?.course?.subject?.subjectName}</td>
                                                 <td className="px-4 py-3 whitespace-nowrap font-semibold">{result.score}</td>
                                                 <td className="px-4 py-3 whitespace-nowrap">
-                                                    <span className={`px-2 py-1 text-xs rounded-full ${
-                                                        result.grade === 'A' ? 'bg-green-100 text-green-800' :
-                                                        result.grade === 'B' ? 'bg-blue-100 text-blue-800' :
-                                                        result.grade === 'C' ? 'bg-yellow-100 text-yellow-800' :
-                                                        result.grade === 'D' ? 'bg-orange-100 text-orange-800' :
-                                                        'bg-red-100 text-red-800'
-                                                    }`}>{result.grade}</span>
+                                                    <span className={`px-2 py-1 text-xs rounded-full ${result.grade === 'A' ? 'bg-green-100 text-green-800' :
+                                                            result.grade === 'B' ? 'bg-blue-100 text-blue-800' :
+                                                                result.grade === 'C' ? 'bg-yellow-100 text-yellow-800' :
+                                                                    result.grade === 'D' ? 'bg-orange-100 text-orange-800' :
+                                                                        'bg-red-100 text-red-800'
+                                                        }`}>{result.grade}</span>
                                                 </td>
                                                 <td className="px-4 py-3 whitespace-nowrap text-gray-500">{new Date(result.exam?.examDate).toLocaleDateString()}</td>
                                             </tr>

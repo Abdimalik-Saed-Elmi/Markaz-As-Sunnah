@@ -14,6 +14,21 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(validation.error.format(), { status: 400 });
     }
 
+    // Check if teacher is already assigned to this subject in this classroom
+    const existingAssignment = await prisma.classroomSubject.findFirst({
+      where: {
+      classroomId: body.classroomId,
+      subjectId: body.subjectId,
+      },
+    });
+
+    if (existingAssignment) {
+      return NextResponse.json(
+      { error: "This subject is already assigned to this classroom", existingAssignment },
+      { status: 400 }
+      );
+    }
+
     const classroomSubject = await prisma.classroomSubject.create({
       data: {
         classroomId: body.classroomId,
@@ -36,7 +51,13 @@ export async function POST(request: NextRequest) {
 // GET: Fetch all classroom subjects
 export async function GET(request: NextRequest) {
   try {
-    const classroomSubjects = await prisma.classroomSubject.findMany();
+    const classroomSubjects = await prisma.classroomSubject.findMany({
+      include:{
+        classroom: true,
+        subject: true,
+        teacher: true,
+      }
+    });
 
     return NextResponse.json(classroomSubjects, { status: 200 });
   } catch (error) {

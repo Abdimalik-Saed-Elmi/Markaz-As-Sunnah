@@ -11,6 +11,21 @@ const userViewId = async ({ params }: { params: Promise<{ id: string }> }) => {
       where: { id: id },
       include: {
         user: true,
+        studentClassroom: {
+          include: {
+            classroom: {
+              include: {
+                grade: true,
+              },
+            },
+
+          }
+        },
+        fees: true,
+        parent: true,
+        attendances: true,
+        borrowedBooks: true,
+        examResults: true,
       }
     });
   } catch (err) {

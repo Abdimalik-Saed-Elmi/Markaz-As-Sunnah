@@ -4,8 +4,8 @@ import { z } from "zod";
 const studentClassroomBaseSchema = z.object({
     studentId: z.string().min(1, "Student ID is required"),
     classroomId: z.string().min(1, "Classroom ID is required"),
-    enrolledAt: z.date().optional(), // Optional, defaults can be handled in the backend
-});
+    enrolledAt: z.string().or(z.date()).optional(), // Optional, accept string or date
+    });
 
 // Schema for creating a new StudentClassroom
 export const createStudentClassroomSchema = studentClassroomBaseSchema;
