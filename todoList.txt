@@ -1,0 +1,27 @@
+====================================
+🎓 SCHOOL MANAGEMENT SYSTEM - TODO 🎓
+====================================
+
+TOMORROW:
+[ ] Create status subject for each academic year
+[ ] Implement exams result tracking system
+[ ] Implement student attendance tracking for each class
+
+PRIORITY TASKS:
+🔴 HIGH:
+[ ] Implement student attendance tracking system
+[ ] Develop exams result module
+
+🟡 MEDIUM:
+[ ] Create status subject for academic years
+
+UPCOMING FEATURES:
+- Student performance dashboard
+- Parent communication portal
+- Teacher resource management
+- Automated report generation
+
+NOTES:
+- Remember to test attendance system with sample class data
+- Schedule review meeting with academic team
+====================================

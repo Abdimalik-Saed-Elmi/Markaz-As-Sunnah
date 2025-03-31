@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useSession } from "next-auth/react"; 
-import { LucideIcon, Users, Book, School, Calendar, ClipboardList, Library, GraduationCap, BookOpen, Clock, FileText, DollarSign, LineChart, UserIcon, UsersRound } from "lucide-react";
+import { LucideIcon, Users, Book, School, Calendar, ClipboardList, Library, GraduationCap, BookOpen, Clock, FileText, DollarSign, LineChart, UserIcon, UsersRound, TestTube } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -79,13 +79,13 @@ const adminNav: NavigationItem[] = [
     ],
   },
   {
-    title: "Academics",
-    url: "/dashboard/admin/academics",
-    icon: ClipboardList,
+    title: "Exams",
+    url: "/dashboard/admin/exam",
+    icon: TestTube,
     items: [
-      { title: "Exams", url: "/dashboard/admin/academic/exam" },
-      { title: "Assignments", url: "/dashboard/admin/academics/assignment" },
-      { title: "Grades", url: "/dashboard/admin/academics/grade" },
+      { title: "Exam Type", url: "/dashboard/admin/academic/exam-type" },
+      { title: "Manage exams", url: "/dashboard/admin/academic/exam" },
+      { title: "Manage Results", url: "/dashboard/admin/academic/exam-result" },
     ],
   },
   {

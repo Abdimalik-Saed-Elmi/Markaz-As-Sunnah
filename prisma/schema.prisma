@@ -79,6 +79,7 @@ model Teacher {
   createdAt        DateTime           @default(now())
   updatedAt        DateTime           @updatedAt
   classroomSubject ClassroomSubject[]
+  examResult       ExamResult[]
 }
 
 enum TeacherType {
@@ -147,6 +148,7 @@ model Classroom {
   Attendance        Attendance[]
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
+  examClassroom     ExamClassroom[]
 
   @@unique([gradeId, className, academicYear])
 }
@@ -166,17 +168,17 @@ model Subject {
 
 // Academic Models
 model ClassroomSubject {
-  id          String    @id @default(auto()) @map("_id") @db.ObjectId
-  subject     Subject   @relation(fields: [subjectId], references: [id])
-  subjectId   String    @db.ObjectId
-  classroom   Classroom @relation(fields: [classroomId], references: [id])
-  classroomId String    @db.ObjectId
-  teacher     Teacher   @relation(fields: [teacherId], references: [id])
-  teacherId   String    @db.ObjectId
+  id          String        @id @default(auto()) @map("_id") @db.ObjectId
+  subject     Subject       @relation(fields: [subjectId], references: [id])
+  subjectId   String        @db.ObjectId
+  classroom   Classroom     @relation(fields: [classroomId], references: [id])
+  classroomId String        @db.ObjectId
+  teacher     Teacher       @relation(fields: [teacherId], references: [id])
+  teacherId   String        @db.ObjectId
   schedule    String? // e.g., "Mon/Wed/Fri 10:00 AM"
-  exams       Exam[]
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  ExamSubject ExamSubject[]
 }
 
 model StudentClassroom {
@@ -211,39 +213,87 @@ enum AttendanceStatus {
 }
 
 // Examination System
+enum ExamStatus {
+  DRAFT       // Initial creation, not yet finalized
+  SCHEDULED   // Finalized and scheduled
+  IN_PROGRESS // Currently being taken
+  COMPLETED   // Finished; awaiting result processing
+  PUBLISHED   // Results have been published
+  ARCHIVED    // Archived exam
+}
+
 model Exam {
+  id          String           @id @default(auto()) @map("_id") @db.ObjectId
+  name        String
+  description String?
+  examType    ExamType         @relation(fields: [examTypeId], references: [id])
+  examTypeId  String           @db.ObjectId
+  startDate   DateTime
+  endDate     DateTime?
+  status      ExamStatus       @default(DRAFT)
+  classrooms  ExamClassroom[]  // Linking to multiple classrooms via a join table
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+}
+
+model ExamClassroom {
+  id          String        @id @default(auto()) @map("_id") @db.ObjectId
+  exam        Exam          @relation(fields: [examId], references: [id])
+  examId      String        @db.ObjectId
+  classroom   Classroom     @relation(fields: [classroomId], references: [id])
+  classroomId String        @db.ObjectId
+  subjects    ExamSubject[] // Exam subjects specific to this exam-classroom combination
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@unique([examId, classroomId])
+}
+
+model ExamSubject {
   id                 String           @id @default(auto()) @map("_id") @db.ObjectId
-  examName           String
-  examType           ExamType         @relation(fields: [examTypeId], references: [id])
-  examTypeId         String           @db.ObjectId
+  examClassroom      ExamClassroom    @relation(fields: [examClassroomId], references: [id])
+  examClassroomId    String           @db.ObjectId
   classroomSubject   ClassroomSubject @relation(fields: [classroomSubjectId], references: [id])
   classroomSubjectId String           @db.ObjectId
-  examDate           DateTime
-  maxScore           Int?
+  maxScore           Int              @default(100)
+  passingScore       Int              @default(40)
   results            ExamResult[]
   createdAt          DateTime         @default(now())
   updatedAt          DateTime         @updatedAt
-}
 
-model ExamType {
-  id        String   @id @default(auto()) @map("_id") @db.ObjectId
-  typeName  String // e.g., "Midterm", "Final", "Monthly Test"
-  exams     Exam[]
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  @@unique([examClassroomId, classroomSubjectId])
 }
 
 model ExamResult {
-  id        String   @id @default(auto()) @map("_id") @db.ObjectId
-  student   Student  @relation(fields: [studentId], references: [id])
-  studentId String   @db.ObjectId
-  exam      Exam     @relation(fields: [examId], references: [id])
-  examId    String   @db.ObjectId
-  score     Float
-  grade     String? // e.g., "A", "B+", "C-"
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id            String      @id @default(auto()) @map("_id") @db.ObjectId
+  examSubject   ExamSubject @relation(fields: [examSubjectId], references: [id], onDelete: Cascade)
+  examSubjectId String      @db.ObjectId
+  student       Student     @relation(fields: [studentId], references: [id])
+  studentId     String      @db.ObjectId
+  score         Float
+  grade         String?
+  remarks       String?     // Teacher's feedback or comments
+  isPassed      Boolean?    // Can be computed on the application side based on passingScore
+  submittedBy   Teacher     @relation(fields: [teacherId], references: [id])
+  teacherId     String      @db.ObjectId
+  submittedAt   DateTime    @default(now())
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@unique([examSubjectId, studentId])
+  @@index([studentId, examSubjectId])
 }
+
+model ExamType {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  name        String   @unique
+  description String?
+  weight      Float?   // Could determine the exam's importance in overall grading
+  exams       Exam[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
 
 // School Operations
 model Library {

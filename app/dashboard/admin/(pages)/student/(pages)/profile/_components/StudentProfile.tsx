@@ -4,7 +4,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 
 const StudentProfile = ({ student }: { student: any }) => {
-    console.log('student', student);
     return (
         <div className="flex flex-col md:flex-row gap-6 p-6 bg-gray-50 rounded-lg shadow-lg">
             {/* Left Section - Student Profile */}

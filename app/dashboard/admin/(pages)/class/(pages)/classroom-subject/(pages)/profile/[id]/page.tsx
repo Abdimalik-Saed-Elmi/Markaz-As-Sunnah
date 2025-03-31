@@ -13,7 +13,7 @@ const classroomSubjectViewId = async ({ params }: { params: Promise<{ id: string
         classroom: true,
         subject: true,
         teacher: true,
-        exams: true,
+        ExamSubject: true,
       }
     });
   } catch (err) {
