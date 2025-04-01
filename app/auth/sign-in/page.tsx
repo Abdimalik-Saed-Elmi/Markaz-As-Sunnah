@@ -83,7 +83,7 @@ const SignInPage = () => {
       <div className="text-center">
         <div className="flex justify-center mb-4 transform hover:scale-105 transition-transform duration-300">
           <img 
-        src="/logo.jpg" 
+        src="/logo.png" 
         alt="Logo" 
         className="h-32 w-auto drop-shadow-md"
           />

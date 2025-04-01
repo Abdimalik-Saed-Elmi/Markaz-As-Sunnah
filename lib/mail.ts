@@ -39,7 +39,7 @@ export const sendResetPasswordEmail = async (email: string, token: string) => {
       </head>
       <body>
         <div class="container">
-          <img src="/logo.jpg" alt="Company Logo" class="logo">
+          <img src="/logo.png" alt="Company Logo" class="logo">
           <h2>Password Reset Request</h2>
           <p>Hello,</p>
           <p>You requested to reset your password. Click the button below to proceed:</p>

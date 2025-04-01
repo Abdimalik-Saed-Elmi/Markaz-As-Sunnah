@@ -144,6 +144,7 @@ model Classroom {
   gradeId           String             @db.ObjectId
   classroomSubjects ClassroomSubject[]
   academicYear      String // e.g., 2023-2024 school year
+  status  ClassroomStatus @default(ACTIVE)
   StudentClassroom  StudentClassroom[]
   Attendance        Attendance[]
   createdAt         DateTime           @default(now())
@@ -151,6 +152,11 @@ model Classroom {
   examClassroom     ExamClassroom[]
 
   @@unique([gradeId, className, academicYear])
+}
+
+enum ClassroomStatus {
+  ACTIVE
+  INACTIVE
 }
 
 // Curriculum Management
@@ -176,9 +182,15 @@ model ClassroomSubject {
   teacher     Teacher       @relation(fields: [teacherId], references: [id])
   teacherId   String        @db.ObjectId
   schedule    String? // e.g., "Mon/Wed/Fri 10:00 AM"
+  status StatusSubject @default(ACTIVE)  // e.g., "Active", "Inactive"
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
   ExamSubject ExamSubject[]
+}
+
+enum StatusSubject {
+  ACTIVE
+  INACTIVE
 }
 
 model StudentClassroom {

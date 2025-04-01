@@ -10,6 +10,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar"
+import Image from "next/image"
 
 export function TeamSwitcher({
   teams,
@@ -29,8 +30,15 @@ export function TeamSwitcher({
 
   return (
     <>
-      <div className="flex justify-center mb-4">
-      <img src="/logo.jpg" alt="Logo" className="h-20 w-auto" />
+      <div className="flex justify-center  py-2">
+        <Image 
+          src="/logo.png" 
+          alt="School Management System Logo" 
+          height={100} 
+          width={100} 
+          className="object-contain transition-transform hover:scale-105"
+          priority 
+        />
       </div>
       <SidebarMenu>
       <SidebarMenuItem>

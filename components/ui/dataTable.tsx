@@ -159,9 +159,9 @@ export function DataTable<TData, TValue>({
                       {header.isPlaceholder
                         ? null
                         : flexRender(
-                            header.column.columnDef.header,
-                            header.getContext()
-                          )}
+                          header.column.columnDef.header,
+                          header.getContext()
+                        )}
                     </TableHead>
                   );
                 })}
@@ -201,8 +201,13 @@ export function DataTable<TData, TValue>({
             )}
           </TableBody>
         </Table>
+
       </div>
       <div className="flex justify-end pt-4">
+        <div className="flex-1 text-sm text-muted-foreground">
+          {table.getFilteredSelectedRowModel().rows.length} of{" "}
+          {table.getFilteredRowModel().rows.length} row(s) selected.
+        </div>
         <DataTablePagination table={table}></DataTablePagination>
       </div>
     </div>

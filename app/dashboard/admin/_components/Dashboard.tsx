@@ -1,216 +1,193 @@
 "use client";
-import { API } from "@/lib/config";
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import {
   FiUsers,
-  FiPackage,
-  FiTruck,
+  FiBook,
+  FiCalendar,
   FiDollarSign,
   FiBell,
-  FiSettings,
   FiSearch,
-  FiArrowUp,
-  FiArrowDown,
   FiMoreHorizontal,
+  FiClock,
+  FiCheck,
+  FiX,
 } from "react-icons/fi";
-import axios from "axios";
 import Link from "next/link";
 import {
-  Anchor,
-  Building,
-  FlagIcon,
-  LucideBanknote,
-  PaperclipIcon,
-  Pill,
-  Ship,
+  Book,
+  GraduationCap,
+  Library,
+  School,
   User2,
   UserCheck,
   Users,
+  Pencil,
+  PencilRuler,
+  BookOpen,
+  Calendar,
+  Award,
+  DollarSign,
+  BarChart4,
+  ListChecks,
+  Clock,
+  UserIcon,
 } from "lucide-react";
-import { FaFileInvoiceDollar } from "react-icons/fa";
 import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
 
-// Define types for our data
-interface DashboardData {
-  totalCustomers: number;
-  totalInvoices: number;
-  totalVoyages: number;
-  totalRevenue: number;
-  totalDebt: number; 
-  voyagesCompleted: string;
-  voyagesInProgress: string;
-  latestInvoices: Invoice[];
-  topCustomers: Customer[];
-}
+// Mock Data
+const MOCK_STATS = {
+  totalStudents: 1245,
+  totalTeachers: 87,
+  totalClasses: 42,
+  totalSubjects: 18,
+  attendanceToday: 92, // percentage
+  overdueBooks: 23,
+  upcomingExams: 5,
+  unpaidFees: 78500,
+};
 
-interface Invoice {
-  id: string;
-  invoiceNumber: string;
-  shipperId: string;
-  consigneeId: string;
-  totalAmount: number;
-  status: string;
-  createdAt: string;
-}
+const MOCK_RECENT_STUDENTS = [
+  { id: "1", name: "Alex Johnson", grade: "Grade 10", classroom: "10A", dateJoined: "2023-09-01" },
+  { id: "2", name: "Maria Garcia", grade: "Grade 8", classroom: "8B", dateJoined: "2023-09-03" },
+  { id: "3", name: "James Wilson", grade: "Grade 11", classroom: "11A", dateJoined: "2023-09-05" },
+  { id: "4", name: "Sarah Ahmed", grade: "Grade 9", classroom: "9C", dateJoined: "2023-09-06" },
+];
 
-interface Customer {
-  id: string;
-  phone: string;
-  name: string;
-  email: string;
-  shippedInvoices: Invoice[];
-  receivedInvoices: Invoice[];
-  totalInvoicedAmount: number;
-}
+const MOCK_ATTENDANCE = [
+  { day: "Monday", present: 95, absent: 5 },
+  { day: "Tuesday", present: 93, absent: 7 },
+  { day: "Wednesday", present: 90, absent: 10 },
+  { day: "Thursday", present: 92, absent: 8 },
+  { day: "Friday", present: 88, absent: 12 },
+];
 
-const navMain = [
-  {
-    title: "Employees",
-    url: "/dashboard/admin/employees",
-    icon: Users,
-    items: [
-      { title: "Manage Employees", url: "/dashboard/admin/employees" },
-      { title: "Archive Employees", url: "/dashboard/admin/employees/deleted" },
-    ],
-  },
+const MOCK_UPCOMING_EXAMS = [
+  { id: "1", name: "Math Midterm", date: "2023-10-15", grade: "Grade 10", subjects: ["Mathematics"] },
+  { id: "2", name: "Science Quiz", date: "2023-10-12", grade: "Grade 9", subjects: ["Physics", "Chemistry"] },
+  { id: "3", name: "English Essay", date: "2023-10-18", grade: "Grade 11", subjects: ["English Literature"] },
+  { id: "4", name: "History Test", date: "2023-10-20", grade: "Grade 8", subjects: ["World History"] },
+];
+
+const MOCK_GRADE_DISTRIBUTION = [
+  { grade: "Grade 7", students: 210 },
+  { grade: "Grade 8", students: 245 },
+  { grade: "Grade 9", students: 225 },
+  { grade: "Grade 10", students: 230 },
+  { grade: "Grade 11", students: 215 },
+  { grade: "Grade 12", students: 120 },
+];
+
+const MOCK_RECENT_FEES = [
+  { id: "1", student: "Alex Johnson", amount: 850, dueDate: "2023-10-30", status: "Pending" },
+  { id: "2", student: "Maria Garcia", amount: 850, dueDate: "2023-10-30", status: "Paid" },
+  { id: "3", student: "James Wilson", amount: 850, dueDate: "2023-10-30", status: "Overdue" },
+  { id: "4", student: "Sarah Ahmed", amount: 850, dueDate: "2023-10-30", status: "Paid" },
+];
+
+const navItems = [
   {
     title: "Users",
-    url: "/dashboard/admin/users",
-    icon: User2,
+    url: "/dashboard/admin/user",
+    icon: UserIcon,
     items: [
-      { title: "Manage Users", url: "/dashboard/admin/users" },
-      { title: "Archive Users", url: "/dashboard/admin/users/deleted" },
+      { title: "Manage Admin", url: "/dashboard/admin/user/admin" },
+      { title: "Manage Finance Manager", url: "/dashboard/admin/user/financier" },
     ],
   },
   {
-    title: "Customers",
-    url: "/dashboard/admin/customers",
-    icon: UserCheck,
+    title: "Students",
+    url: "/dashboard/admin/student",
+    icon: GraduationCap,
     items: [
-      { title: "Manage Customers", url: "/dashboard/admin/customers" },
-      { title: "Archive Customers", url: "/dashboard/admin/customers/deleted" },
+      { title: "Manage Students", url: "/dashboard/admin/student" },
+      { title: "Create Student user", url: "/dashboard/admin/student/user" },
+      { title: "Enrollment Records", url: "/dashboard/admin/student/student-classroom" },
     ],
   },
   {
-    title: "Countries",
-    url: "/dashboard/admin/countries",
-    icon: FlagIcon,
+    title: "Teachers",
+    url: "/dashboard/admin/teachers",
+    icon: School,
     items: [
-      { title: "Manage Countries", url: "/dashboard/admin/countries" },
-      { title: "Deleted Countries", url: "/dashboard/admin/countries/deleted" },
+      { title: "Manage Teachers", url: "/dashboard/admin/teacher" },
+      { title: "Departments", url: "/dashboard/admin/teachers/department" },
     ],
   },
   {
-    title: "Cities",
-    url: "/dashboard/admin/cities",
-    icon: Building,
+    title: "Parent",
+    url: "/dashboard/admin/parent",
+    icon: Users,
     items: [
-      { title: "Manage Cities", url: "/dashboard/admin/cities" },
-      { title: "Deleted Cities", url: "/dashboard/admin/cities/deleted" },
+      { title: "Manage Parents", url: "/dashboard/admin/parent" },
+      { title: "Create parent user", url: "/dashboard/admin/parent/user" },
     ],
   },
   {
-    title: "Ports",
-    url: "/dashboard/admin/ports",
-    icon: Anchor,
+    title: "Classes",
+    url: "/dashboard/admin/classes",
+    icon: BookOpen,
     items: [
-      { title: "Manage Ports", url: "/dashboard/admin/ports" },
-      { title: "Deleted Ports", url: "/dashboard/admin/ports/deleted" },
+      { title: "Classrooms", url: "/dashboard/admin/class/classroom" },
+      { title: "Grades", url: "/dashboard/admin/class/grade" },
+      { title: "Attendance", url: "/dashboard/admin/class/attendance" },
+      { title: "Deactivate Classroom", url: "/dashboard/admin/class/classroom/deactivate-class" }
     ],
   },
   {
-    title: "Vessels",
-    url: "/dashboard/admin/vessels",
-    icon: Ship,
+    title: "Subject",
+    url: "/dashboard/admin/subject",
+    icon: Book,
     items: [
-      { title: "Manage Vessels", url: "/dashboard/admin/vessels" },
-      { title: "Deleted Vessels", url: "/dashboard/admin/vessels/deleted" },
+      { title: "Manage Subject", url: "/dashboard/admin/class/subject" },
+      { title: "Assign Class", url: "/dashboard/admin/class/classroom-subject" },
+      { title: "Deactivate Subject", url: "/dashboard/admin/class/classroom-subject/deactivate-subject" }
     ],
   },
   {
-    title: "Voyages",
-    url: "/dashboard/admin/voyages",
-    icon: PaperclipIcon,
+    title: "Exams",
+    url: "/dashboard/admin/exam",
+    icon: PencilRuler,
     items: [
-      { title: "Manage Voyages", url: "/dashboard/admin/voyages" },
-      { title: "Deleted Voyages", url: "/dashboard/admin/voyages/deleted" },
+      { title: "Exam Type", url: "/dashboard/admin/academic/exam-type" },
+      { title: "Manage exams", url: "/dashboard/admin/academic/exam" },
+      { title: "Manage Results", url: "/dashboard/admin/academic/exam-result" },
     ],
   },
   {
-    title: "Invoices",
-    url: "/dashboard/admin/invoices",
-    icon: Pill,
+    title: "Library",
+    url: "/dashboard/admin/library",
+    icon: Library,
     items: [
-      { title: "Manage Invoices", url: "/dashboard/admin/invoices" },
-      { title: "Deleted Invoices", url: "/dashboard/admin/invoices/deleted" },
+      { title: "Book Inventory", url: "/dashboard/admin/library" },
+      { title: "Borrowing Records", url: "/dashboard/admin/library/record" },
     ],
   },
   {
-    title: "Payments",
-    url: "/dashboard/admin/payments",
-    icon: LucideBanknote,
+    title: "Finance",
+    url: "/dashboard/admin/finance",
+    icon: DollarSign,
     items: [
-      { title: "Manage Payments", url: "/dashboard/admin/payments" },
-      { title: "Deleted Payments", url: "/dashboard/admin/payments/deleted" },
-    ],
-  },
-  {
-    title: "Expenses",
-    url: "/dashboard/admin/expenses",
-    icon: FaFileInvoiceDollar,
-    items: [
-      { title: "Manage Expenses", url: "/dashboard/admin/expenses" },
-      { title: "Deleted Expenses", url: "/dashboard/admin/expenses/deleted" },
+      { title: "Fee Management", url: "/dashboard/admin/finance/fee" },
+      { title: "Payment Records", url: "/dashboard/admin/finance/payment" },
     ],
   },
   {
     title: "Reports",
     url: "/dashboard/admin/reports",
-    icon: FaFileInvoiceDollar,
+    icon: BarChart4,
     items: [
-      {
-        title: "Customer Reports",
-        url: "/dashboard/admin/reports/customer-report",
-      },
-      {
-        title: "Employee Reports",
-        url: "/dashboard/admin/reports/employee-report",
-      },
-      {
-        title: "Financial Reports",
-        url: "/dashboard/admin/reports/financial-report",
-      },
-      {
-        title: "Vendor Reports",
-        url: "/dashboard/admin/reports/vendor-report",
-      },
+      { title: "Academic Reports", url: "/dashboard/admin/reports/academic" },
+      { title: "Attendance Reports", url: "/dashboard/admin/reports/attendance" },
+      { title: "Financial Reports", url: "/dashboard/admin/reports/financial" },
     ],
   },
 ];
 
 const Dashboard = () => {
-  const [dashboardData, setDashboardData] = useState<DashboardData | null>(
-    null
-  );
-  const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
 
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const response = await axios.get(`${API}/admin/dashboard`);
-        setDashboardData(response.data);
-        console.log("dashboard", response.data);
-      } catch (error) {
-        console.error("Error fetching dashboard data", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchData();
-  }, []);
-
-  const filteredNavItems = navMain.filter(
+  const filteredNavItems = navItems.filter(
     (item) =>
       item.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
       item.items.some((subItem) =>
@@ -225,7 +202,7 @@ const Dashboard = () => {
         <div className="flex items-center space-x-3">
           <div className="bg-blue-500 h-8 w-1 rounded-full"></div>
           <h1 className="text-2xl font-bold text-gray-800 tracking-tight">
-            Admin Dashboard
+            School Dashboard
           </h1>
         </div>
         <div className="flex items-center space-x-4">
@@ -249,6 +226,9 @@ const Dashboard = () => {
               </button>
             )}
           </div>
+          <Button variant="outline" size="sm">
+            <FiBell className="mr-1" /> 5
+          </Button>
         </div>
       </header>
 
@@ -323,160 +303,308 @@ const Dashboard = () => {
       <div className="px-6 py-8">
         {/* Stats Overview */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          {loading ? (
-            <>
-              <SkeletonStatsCard />
-              <SkeletonStatsCard />
-              <SkeletonStatsCard />
-              <SkeletonStatsCard />
-            </>
-          ) : (
-            <>
-              <StatsCard
-                title="Total Customers"
-                value={dashboardData?.totalCustomers || 0}
-                // change="+12.5%"
-                icon={<FiUsers className="text-blue-500" size={24} />}
-                // trend="up"
-                bgColor="bg-blue-50"
-              />
-              <StatsCard
-                title="Total Invoices"
-                value={dashboardData?.totalInvoices || 0}
-                // change="+8.2%"
-                icon={<FiPackage className="text-green-500" size={24} />}
-                // trend="up"
-                bgColor="bg-green-50"
-              />
-              <StatsCard
-                title="Total Voyages"
-                value={dashboardData?.totalVoyages || 0}
-                // change="-3.1%"
-                icon={<FiTruck className="text-yellow-500" size={24} />}
-                // trend="down"
-                bgColor="bg-yellow-50"
-              />
-              <StatsCard
-                title="Total Revenue"
-                value={`$${dashboardData?.totalRevenue.toLocaleString() || 0}`}
-                // change="+14.6%"
-                icon={<FiDollarSign className="text-purple-500" size={24} />}
-                // trend="up"
-                bgColor="bg-purple-50"
-              />
-              <StatsCard
-                title="Total Debt (Unpaid Amount)"
-                value={`$${dashboardData?.totalDebt.toLocaleString() || 0}`}
-                icon={<FiDollarSign className="text-red-500" size={24} />}
-                bgColor="bg-red-50"
-              />
-               <StatsCard
-                title="Voyages in Progress"
-                value={dashboardData?.voyagesInProgress || 0}
-                icon={<FiTruck className="text-blue-500" size={24} />}
-                bgColor="bg-blue-50"
-               
-              />
-              
-              <StatsCard
-                title="Voyages Completed"
-                value={dashboardData?.voyagesCompleted || 0}
-                icon={<FiTruck className="text-green-500" size={24} />}
-                bgColor="bg-green-50"
-              />
-               <Link href="/dashboard/admin/voyages">
-                <Button>
-                  View All Voyages <FiMoreHorizontal className="ml-1" />
-                </Button>
-              </Link>
-            </>
-          )}
+          <StatsCard
+            title="Total Students"
+            value={MOCK_STATS.totalStudents}
+            icon={<GraduationCap className="text-blue-500" size={24} />}
+            bgColor="bg-blue-50"
+          />
+          <StatsCard
+            title="Total Teachers"
+            value={MOCK_STATS.totalTeachers}
+            icon={<Users className="text-green-500" size={24} />}
+            bgColor="bg-green-50"
+          />
+          <StatsCard
+            title="Total Classes"
+            value={MOCK_STATS.totalClasses}
+            icon={<School className="text-yellow-500" size={24} />}
+            bgColor="bg-yellow-50"
+          />
+          <StatsCard
+            title="Today's Attendance"
+            value={`${MOCK_STATS.attendanceToday}%`}
+            icon={<FiCheck className="text-purple-500" size={24} />}
+            bgColor="bg-purple-50"
+          />
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Best Customers */}
-          <div className="bg-white rounded-xl shadow-sm lg:col-span-2 overflow-hidden transition-all hover:shadow-md">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+          {/* Upcoming Exams */}
+          <div className="bg-white rounded-xl shadow-sm overflow-hidden transition-all hover:shadow-md">
             <div className="p-6 border-b border-gray-100 flex items-center justify-between">
               <h2 className="text-lg font-semibold text-gray-800">
-                Best Customers
+                Upcoming Exams
               </h2>
-
-              <Link href="/dashboard/admin/reports/customer-report/customers">
-                <Button>
+              <Link href="/dashboard/admin/exams">
+                <Button size="sm">
                   View All <FiMoreHorizontal className="ml-1" />
                 </Button>
               </Link>
             </div>
+            <div className="p-4">
+              <div className="space-y-3">
+                {MOCK_UPCOMING_EXAMS.map((exam) => (
+                  <div key={exam.id} className="p-3 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors">
+                    <div className="flex justify-between items-start">
+                      <div>
+                        <h3 className="font-medium text-blue-700">{exam.name}</h3>
+                        <p className="text-sm text-gray-600">{exam.grade}</p>
+                      </div>
+                      <div className="flex items-center">
+                        <Calendar className="text-blue-500 mr-1" size={14} />
+                        <span className="text-sm text-blue-600">
+                          {new Date(exam.date).toLocaleDateString()}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="mt-2 flex flex-wrap gap-1">
+                      {exam.subjects.map((subject) => (
+                        <span key={subject} className="text-xs bg-white px-2 py-1 rounded-full text-blue-600">
+                          {subject}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Weekly Attendance Chart */}
+          <div className="bg-white rounded-xl shadow-sm overflow-hidden transition-all hover:shadow-md">
+            <div className="p-6 border-b border-gray-100 flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-gray-800">
+                Weekly Attendance
+              </h2>
+              <Link href="/dashboard/admin/attendance">
+                <Button size="sm">
+                  Details <FiMoreHorizontal className="ml-1" />
+                </Button>
+              </Link>
+            </div>
             <div className="p-6">
+              <div className="space-y-4">
+                {MOCK_ATTENDANCE.map((day) => (
+                  <div key={day.day} className="space-y-1">
+                    <div className="flex justify-between text-sm">
+                      <span className="font-medium">{day.day}</span>
+                      <span className="text-gray-500">{day.present}%</span>
+                    </div>
+                    <div className="relative pt-1">
+                      <Progress
+                        className="h-2 rounded-full bg-gray-200"
+                        value={day.present}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Grade Distribution */}
+          <div className="bg-white rounded-xl shadow-sm overflow-hidden transition-all hover:shadow-md">
+            <div className="p-6 border-b border-gray-100 flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-gray-800">
+                Grade Distribution
+              </h2>
+              <Link href="/dashboard/admin/students">
+                <Button size="sm">
+                  All Students <FiMoreHorizontal className="ml-1" />
+                </Button>
+              </Link>
+            </div>
+            <div className="p-6">
+              <div className="space-y-4">
+                {MOCK_GRADE_DISTRIBUTION.map((item) => (
+                  <div key={item.grade} className="space-y-1">
+                    <div className="flex justify-between text-sm">
+                      <span className="font-medium">{item.grade}</span>
+                      <span className="text-gray-500">{item.students} students</span>
+                    </div>
+                    <div className="relative pt-1">
+                      <Progress
+                        className="h-2 rounded-full bg-gray-200"
+                        value={(item.students / MOCK_STATS.totalStudents) * 100}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+          {/* Recent Students */}
+          <div className="bg-white rounded-xl shadow-sm overflow-hidden transition-all hover:shadow-md">
+            <div className="p-6 border-b border-gray-100 flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-gray-800">
+                Recently Admitted Students
+              </h2>
+              <Link href="/dashboard/admin/students">
+                <Button size="sm">
+                  View All <FiMoreHorizontal className="ml-1" />
+                </Button>
+              </Link>
+            </div>
+            <div className="p-4">
               <table className="w-full">
                 <thead>
                   <tr className="text-left text-xs text-gray-500 uppercase tracking-wider">
-                    <th className="pb-3">Name</th>
-                    <th className="pb-3">Phone</th>
-                    {/* <th className="pb-3">Email</th> */}
-                    <th className="pb-3">Total Invoiced</th>
+                    <th className="px-4 py-3">Name</th>
+                    <th className="px-4 py-3">Grade</th>
+                    <th className="px-4 py-3">Classroom</th>
+                    <th className="px-4 py-3">Date Joined</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
-                  {loading
-                    ? Array(4)
-                        .fill(null)
-                        .map((_, index) => <SkeletonTableRow key={index} />)
-                    : dashboardData?.topCustomers.map((customer) => (
-                        <tr
-                          key={customer.id}
-                          className="hover:bg-gray-50 transition-colors"
-                        >
-                          <td className="py-3 text-sm text-gray-600">
-                            {customer.name}
-                          </td>
-                          <td className="py-3 text-sm font-medium text-gray-800">
-                            {customer.phone}
-                          </td>
-                          {/* <td className="py-3 text-sm text-gray-600">
-                            {customer.email}
-                          </td> */}
-                          <td className="py-3 text-sm text-gray-600">
-                            <span className="font-medium bg-green-50 text-green-700 py-1 px-2 rounded-full">
-                              $
-                              {customer?.totalInvoicedAmount?.toLocaleString() ||
-                                "0.00"}
-                            </span>
-                          </td>
-                        </tr>
-                      )) || []}
+                  {MOCK_RECENT_STUDENTS.map((student) => (
+                    <tr
+                      key={student.id}
+                      className="hover:bg-gray-50 transition-colors"
+                    >
+                      <td className="px-4 py-3 text-sm font-medium text-gray-800">
+                        {student.name}
+                      </td>
+                      <td className="px-4 py-3 text-sm text-gray-600">
+                        {student.grade}
+                      </td>
+                      <td className="px-4 py-3 text-sm text-gray-600">
+                        {student.classroom}
+                      </td>
+                      <td className="px-4 py-3 text-sm text-gray-600">
+                        {new Date(student.dateJoined).toLocaleDateString()}
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
           </div>
 
-          {/* Recent Activities */}
-          <div className="bg-white rounded-xl shadow-sm transition-all hover:shadow-md">
-            <div className="p-6 border-b border-gray-100">
+          {/* Recent Fee Payments */}
+          <div className="bg-white rounded-xl shadow-sm overflow-hidden transition-all hover:shadow-md">
+            <div className="p-6 border-b border-gray-100 flex items-center justify-between">
               <h2 className="text-lg font-semibold text-gray-800">
-                Recent Activities
+                Recent Fee Payments
               </h2>
+              <Link href="/dashboard/admin/finances/fees">
+                <Button size="sm">
+                  View All <FiMoreHorizontal className="ml-1" />
+                </Button>
+              </Link>
             </div>
-            <div className="p-6">
-              <div className="space-y-5">
-                {loading
-                  ? Array(4)
-                      .fill(null)
-                      .map((_, index) => <SkeletonActivity key={index} />)
-                  : dashboardData?.latestInvoices
-                      .slice(0, 4)
-                      .map((invoice) => (
-                        <ActivityItem
-                          key={invoice.id}
-                          invoiceNumber={invoice.invoiceNumber}
-                          amount={invoice.totalAmount}
-                          status={invoice.status}
-                          date={new Date(invoice.createdAt).toLocaleString()}
-                        />
-                      )) || []}
-              </div>
+            <div className="p-4">
+              <table className="w-full">
+                <thead>
+                  <tr className="text-left text-xs text-gray-500 uppercase tracking-wider">
+                    <th className="px-4 py-3">Student</th>
+                    <th className="px-4 py-3">Amount</th>
+                    <th className="px-4 py-3">Due Date</th>
+                    <th className="px-4 py-3">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {MOCK_RECENT_FEES.map((fee) => (
+                    <tr
+                      key={fee.id}
+                      className="hover:bg-gray-50 transition-colors"
+                    >
+                      <td className="px-4 py-3 text-sm font-medium text-gray-800">
+                        {fee.student}
+                      </td>
+                      <td className="px-4 py-3 text-sm text-gray-600">
+                        ${fee.amount}
+                      </td>
+                      <td className="px-4 py-3 text-sm text-gray-600">
+                        {new Date(fee.dueDate).toLocaleDateString()}
+                      </td>
+                      <td className="px-4 py-3 text-sm">
+                        <FeeStatusBadge status={fee.status} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           </div>
+        </div>
+
+        {/* Quick Access */}
+        <div className="bg-white rounded-xl shadow-sm overflow-hidden transition-all hover:shadow-md mb-8">
+          <div className="p-6 border-b border-gray-100">
+            <h2 className="text-lg font-semibold text-gray-800">
+              Quick Access
+            </h2>
+          </div>
+          <div className="p-6 grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
+            <QuickAccessCard
+              title="Add Student"
+              icon={<GraduationCap size={28} />}
+              bgColor="bg-blue-50"
+              textColor="text-blue-600"
+              url="/dashboard/admin/students/new"
+            />
+            <QuickAccessCard
+              title="Take Attendance"
+              icon={<Calendar size={28} />}
+              bgColor="bg-green-50"
+              textColor="text-green-600"
+              url="/dashboard/admin/attendance/daily"
+            />
+            <QuickAccessCard
+              title="Collect Fees"
+              icon={<DollarSign size={28} />}
+              bgColor="bg-purple-50"
+              textColor="text-purple-600"
+              url="/dashboard/admin/finances/fees/collect"
+            />
+            <QuickAccessCard
+              title="Schedule Exam"
+              icon={<PencilRuler size={28} />}
+              bgColor="bg-yellow-50"
+              textColor="text-yellow-600"
+              url="/dashboard/admin/exams/schedule"
+            />
+            <QuickAccessCard
+              title="Add Teacher"
+              icon={<Users size={28} />}
+              bgColor="bg-red-50"
+              textColor="text-red-600"
+              url="/dashboard/admin/teachers/new"
+            />
+            <QuickAccessCard
+              title="Academic Reports"
+              icon={<BarChart4 size={28} />}
+              bgColor="bg-indigo-50"
+              textColor="text-indigo-600"
+              url="/dashboard/admin/reports/academic"
+            />
+          </div>
+        </div>
+
+        {/* Additional Stats Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <StatsCard
+            title="Upcoming Exams"
+            value={MOCK_STATS.upcomingExams}
+            icon={<PencilRuler className="text-indigo-500" size={24} />}
+            bgColor="bg-indigo-50"
+          />
+          <StatsCard
+            title="Books Overdue"
+            value={MOCK_STATS.overdueBooks}
+            icon={<Book className="text-red-500" size={24} />}
+            bgColor="bg-red-50"
+          />
+          <StatsCard
+            title="Unpaid Fees"
+            value={`$${MOCK_STATS.unpaidFees.toLocaleString()}`}
+            icon={<FiDollarSign className="text-orange-500" size={24} />}
+            bgColor="bg-orange-50"
+          />
         </div>
       </div>
     </div>
@@ -484,11 +612,9 @@ const Dashboard = () => {
 };
 
 // Helper components
-// trend: waa remove gareeyay
 const StatsCard = ({
   title,
   value,
-  change,
   icon,
   bgColor = "bg-gray-100",
 }: any) => (
@@ -497,97 +623,31 @@ const StatsCard = ({
     <div className="flex-1">
       <p className="text-sm text-gray-500">{title}</p>
       <p className="text-2xl font-semibold text-gray-800">{value}</p>
-      <div className="flex items-center mt-1"></div>
-      {/* <span className={`text-xs font-medium flex items-center ${trend === 'up' ? 'text-green-600' : 'text-red-600'}`}>
-                {trend === 'up' ? <FiArrowUp className="mr-1" size={12} /> : <FiArrowDown className="mr-1" size={12} />}
-                {change}
-            </span> */}
-      {/* <span className="text-xs text-gray-500 ml-1">vs last month</span> */}
     </div>
   </div>
 );
 
-const ActivityItem = ({
-  invoiceNumber = "INV-000",
-  amount = 0,
-  status = "pending",
-  date = "2 minutes ago",
-}: any) => (
-  <div className="flex hover:bg-gray-50 p-2 rounded-lg transition-colors">
-    <div className="mr-4">
-      <div className="h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center">
-        <FiPackage className="text-blue-500" />
+const QuickAccessCard = ({ title, icon, bgColor, textColor, url }: any) => (
+  <Link href={url}>
+    <div className={`${bgColor} rounded-xl p-4 text-center hover:shadow-md transition-all cursor-pointer`}>
+      <div className="flex justify-center mb-3">
+        <div className={`${textColor}`}>{icon}</div>
       </div>
+      <p className={`${textColor} font-medium`}>{title}</p>
     </div>
-    <div className="flex-1">
-      <div className="flex justify-between">
-        <p className="text-sm font-medium text-gray-800">
-          New invoice received
-        </p>
-        <StatusBadge status={status} />
-      </div>
-      <p className="text-xs text-gray-500">
-        {invoiceNumber} - ${amount.toLocaleString()}
-      </p>
-      <p className="text-xs text-gray-400 mt-1">{date}</p>
-    </div>
-  </div>
+  </Link>
 );
 
-const StatusBadge = ({ status }: any) => {
+const FeeStatusBadge = ({ status }: any) => {
   let classes = "px-2 py-1 text-xs rounded-full font-medium ";
 
-  if (status === "paid") classes += "bg-green-100 text-green-700";
-  else if (status === "processing") classes += "bg-blue-100 text-blue-700";
-  else if (status === "pending") classes += "bg-yellow-100 text-yellow-700";
+  if (status === "Paid") classes += "bg-green-100 text-green-700";
+  else if (status === "Processing") classes += "bg-blue-100 text-blue-700";
+  else if (status === "Pending") classes += "bg-yellow-100 text-yellow-700";
+  else if (status === "Overdue") classes += "bg-red-100 text-red-700";
   else classes += "bg-gray-100 text-gray-700";
 
   return <span className={classes}>{status}</span>;
 };
-
-// Skeleton components for loading states
-const SkeletonStatsCard = () => (
-  <div className="bg-white rounded-xl shadow-sm p-6 flex items-center">
-    <div className="bg-gray-200 p-3 rounded-lg mr-4 h-12 w-12 animate-pulse"></div>
-    <div className="w-full">
-      <div className="h-4 bg-gray-200 rounded w-24 mb-2 animate-pulse"></div>
-      <div className="h-6 bg-gray-200 rounded w-16 mb-2 animate-pulse"></div>
-      <div className="h-3 bg-gray-200 rounded w-32 animate-pulse"></div>
-    </div>
-  </div>
-);
-
-const SkeletonActivity = () => (
-  <div className="flex p-2 rounded-lg">
-    <div className="mr-4">
-      <div className="h-10 w-10 rounded-full bg-gray-200 animate-pulse"></div>
-    </div>
-    <div className="w-full">
-      <div className="flex justify-between">
-        <div className="h-4 bg-gray-200 rounded w-3/4 mb-2 animate-pulse"></div>
-        <div className="h-4 bg-gray-200 rounded w-16 animate-pulse"></div>
-      </div>
-      <div className="h-3 bg-gray-200 rounded w-1/2 mb-2 animate-pulse"></div>
-      <div className="h-3 bg-gray-200 rounded w-1/4 animate-pulse"></div>
-    </div>
-  </div>
-);
-
-const SkeletonTableRow = () => (
-  <tr>
-    <td className="py-3">
-      <div className="h-4 bg-gray-200 rounded w-16 animate-pulse"></div>
-    </td>
-    <td className="py-3">
-      <div className="h-4 bg-gray-200 rounded w-20 animate-pulse"></div>
-    </td>
-    <td className="py-3">
-      <div className="h-4 bg-gray-200 rounded w-24 animate-pulse"></div>
-    </td>
-    <td className="py-3">
-      <div className="h-5 bg-gray-200 rounded-full w-12 animate-pulse"></div>
-    </td>
-  </tr>
-);
 
 export default Dashboard;

@@ -1,8 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { useSession } from "next-auth/react"; 
-import { LucideIcon, Users, Book, School, Calendar, ClipboardList, Library, GraduationCap, BookOpen, Clock, FileText, DollarSign, LineChart, UserIcon, UsersRound, TestTube } from "lucide-react";
+import { useSession } from "next-auth/react";
+import { LucideIcon, Users, Book, School, Calendar, ClipboardList, Library, GraduationCap, BookOpen, Clock, FileText, DollarSign, LineChart, UserIcon, UsersRound, TestTube, ShieldQuestion } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -67,6 +67,8 @@ const adminNav: NavigationItem[] = [
       { title: "Classrooms", url: "/dashboard/admin/class/classroom" },
       { title: "Grades", url: "/dashboard/admin/class/grade" },
       { title: "Attendance", url: "/dashboard/admin/class/attendance" },
+      { title: "Deactivate Classroom", url: "/dashboard/admin/class/classroom/deactivate-class" }
+
     ],
   },
   {
@@ -76,12 +78,13 @@ const adminNav: NavigationItem[] = [
     items: [
       { title: "Manage Subject", url: "/dashboard/admin/class/subject" },
       { title: "Assign Class", url: "/dashboard/admin/class/classroom-subject" },
+      { title: "Deactivate Subject", url: "/dashboard/admin/class/classroom-subject/deactivate-subject" }
     ],
   },
   {
     title: "Exams",
     url: "/dashboard/admin/exam",
-    icon: TestTube,
+    icon: ShieldQuestion,
     items: [
       { title: "Exam Type", url: "/dashboard/admin/academic/exam-type" },
       { title: "Manage exams", url: "/dashboard/admin/academic/exam" },
@@ -219,7 +222,7 @@ const financeNav: NavigationItem[] = [
 ];
 
 const getNavigationItems = (role: string): NavigationItem[] => {
-  switch(role) {
+  switch (role) {
     case "admin":
       return adminNav;
     case "teacher":

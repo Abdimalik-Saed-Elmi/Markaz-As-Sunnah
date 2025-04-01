@@ -28,7 +28,7 @@ export default function List() {
   return (
     <div className="my-4 space-y-4 sm:p-6 lg:p-2">
       <div className="flex justify-between items-center">
-        <h1 className="font-bold text-2xl">Classroom subject</h1>
+        <h1 className="font-bold text-2xl">Manage Exam</h1>
         <div className="flex gap-2">
           <Link href={"/dashboard/admin/academic/exam/add"}>
             <Button variant={"default"}>create new exam</Button>
