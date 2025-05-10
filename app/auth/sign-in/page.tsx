@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import Link from "next/link";
 import { Eye, EyeOff, Mail, Lock } from "lucide-react";
 import { Label } from "@/components/ui/label";
+import Image from "next/image";
 
 const SignInPage = () => {
   const { status } = useSession();
@@ -82,17 +83,19 @@ const SignInPage = () => {
       <div className="max-w-md w-full space-y-8 bg-white p-6 sm:p-8 rounded-xl shadow-2xl">
       <div className="text-center">
         <div className="flex justify-center mb-4 transform hover:scale-105 transition-transform duration-300">
-          <img 
+          <Image 
+        width={200}
+        height={200}
         src="/logo.png" 
         alt="Logo" 
-        className="h-32 w-auto drop-shadow-md"
+        className="h-36 w-auto drop-shadow-md"
           />
         </div>
         <h2 className="text-3xl font-bold tracking-tight text-gray-900 mb-2">
           Welcome Back
         </h2>
         <p className="text-sm text-gray-600 max-w-xs mx-auto">
-          Sign in to your account to access your dashboard and manage your logistics
+          Sign in to your account to access your dashboard and manage your school
         </p>
         <div className="mt-4 flex justify-center space-x-4">
           <div className="h-1 w-16 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full"></div>

@@ -1,7 +1,7 @@
 "use client";
 import { z } from "zod";
 import React, { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Form,
@@ -39,14 +39,20 @@ import {
 import ClassroomIdSelect from "./ClassroomId";
 import SubjectIdSelect from "./SubjectId";
 import TeacherIdSelect from "./TeacherId";
+import { AssignClassroomSubjectsSchema } from "@/app/validationSchema/AssignClassroomSubjectsSchema";
 
 // Define the form input type based on the classroom subject schema
-type FormValues = {
-  classroomId: string;
+type Assignment = {
   subjectId: string;
   teacherId: string;
   schedule: string;
 };
+
+type FormValues = {
+  classroomId: string;
+  assignments: Assignment[];
+};
+
 
 const ClassroomSubjectRegisterForm = ({ classroomSubject }: { classroomSubject?: any }) => {
   const router = useRouter();
@@ -54,15 +60,24 @@ const ClassroomSubjectRegisterForm = ({ classroomSubject }: { classroomSubject?:
   const queryClient = useQueryClient();
 
   const form = useForm<FormValues>({
-    resolver: zodResolver(createClassroomSubjectSchema),
+
+    resolver: zodResolver(AssignClassroomSubjectsSchema),
     defaultValues: {
       classroomId: classroomSubject?.classroomId || "",
-      subjectId: classroomSubject?.subjectId || "",
-      teacherId: classroomSubject?.teacherId || "",
-      schedule: classroomSubject?.schedule || "",
+      assignments: [{ subjectId: classroomSubject?.subjectId || "",  
+        teacherId: classroomSubject?.teacherId || "", 
+        schedule: classroomSubject?.schedule || "" }],
     },
   });
 
+  const { control } = form;
+
+  const { fields, append, remove } = useFieldArray({
+    control,
+    name: "assignments",
+  });
+
+  console.log("Form values:", form.getValues());
   const onSubmit = async (values: FormValues) => {
     setLoading(true);
 
@@ -70,7 +85,6 @@ const ClassroomSubjectRegisterForm = ({ classroomSubject }: { classroomSubject?:
       const response = classroomSubject
         ? await axios.patch(`${API}/admin/class/classroom-subject/${classroomSubject.id}`, values)
         : await axios.post(`${API}/admin/class/classroom-subject`, values);
-
       queryClient.invalidateQueries({ queryKey: ["classroom-subject"] });
       toast.success(classroomSubject ? "Successfully updated classroom subject" : "Successfully created classroom subject");
       router.push("/dashboard/admin/class/classroom-subject");
@@ -138,55 +152,69 @@ const ClassroomSubjectRegisterForm = ({ classroomSubject }: { classroomSubject?:
 
                   <div className="grid gap-6">
                     <FormField
-                      control={form.control}
+                      control={control}
                       name="classroomId"
                       render={() => (
-                        <FormItem className="transition-all duration-300 ease-in-out transform hover:scale-[1.02] group">
-                          <ClassroomIdSelect control={form.control} />
-                          <FormMessage className="text-red-500" />
+                        <FormItem>
+                          <ClassroomIdSelect control={control} />
+                          <FormMessage />
                         </FormItem>
                       )}
                     />
 
-                    <FormField
-                      control={form.control}
-                      name="subjectId"
-                      render={() => (
-                        <FormItem className="transition-all duration-300 ease-in-out transform hover:scale-[1.02] group">
-                          <SubjectIdSelect control={form.control} />
-                          <FormMessage className="text-red-500" />
-                        </FormItem>
-                      )}
-                    />
+                    {fields.map((field, index) => (
+                      <div key={field.id} className="grid grid-cols-1 md:grid-cols-3 gap-4 border p-4 rounded-lg shadow-sm relative">
+                        <FormField
+                          control={control}
+                          name={`assignments.${index}.subjectId`}
+                          render={() => (
+                            <FormItem>
+                              <SubjectIdSelect control={control} name={`assignments.${index}.subjectId`} />
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={control}
+                          name={`assignments.${index}.teacherId`}
+                          render={() => (
+                            <FormItem>
+                              <TeacherIdSelect control={control} name={`assignments.${index}.teacherId`} />
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={control}
+                          name={`assignments.${index}.schedule`}
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Schedule</FormLabel>
+                              <FormControl>
+                                <Input placeholder="e.g., Monday 10:00" {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => remove(index)}
+                          className="absolute top-2 right-2 text-red-500 hover:text-red-700"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    ))}
 
-                    <FormField
-                      control={form.control}
-                      name="teacherId"
-                      render={() => (
-                        <FormItem className="transition-all duration-300 ease-in-out transform hover:scale-[1.02] group">
-                          <TeacherIdSelect control={form.control} />
-                          <FormMessage className="text-red-500" />
-                        </FormItem>
-                      )}
-                    />
+                    <Button
+                      type="button"
+                      onClick={() => append({ subjectId: "", teacherId: "", schedule: "" })}
+                      className="mt-4"
+                    >
+                      + Add Another Assignment
+                    </Button>
 
-                    <FormField
-                      control={form.control}
-                      name="schedule"
-                      render={({ field }) => (
-                        <FormItem className="transition-all duration-300 ease-in-out transform hover:scale-[1.02] group">
-                          <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200">Schedule</FormLabel>
-                          <FormControl>
-                            <Input
-                              {...field}
-                              placeholder="Enter schedule (e.g., 'Monday 10:00-11:30 AM')"
-                              className="focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 rounded-lg shadow-sm h-12 text-lg"
-                            />
-                          </FormControl>
-                          <FormMessage className="text-red-500" />
-                        </FormItem>
-                      )}
-                    />
                   </div>
                 </div>
               </div>

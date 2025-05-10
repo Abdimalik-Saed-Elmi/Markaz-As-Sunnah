@@ -3,9 +3,11 @@
 ====================================
 
 TOMORROW:
-[ ] Create status subject for each academic year
-[ ] Implement exams result tracking system
-[ ] Implement student attendance tracking for each class
+[ ] Complete student user profile and dashboard functionality
+[ ] Finish financier module including budget tracking and fees management
+[ ] Complete admin control panel and system configuration options
+[ ] Finalize teacher gradebook and classroom management tools
+[ ] Implement parent portal with student progress monitoring
 
 PRIORITY TASKS:
 🔴 HIGH:

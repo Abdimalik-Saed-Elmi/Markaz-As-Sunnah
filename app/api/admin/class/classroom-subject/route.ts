@@ -1,48 +1,59 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/prisma/client";
-import {
-  createClassroomSubjectSchema,
-} from "@/app/validationSchema/classroomSubjectSchema";
+import { AssignClassroomSubjectsSchema } from "@/app/validationSchema/AssignClassroomSubjectsSchema";
+
 
 // POST: Create a new classroom subject
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const validation = createClassroomSubjectSchema.safeParse(body);
+    const validation = AssignClassroomSubjectsSchema.safeParse(body);
 
     if (!validation.success) {
       return NextResponse.json(validation.error.format(), { status: 400 });
     }
 
-    // Check if teacher is already assigned to this subject in this classroom
-    const existingAssignment = await prisma.classroomSubject.findFirst({
+    const { classroomId, assignments } = body;
+
+    // Check if any of the assignments already exist
+    const existingAssignments = await prisma.classroomSubject.findMany({
       where: {
-      classroomId: body.classroomId,
-      subjectId: body.subjectId,
+        classroomId,
+        OR: assignments.map((assignment: any) => ({
+          subjectId: assignment.subjectId,
+        })),
       },
     });
 
-    if (existingAssignment) {
+    if (existingAssignments.length > 0) {
       return NextResponse.json(
-      { error: "This subject is already assigned to this classroom", existingAssignment },
-      { status: 400 }
+        {
+          error: "Some subjects are already assigned to this classroom",
+          existingAssignments,
+        },
+        { status: 400 }
       );
     }
 
-    const classroomSubject = await prisma.classroomSubject.create({
-      data: {
-        classroomId: body.classroomId,
-        subjectId: body.subjectId,
-        teacherId: body.teacherId,
-        schedule: body.schedule,
-      },
-    });
+    // Create all assignments in a single transaction
+    const createdAssignments = await prisma.$transaction(
+      assignments.map((assignment: any) =>
+        prisma.classroomSubject.create({
+          data: {
+            classroomId,
+            subjectId: assignment.subjectId,
+            teacherId: assignment.teacherId,
+            schedule: assignment.schedule,
+          },
+        })
+      )
+    );
 
-    return NextResponse.json(classroomSubject, { status: 201 });
+    return NextResponse.json(createdAssignments, { status: 201 });
   } catch (error) {
-    console.error("Error creating classroom subject:", error);
+    console.error("Error creating classroom subjects:", error);
     return NextResponse.json(
-      { error: "Failed to create classroom subject" },
+      { error: "Failed to create classroom subjects" },
       { status: 500 }
     );
   }

@@ -16,6 +16,7 @@ import { Teacher } from '@prisma/client';
 
 interface TeacherIdSelectProps {
     control: Control<any>;
+    name: string;
 }
 
 const fetchTeacher = async () => {
@@ -23,7 +24,7 @@ const fetchTeacher = async () => {
     return data;
 };
 
-const TeacherIdSelect = ({ control }: TeacherIdSelectProps) => {
+const TeacherIdSelect = ({ control, name }: TeacherIdSelectProps) => {
     const { data: teacher, isLoading, isError } = useQuery({
         queryKey: ['teacher'],
         queryFn: fetchTeacher,
@@ -47,7 +48,7 @@ const TeacherIdSelect = ({ control }: TeacherIdSelectProps) => {
     return (
         <Controller
             control={control}
-            name='teacherId'
+            name={name} 
             render={({ field }) => (
                 <FormItem className="transition-all duration-300 ease-in-out transform hover:scale-[1.02] group">
                     <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200">Teacher</FormLabel>
@@ -56,19 +57,17 @@ const TeacherIdSelect = ({ control }: TeacherIdSelectProps) => {
                             <SelectValue placeholder="Choose teacher" />
                         </SelectTrigger>
                         <SelectContent>
-                            {
-                                teacher?.map(teacher => (
-                                    <SelectItem key={teacher.id} value={teacher.id}>
-                                        {teacher.firstName} {teacher.lastName}
-                                    </SelectItem>
-                                ))
-                            }
+                            {teacher?.map(teacher => (
+                                <SelectItem key={teacher.id} value={teacher.id}>
+                                    {teacher.firstName} {teacher.lastName}
+                                </SelectItem>
+                            ))}
                         </SelectContent>
                     </Select>
                 </FormItem>
             )}
         />
     );
-}
+};
 
 export default TeacherIdSelect;

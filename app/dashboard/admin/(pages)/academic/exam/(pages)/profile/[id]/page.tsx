@@ -1,39 +1,51 @@
 import React from 'react'
 import prisma from '@/prisma/client';
-import ClassroomSubjectProfile from '../_components/ClassroomSubjectProfile';
+import ExamProfile from '../_components/ExamProfile';
 
-const classroomSubjectViewId = async ({ params }: { params: Promise<{ id: string }> }) => {
+const ExamViewId = async ({ params }: { params: Promise<{ id: string }> }) => {
   const { id } = await params;
 
-  let classroomSubject;
+  let exam;
   try {
-    classroomSubject = await prisma.classroomSubject.findUnique({
+    exam = await prisma.exam.findUnique({
       where: { id: id },
       include: {
-        classroom: true,
-        subject: true,
-        teacher: true,
-        ExamSubject: true,
+        classrooms: {
+
+          include: {
+            classroom: {
+              include: {
+                grade: true,
+              }
+            },  
+            subjects: {
+              include: {
+                examClassroom: true,
+              }
+            },
+          }
+        },
+        examType: true,
       }
     });
   } catch (err) {
     console.error('error', err);
-    classroomSubject == null
+    exam == null
   }
   // Convert null to undefined if necessary
-  if (classroomSubject == undefined) {
+  if (exam == undefined) {
     return (
       <div>
         not found
       </div>
     );
   }
-  console.log("classroomSubject,", classroomSubject)
+  console.log("exam,", exam)
   return (
     <div>
-      <ClassroomSubjectProfile classroomSubject={classroomSubject} />
+      <ExamProfile exam={exam} />
     </div>
   )
 }
 
-export default classroomSubjectViewId
+export default ExamViewId

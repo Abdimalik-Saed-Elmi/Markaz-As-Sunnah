@@ -16,14 +16,15 @@ import { Subject } from '@prisma/client';
 
 interface SubjectIdSelectProps {
     control: Control<any>;
-}
+    name: string;
+  }
 
 const fetchSubject = async () => {
     const { data } = await axios.get<Subject[]>(`${API}/admin/class/subject`);
     return data;
 };
 
-const SubjectIdSelect = ({ control }: SubjectIdSelectProps) => {
+const SubjectIdSelect = ({ control, name }: SubjectIdSelectProps) => {
     const { data: subject, isLoading, isError } = useQuery({
         queryKey: ['subject'],
         queryFn: fetchSubject,
@@ -45,29 +46,27 @@ const SubjectIdSelect = ({ control }: SubjectIdSelectProps) => {
     if (isError) return <p>Failed to load subject.</p>;
 
     return (
-        <Controller
-            control={control}
-            name='subjectId'
-            render={({ field }) => (
+            <Controller
+              control={control}
+              name={name} // 👈 FIXED: Use dynamic name
+              render={({ field }) => (
                 <FormItem className="transition-all duration-300 ease-in-out transform hover:scale-[1.02] group">
-                    <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200">Subject</FormLabel>
-                    <Select value={field.value} onValueChange={field.onChange}>
-                        <SelectTrigger>
-                            <SelectValue placeholder="Choose subject" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {
-                                subject?.map(subject => (
-                                    <SelectItem key={subject.id} value={subject.id}>
-                                        {subject.subjectName} {subject.subjectCode && `(${subject.subjectCode})`}
-                                    </SelectItem>
-                                ))
-                            }
-                        </SelectContent>
-                    </Select>
+                  <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200">Subject</FormLabel>
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Choose subject" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {subject?.map(subject => (
+                        <SelectItem key={subject.id} value={subject.id}>
+                          {subject.subjectName} {subject.subjectCode && `(${subject.subjectCode})`}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </FormItem>
-            )}
-        />
+              )}
+            />
     );
 }
 

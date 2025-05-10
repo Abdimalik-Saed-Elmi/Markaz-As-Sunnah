@@ -16,7 +16,7 @@ const studentBaseSchema = z.object({
     }),
     phone: z.string().optional(),
     email: z.string().optional(),
-    parentId: z.string().optional(),
+    parentId: z.string(),
     studentId: z.string().optional(),
 });
 
