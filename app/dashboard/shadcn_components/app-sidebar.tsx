@@ -39,6 +39,7 @@ const adminNav: NavigationItem[] = [
       { title: "Manage Students", url: "/dashboard/admin/student" },
       { title: "Create Student user", url: "/dashboard/admin/student/user" },
       { title: "Enrollment Records", url: "/dashboard/admin/student/student-classroom" },
+      { title: "Attendance Management", url: "/dashboard/admin/student/attendance" },
     ],
   },
   {
@@ -67,8 +68,8 @@ const adminNav: NavigationItem[] = [
       { title: "Classrooms", url: "/dashboard/admin/class/classroom" },
       { title: "Grades", url: "/dashboard/admin/class/grade" },
       { title: "Attendance", url: "/dashboard/admin/class/attendance" },
+      { title: "Timetable", url: "/dashboard/admin/timetable" },
       { title: "Deactivate Classroom", url: "/dashboard/admin/class/classroom/deactivate-class" }
-
     ],
   },
   {

@@ -49,8 +49,9 @@ const StudentIdSelect = ({ control }: StudentIdSelectProps) => {
             control={control}
             name='studentId'
             render={({ field }) => (
-                <FormItem>
-                    <FormLabel>Choose Student</FormLabel>
+                <FormItem >
+                    <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200">
+                        Choose Student</FormLabel>
                     <Select value={field.value} onValueChange={field.onChange}>
                         <SelectTrigger>
                             <SelectValue placeholder="Choose student" />

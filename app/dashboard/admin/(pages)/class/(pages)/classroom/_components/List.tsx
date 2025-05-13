@@ -36,7 +36,7 @@ export default function List() {
         </div>
       </div>
 
-      <DataTable columns={columns} data={data} search={'name'} />
+      <DataTable columns={columns} data={data} search={'className'} />
     </div>
   );
 }

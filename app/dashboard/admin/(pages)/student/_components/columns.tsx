@@ -1,9 +1,11 @@
 import { ColumnDef } from "@tanstack/react-table";
-import { Eye, Pencil, Trash2, Mail, Phone, CalendarDays } from "lucide-react";
+import { Eye, Pencil, Trash2, Mail, Phone, CalendarDays, User2, GraduationCap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { format } from "date-fns";
+import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
 interface Student {
   id: string;
@@ -19,32 +21,50 @@ interface Student {
 }
 
 export const columns: ColumnDef<Student>[] = [
-
   {
     accessorKey: "name",
-    header: "Name",
+    header: "Student",
     cell: ({ row }) => (
-      <div className="font-medium">
-        <div className="text-sm">{row.original.firstName} {row.original.lastName}</div>
-        <div className="text-xs text-muted-foreground mt-0.5">ID: {row.original.studentId}</div>
+      <div className="flex items-center space-x-3">
+        <Avatar className="h-9 w-9 border-2 border-blue-100">
+          <AvatarFallback className="bg-gradient-to-br from-blue-50 to-indigo-50 text-blue-600">
+            {row.original.firstName.charAt(0)}{row.original.lastName.charAt(0)}
+          </AvatarFallback>
+        </Avatar>
+        <div className="space-y-1">
+          <div className="flex items-center space-x-2">
+            <p className="font-medium text-sm">{row.original.firstName} {row.original.lastName}</p>
+            <Badge variant="outline" className="text-xs font-normal bg-blue-50/50 text-blue-600 border-blue-200">
+              {row.original.studentId}
+            </Badge>
+          </div>
+          <div className="flex items-center text-xs text-muted-foreground">
+            <GraduationCap className="h-3 w-3 mr-1" />
+            <span>Student</span>
+          </div>
+        </div>
       </div>
     ),
   },
   {
     accessorKey: "contact",
-    header: "Contact",
+    header: "Contact Information",
     cell: ({ row }) => (
-      <div className="space-y-1">
+      <div className="space-y-2">
         {row.original.phone && (
-          <div className="flex items-center text-xs">
-            <Phone className="h-3 w-3 mr-1.5 text-muted-foreground" />
-            <span className="hover:underline">{row.original.phone}</span>
+          <div className="flex items-center text-sm group">
+            <div className="p-1.5 rounded-full bg-green-50 mr-2 group-hover:bg-green-100 transition-colors">
+              <Phone className="h-3.5 w-3.5 text-green-600" />
+            </div>
+            <span className="text-gray-600 group-hover:text-green-600 transition-colors">{row.original.phone}</span>
           </div>
         )}
         {row.original.email && (
-          <div className="flex items-center text-xs">
-            <Mail className="h-3 w-3 mr-1.5 text-muted-foreground" />
-            <span className="hover:underline">{row.original.email}</span>
+          <div className="flex items-center text-sm group">
+            <div className="p-1.5 rounded-full bg-blue-50 mr-2 group-hover:bg-blue-100 transition-colors">
+              <Mail className="h-3.5 w-3.5 text-blue-600" />
+            </div>
+            <span className="text-gray-600 group-hover:text-blue-600 transition-colors">{row.original.email}</span>
           </div>
         )}
       </div>
@@ -52,13 +72,22 @@ export const columns: ColumnDef<Student>[] = [
   },
   {
     accessorKey: "details",
-    header: "Details",
+    header: "Student Details",
     cell: ({ row }) => (
-      <div className="space-y-1 text-xs">
-        <div>Gender: {row.original.gender}</div>
+      <div className="space-y-2">
         <div className="flex items-center">
-          <CalendarDays className="h-3 w-3 mr-1.5 text-muted-foreground" />
-          {format(new Date(row.original.admissionDate), "MMM d, yyyy")}
+          <div className="p-1.5 rounded-full bg-purple-50 mr-2">
+            <User2 className="h-3.5 w-3.5 text-purple-600" />
+          </div>
+          <span className="text-sm text-gray-600">{row.original.gender}</span>
+        </div>
+        <div className="flex items-center">
+          <div className="p-1.5 rounded-full bg-amber-50 mr-2">
+            <CalendarDays className="h-3.5 w-3.5 text-amber-600" />
+          </div>
+          <span className="text-sm text-gray-600">
+            {format(new Date(row.original.admissionDate), "MMM d, yyyy")}
+          </span>
         </div>
       </div>
     ),
@@ -69,17 +98,24 @@ export const columns: ColumnDef<Student>[] = [
     cell: ({ row }) => {
       const student = row.original;
       return (
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-2">
           <TooltipProvider delayDuration={100}>
             <Tooltip>
               <TooltipTrigger asChild>
                 <Link href={`/dashboard/admin/student/profile/${student.id}`}>
-                  <Button variant="ghost" size="icon" className="text-blue-600 hover:bg-blue-50 transition-colors rounded-full">
+                  <Button 
+                    variant="ghost" 
+                    size="icon" 
+                    className="h-8 w-8 text-blue-600 hover:bg-blue-50/50 transition-all duration-200 rounded-full hover:scale-110"
+                  >
                     <Eye className="h-4 w-4" />
                   </Button>
                 </Link>
               </TooltipTrigger>
-              <TooltipContent side="bottom" className="bg-blue-600 text-white border-0">
+              <TooltipContent 
+                side="bottom" 
+                className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white border-0 shadow-lg"
+              >
                 <span>View Profile</span>
               </TooltipContent>
             </Tooltip>
@@ -89,12 +125,19 @@ export const columns: ColumnDef<Student>[] = [
             <Tooltip>
               <TooltipTrigger asChild>
                 <Link href={`/dashboard/admin/student/edit/${student.id}`}>
-                  <Button variant="ghost" size="icon" className="text-green-600 hover:bg-green-50 transition-colors rounded-full">
+                  <Button 
+                    variant="ghost" 
+                    size="icon" 
+                    className="h-8 w-8 text-emerald-600 hover:bg-emerald-50/50 transition-all duration-200 rounded-full hover:scale-110"
+                  >
                     <Pencil className="h-4 w-4" />
                   </Button>
                 </Link>
               </TooltipTrigger>
-              <TooltipContent side="bottom" className="bg-green-600 text-white border-0">
+              <TooltipContent 
+                side="bottom" 
+                className="bg-gradient-to-r from-emerald-600 to-green-600 text-white border-0 shadow-lg"
+              >
                 <span>Edit Student</span>
               </TooltipContent>
             </Tooltip>
@@ -106,13 +149,16 @@ export const columns: ColumnDef<Student>[] = [
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="text-red-600 hover:bg-red-50 transition-colors rounded-full"
+                  className="h-8 w-8 text-red-600 hover:bg-red-50/50 transition-all duration-200 rounded-full hover:scale-110"
                   onClick={() => console.log("Delete", student.id)}
                 >
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </TooltipTrigger>
-              <TooltipContent side="bottom" className="bg-red-600 text-white border-0">
+              <TooltipContent 
+                side="bottom" 
+                className="bg-gradient-to-r from-red-600 to-rose-600 text-white border-0 shadow-lg"
+              >
                 <span>Delete Student</span>
               </TooltipContent>
             </Tooltip>

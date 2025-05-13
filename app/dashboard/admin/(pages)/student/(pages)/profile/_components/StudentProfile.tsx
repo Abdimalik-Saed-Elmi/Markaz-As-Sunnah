@@ -1,67 +1,92 @@
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-
-
+import { Badge } from '@/components/ui/badge';
+import { Progress } from '@/components/ui/progress';
+import { Mail, Phone, MapPin, Calendar, GraduationCap, Users, Award, DollarSign, BookOpen, Clock } from 'lucide-react';
 
 const StudentProfile = ({ student }: { student: any }) => {
+    // Calculate attendance percentage (mock data)
+    const attendancePercentage = 92;
+    // Calculate average grade (mock data)
+    const averageGrade = 'A';
+    // Calculate fee payment status (mock data)
+    const feePaymentStatus = 85;
+
     return (
-        <div className="flex flex-col md:flex-row gap-6 p-6 bg-gray-50 rounded-lg shadow-lg">
+        <div className="flex flex-col md:flex-row gap-6 p-6 bg-gradient-to-br from-gray-50 to-blue-50 min-h-screen">
             {/* Left Section - Student Profile */}
-            <div className="md:w-1/3">
-                <Card className="bg-white overflow-hidden">
-                    <div className="relative h-32 bg-gradient-to-r from-blue-500 to-indigo-600">
+            <div className="md:w-1/3 space-y-6">
+                <Card className="bg-white/80 backdrop-blur-md overflow-hidden border-0 shadow-xl hover:shadow-2xl transition-all duration-300">
+                    <div className="relative h-40 bg-gradient-to-r from-blue-600 to-indigo-600">
+                        <div className="absolute inset-0 bg-[url('/patterns/grid.svg')] opacity-10"></div>
                         <div className="absolute -bottom-16 left-1/2 transform -translate-x-1/2">
-                            <img
-                                src={`https://ui-avatars.com/api/?name=${student.firstName}+${student.lastName}&background=random&size=128`}
-                                alt="Student Avatar"
-                                className="w-32 h-32 rounded-full border-4 border-white shadow-lg"
-                            />
+                            <div className="relative">
+                                <img
+                                    src={`https://ui-avatars.com/api/?name=${student.firstName}+${student.lastName}&background=random&size=128`}
+                                    alt="Student Avatar"
+                                    className="w-32 h-32 rounded-xl border-4 border-white shadow-lg transform transition-transform duration-300 hover:scale-105"
+                                />
+                                <div className="absolute -bottom-2 -right-2 bg-green-500 rounded-full p-1 border-2 border-white">
+                                    <div className="w-3 h-3 bg-green-400 rounded-full animate-pulse"></div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                     <CardContent className="pt-20 pb-6">
                         <div className="text-center space-y-4">
                             <div>
-                                <h2 className="text-2xl font-bold text-gray-800">{student.firstName} {student.lastName}</h2>
-                                <p className="text-sm text-gray-500">Student ID: {student.studentId || 'Not assigned'}</p>
-                                <p className="text-sm text-gray-500">Admitted: {new Date(student.admissionDate).toLocaleDateString()}</p>
+                                <h2 className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 text-transparent bg-clip-text">
+                                    {student.firstName} {student.lastName}
+                                </h2>
+                                <div className="flex items-center justify-center gap-2 mt-2">
+                                    <Badge variant="outline" className="bg-blue-50/50 text-blue-600 border-blue-200">
+                                        {student.studentId || 'Not assigned'}
+                                    </Badge>
+                                    <Badge variant="outline" className="bg-indigo-50/50 text-indigo-600 border-indigo-200">
+                                        {new Date(student.admissionDate).toLocaleDateString()}
+                                    </Badge>
+                                </div>
                             </div>
 
                             <div className="flex justify-center gap-2">
-                                <span className="px-3 py-1 text-xs font-medium bg-blue-100 text-blue-800 rounded-full">{student.gender}</span>
+                                <Badge className="bg-gradient-to-r from-purple-500 to-indigo-500 text-white">
+                                    {student.gender}
+                                </Badge>
                             </div>
 
-                            <div className="space-y-2 pt-4 border-t">
+                            <div className="space-y-3 pt-4 border-t">
                                 {student.email && (
-                                    <div className="flex items-center justify-center gap-2">
-                                        <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                                        </svg>
-                                        <span className="text-gray-600">{student.email}</span>
+                                    <div className="flex items-center justify-center gap-2 group">
+                                        <div className="p-2 rounded-full bg-blue-50 group-hover:bg-blue-100 transition-colors">
+                                            <Mail className="w-4 h-4 text-blue-600" />
+                                        </div>
+                                        <span className="text-gray-600 group-hover:text-blue-600 transition-colors">{student.email}</span>
                                     </div>
                                 )}
                                 {student.phone && (
-                                    <div className="flex items-center justify-center gap-2">
-                                        <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-                                        </svg>
-                                        <span className="text-gray-600">{student.phone}</span>
+                                    <div className="flex items-center justify-center gap-2 group">
+                                        <div className="p-2 rounded-full bg-green-50 group-hover:bg-green-100 transition-colors">
+                                            <Phone className="w-4 h-4 text-green-600" />
+                                        </div>
+                                        <span className="text-gray-600 group-hover:text-green-600 transition-colors">{student.phone}</span>
                                     </div>
                                 )}
                                 {student.address && (
-                                    <div className="flex items-center justify-center gap-2">
-                                        <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                                        </svg>
-                                        <span className="text-gray-600">{student.address}</span>
+                                    <div className="flex items-center justify-center gap-2 group">
+                                        <div className="p-2 rounded-full bg-purple-50 group-hover:bg-purple-100 transition-colors">
+                                            <MapPin className="w-4 h-4 text-purple-600" />
+                                        </div>
+                                        <span className="text-gray-600 group-hover:text-purple-600 transition-colors">{student.address}</span>
                                     </div>
                                 )}
                                 {student.dateOfBirth && (
-                                    <div className="flex items-center justify-center gap-2">
-                                        <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                                        </svg>
-                                        <span className="text-gray-600">{new Date(student.dateOfBirth).toLocaleDateString()}</span>
+                                    <div className="flex items-center justify-center gap-2 group">
+                                        <div className="p-2 rounded-full bg-amber-50 group-hover:bg-amber-100 transition-colors">
+                                            <Calendar className="w-4 h-4 text-amber-600" />
+                                        </div>
+                                        <span className="text-gray-600 group-hover:text-amber-600 transition-colors">
+                                            {new Date(student.dateOfBirth).toLocaleDateString()}
+                                        </span>
                                     </div>
                                 )}
                             </div>
@@ -69,41 +94,74 @@ const StudentProfile = ({ student }: { student: any }) => {
                     </CardContent>
                 </Card>
 
+                {/* Quick Stats */}
+                <Card className="bg-white/80 backdrop-blur-md border-0 shadow-xl hover:shadow-2xl transition-all duration-300">
+                    <CardHeader className="bg-gradient-to-r from-indigo-50 to-blue-50">
+                        <CardTitle className="text-lg font-semibold text-gray-800 flex items-center gap-2">
+                            <Award className="w-5 h-5 text-indigo-600" />
+                            Performance Overview
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4 pt-4">
+                        <div className="space-y-2">
+                            <div className="flex justify-between text-sm">
+                                <span className="text-gray-600">Attendance Rate</span>
+                                <span className="font-medium text-blue-600">{attendancePercentage}%</span>
+                            </div>
+                            <Progress value={attendancePercentage} className="h-2" />
+                        </div>
+                        <div className="space-y-2">
+                            <div className="flex justify-between text-sm">
+                                <span className="text-gray-600">Average Grade</span>
+                                <span className="font-medium text-green-600">{averageGrade}</span>
+                            </div>
+                            <Progress value={90} className="h-2" />
+                        </div>
+                        <div className="space-y-2">
+                            <div className="flex justify-between text-sm">
+                                <span className="text-gray-600">Fee Payment</span>
+                                <span className="font-medium text-purple-600">{feePaymentStatus}%</span>
+                            </div>
+                            <Progress value={feePaymentStatus} className="h-2" />
+                        </div>
+                    </CardContent>
+                </Card>
+
                 {/* Parent Information */}
                 {student.parent && (
-                    <Card className="bg-white mt-6">
-                        <CardHeader className="bg-gradient-to-r from-green-50 to-green-100">
-                            <CardTitle className="text-md font-bold text-gray-800 flex items-center gap-2">
-                                <svg className="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-                                </svg>
+                    <Card className="bg-white/80 backdrop-blur-md border-0 shadow-xl hover:shadow-2xl transition-all duration-300">
+                        <CardHeader className="bg-gradient-to-r from-emerald-50 to-green-50">
+                            <CardTitle className="text-lg font-semibold text-gray-800 flex items-center gap-2">
+                                <Users className="w-5 h-5 text-emerald-600" />
                                 Parent Information
                             </CardTitle>
                         </CardHeader>
                         <CardContent className="pt-4">
-                            <div className="space-y-2">
-                                <p className="text-base font-medium">{student.parent.firstName} {student.parent.lastName}</p>
-                                <div className="text-sm text-gray-600 flex flex-col gap-1">
-                                    <div className="flex items-center gap-2">
-                                        <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-                                        </svg>
-                                        <span>{student.parent.phone}</span>
+                            <div className="space-y-3">
+                                <div className="flex items-center gap-3">
+                                    <div className="p-2 rounded-full bg-emerald-50">
+                                        <Users className="w-5 h-5 text-emerald-600" />
                                     </div>
-                                    {student.parent.email && (
-                                        <div className="flex items-center gap-2">
-                                            <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                                            </svg>
-                                            <span>{student.parent.email}</span>
+                                    <div>
+                                        <p className="font-medium text-gray-800">{student.parent.firstName} {student.parent.lastName}</p>
+                                        <p className="text-sm text-gray-500">{student.parent.occupation || 'Not specified'}</p>
+                                    </div>
+                                </div>
+                                <div className="space-y-2 pl-12">
+                                    {student.parent.phone && (
+                                        <div className="flex items-center gap-2 group">
+                                            <Phone className="w-4 h-4 text-gray-400 group-hover:text-emerald-600 transition-colors" />
+                                            <span className="text-sm text-gray-600 group-hover:text-emerald-600 transition-colors">
+                                                {student.parent.phone}
+                                            </span>
                                         </div>
                                     )}
-                                    {student.parent.occupation && (
-                                        <div className="flex items-center gap-2">
-                                            <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                                            </svg>
-                                            <span>{student.parent.occupation}</span>
+                                    {student.parent.email && (
+                                        <div className="flex items-center gap-2 group">
+                                            <Mail className="w-4 h-4 text-gray-400 group-hover:text-emerald-600 transition-colors" />
+                                            <span className="text-sm text-gray-600 group-hover:text-emerald-600 transition-colors">
+                                                {student.parent.email}
+                                            </span>
                                         </div>
                                     )}
                                 </div>
@@ -116,12 +174,10 @@ const StudentProfile = ({ student }: { student: any }) => {
             {/* Right Section - Student Relations */}
             <div className="flex flex-col md:w-2/3 gap-6">
                 {/* Current Classroom */}
-                <Card className="bg-white rounded-lg shadow-md hover:shadow-xl transition-shadow duration-300">
-                    <CardHeader className="bg-gradient-to-r from-blue-50 to-blue-100">
-                        <CardTitle className="text-xl font-bold text-gray-800 flex items-center gap-2">
-                            <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                            </svg>
+                <Card className="bg-white/80 backdrop-blur-md border-0 shadow-xl hover:shadow-2xl transition-all duration-300">
+                    <CardHeader className="bg-gradient-to-r from-blue-50 to-indigo-50">
+                        <CardTitle className="text-lg font-semibold text-gray-800 flex items-center gap-2">
+                            <BookOpen className="w-5 h-5 text-blue-600" />
                             Class Enrollment
                         </CardTitle>
                     </CardHeader>
@@ -129,21 +185,37 @@ const StudentProfile = ({ student }: { student: any }) => {
                         {student.studentClassroom && student.studentClassroom.length > 0 ? (
                             <div className="overflow-x-auto">
                                 <table className="min-w-full divide-y divide-gray-200">
-                                    <thead className="bg-gray-50">
-                                        <tr>
+                                    <thead>
+                                        <tr className="bg-gray-50/50">
                                             <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Class</th>
                                             <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Grade</th>
                                             <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Academic Year</th>
                                             <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Enrolled Date</th>
                                         </tr>
                                     </thead>
-                                    <tbody className="bg-white divide-y divide-gray-200">
+                                    <tbody className="divide-y divide-gray-200">
                                         {student.studentClassroom.map((enrollment: any) => (
-                                            <tr key={enrollment.id} className="hover:bg-gray-50 transition-colors duration-200">
-                                                <td className="px-4 py-3 whitespace-nowrap font-medium text-blue-600">{enrollment.classroom?.className}</td>
-                                                <td className="px-4 py-3 whitespace-nowrap">{enrollment.classroom?.grade?.gradeName}</td>
-                                                <td className="px-4 py-3 whitespace-nowrap">{enrollment.classroom?.academicYear}</td>
-                                                <td className="px-4 py-3 whitespace-nowrap text-gray-500">{new Date(enrollment.enrolledAt).toLocaleDateString()}</td>
+                                            <tr key={enrollment.id} className="hover:bg-blue-50/50 transition-colors duration-200">
+                                                <td className="px-4 py-3 whitespace-nowrap">
+                                                    <div className="flex items-center gap-2">
+                                                        <div className="p-1.5 rounded-full bg-blue-50">
+                                                            <BookOpen className="w-4 h-4 text-blue-600" />
+                                                        </div>
+                                                        <span className="font-medium text-blue-600">{enrollment.classroom?.className}</span>
+                                                    </div>
+                                                </td>
+                                                <td className="px-4 py-3 whitespace-nowrap">
+                                                    <Badge variant="outline" className="bg-indigo-50/50 text-indigo-600 border-indigo-200">
+                                                        {enrollment.classroom?.grade?.gradeName}
+                                                    </Badge>
+                                                </td>
+                                                <td className="px-4 py-3 whitespace-nowrap text-gray-600">{enrollment.classroom?.academicYear}</td>
+                                                <td className="px-4 py-3 whitespace-nowrap">
+                                                    <div className="flex items-center gap-2 text-gray-500">
+                                                        <Clock className="w-4 h-4" />
+                                                        {new Date(enrollment.enrolledAt).toLocaleDateString()}
+                                                    </div>
+                                                </td>
                                             </tr>
                                         ))}
                                     </tbody>
@@ -151,22 +223,20 @@ const StudentProfile = ({ student }: { student: any }) => {
                             </div>
                         ) : (
                             <div className="text-center py-8">
-                                <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                                </svg>
-                                <p className="mt-2 text-gray-600">No class enrollment found.</p>
+                                <div className="mx-auto w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center mb-4">
+                                    <BookOpen className="w-6 h-6 text-blue-600" />
+                                </div>
+                                <p className="text-gray-600">No class enrollment found.</p>
                             </div>
                         )}
                     </CardContent>
                 </Card>
 
                 {/* Exam Results */}
-                <Card className="bg-white rounded-lg shadow-md hover:shadow-xl transition-shadow duration-300">
-                    <CardHeader className="bg-gradient-to-r from-purple-50 to-purple-100">
-                        <CardTitle className="text-xl font-bold text-gray-800 flex items-center gap-2">
-                            <svg className="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-                            </svg>
+                <Card className="bg-white/80 backdrop-blur-md border-0 shadow-xl hover:shadow-2xl transition-all duration-300">
+                    <CardHeader className="bg-gradient-to-r from-purple-50 to-violet-50">
+                        <CardTitle className="text-lg font-semibold text-gray-800 flex items-center gap-2">
+                            <GraduationCap className="w-5 h-5 text-purple-600" />
                             Exam Results
                         </CardTitle>
                     </CardHeader>
@@ -174,8 +244,8 @@ const StudentProfile = ({ student }: { student: any }) => {
                         {student.examResults && student.examResults.length > 0 ? (
                             <div className="overflow-x-auto">
                                 <table className="min-w-full divide-y divide-gray-200">
-                                    <thead className="bg-gray-50">
-                                        <tr>
+                                    <thead>
+                                        <tr className="bg-gray-50/50">
                                             <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Exam</th>
                                             <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Subject</th>
                                             <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Score</th>
@@ -183,21 +253,36 @@ const StudentProfile = ({ student }: { student: any }) => {
                                             <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Date</th>
                                         </tr>
                                     </thead>
-                                    <tbody className="bg-white divide-y divide-gray-200">
+                                    <tbody className="divide-y divide-gray-200">
                                         {student.examResults.map((result: any) => (
-                                            <tr key={result.id} className="hover:bg-gray-50 transition-colors duration-200">
-                                                <td className="px-4 py-3 whitespace-nowrap font-medium text-purple-600">{result.exam?.examName}</td>
-                                                <td className="px-4 py-3 whitespace-nowrap">{result.exam?.course?.subject?.subjectName}</td>
-                                                <td className="px-4 py-3 whitespace-nowrap font-semibold">{result.score}</td>
+                                            <tr key={result.id} className="hover:bg-purple-50/50 transition-colors duration-200">
                                                 <td className="px-4 py-3 whitespace-nowrap">
-                                                    <span className={`px-2 py-1 text-xs rounded-full ${result.grade === 'A' ? 'bg-green-100 text-green-800' :
-                                                            result.grade === 'B' ? 'bg-blue-100 text-blue-800' :
-                                                                result.grade === 'C' ? 'bg-yellow-100 text-yellow-800' :
-                                                                    result.grade === 'D' ? 'bg-orange-100 text-orange-800' :
-                                                                        'bg-red-100 text-red-800'
-                                                        }`}>{result.grade}</span>
+                                                    <div className="flex items-center gap-2">
+                                                        <div className="p-1.5 rounded-full bg-purple-50">
+                                                            <GraduationCap className="w-4 h-4 text-purple-600" />
+                                                        </div>
+                                                        <span className="font-medium text-purple-600">{result.exam?.examName}</span>
+                                                    </div>
                                                 </td>
-                                                <td className="px-4 py-3 whitespace-nowrap text-gray-500">{new Date(result.exam?.examDate).toLocaleDateString()}</td>
+                                                <td className="px-4 py-3 whitespace-nowrap text-gray-600">{result.exam?.course?.subject?.subjectName}</td>
+                                                <td className="px-4 py-3 whitespace-nowrap font-semibold text-gray-800">{result.score}</td>
+                                                <td className="px-4 py-3 whitespace-nowrap">
+                                                    <Badge className={`${
+                                                        result.grade === 'A' ? 'bg-green-100 text-green-800' :
+                                                        result.grade === 'B' ? 'bg-blue-100 text-blue-800' :
+                                                        result.grade === 'C' ? 'bg-yellow-100 text-yellow-800' :
+                                                        result.grade === 'D' ? 'bg-orange-100 text-orange-800' :
+                                                        'bg-red-100 text-red-800'
+                                                    }`}>
+                                                        {result.grade}
+                                                    </Badge>
+                                                </td>
+                                                <td className="px-4 py-3 whitespace-nowrap">
+                                                    <div className="flex items-center gap-2 text-gray-500">
+                                                        <Calendar className="w-4 h-4" />
+                                                        {new Date(result.exam?.examDate).toLocaleDateString()}
+                                                    </div>
+                                                </td>
                                             </tr>
                                         ))}
                                     </tbody>
@@ -205,22 +290,20 @@ const StudentProfile = ({ student }: { student: any }) => {
                             </div>
                         ) : (
                             <div className="text-center py-8">
-                                <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                                </svg>
-                                <p className="mt-2 text-gray-600">No exam results found.</p>
+                                <div className="mx-auto w-12 h-12 rounded-full bg-purple-50 flex items-center justify-center mb-4">
+                                    <GraduationCap className="w-6 h-6 text-purple-600" />
+                                </div>
+                                <p className="text-gray-600">No exam results found.</p>
                             </div>
                         )}
                     </CardContent>
                 </Card>
 
                 {/* Fee Information */}
-                <Card className="bg-white rounded-lg shadow-md hover:shadow-xl transition-shadow duration-300">
-                    <CardHeader className="bg-gradient-to-r from-green-50 to-green-100">
-                        <CardTitle className="text-xl font-bold text-gray-800 flex items-center gap-2">
-                            <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                            </svg>
+                <Card className="bg-white/80 backdrop-blur-md border-0 shadow-xl hover:shadow-2xl transition-all duration-300">
+                    <CardHeader className="bg-gradient-to-r from-emerald-50 to-green-50">
+                        <CardTitle className="text-lg font-semibold text-gray-800 flex items-center gap-2">
+                            <DollarSign className="w-5 h-5 text-emerald-600" />
                             Fee Records
                         </CardTitle>
                     </CardHeader>
@@ -228,8 +311,8 @@ const StudentProfile = ({ student }: { student: any }) => {
                         {student.fees && student.fees.length > 0 ? (
                             <div className="overflow-x-auto">
                                 <table className="min-w-full divide-y divide-gray-200">
-                                    <thead className="bg-gray-50">
-                                        <tr>
+                                    <thead>
+                                        <tr className="bg-gray-50/50">
                                             <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Term</th>
                                             <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Amount</th>
                                             <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Due Date</th>
@@ -237,16 +320,28 @@ const StudentProfile = ({ student }: { student: any }) => {
                                             <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Payment Method</th>
                                         </tr>
                                     </thead>
-                                    <tbody className="bg-white divide-y divide-gray-200">
+                                    <tbody className="divide-y divide-gray-200">
                                         {student.fees.map((fee: any) => (
-                                            <tr key={fee.id} className="hover:bg-gray-50 transition-colors duration-200">
-                                                <td className="px-4 py-3 whitespace-nowrap font-medium text-green-600">{fee.term}</td>
-                                                <td className="px-4 py-3 whitespace-nowrap font-semibold">${fee.amount.toLocaleString()}</td>
-                                                <td className="px-4 py-3 whitespace-nowrap text-gray-500">{new Date(fee.dueDate).toLocaleDateString()}</td>
+                                            <tr key={fee.id} className="hover:bg-emerald-50/50 transition-colors duration-200">
                                                 <td className="px-4 py-3 whitespace-nowrap">
-                                                    <span className={`px-2 py-1 text-xs rounded-full ${fee.paidDate ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                                                    <div className="flex items-center gap-2">
+                                                        <div className="p-1.5 rounded-full bg-emerald-50">
+                                                            <DollarSign className="w-4 h-4 text-emerald-600" />
+                                                        </div>
+                                                        <span className="font-medium text-emerald-600">{fee.term}</span>
+                                                    </div>
+                                                </td>
+                                                <td className="px-4 py-3 whitespace-nowrap font-semibold text-gray-800">${fee.amount.toLocaleString()}</td>
+                                                <td className="px-4 py-3 whitespace-nowrap">
+                                                    <div className="flex items-center gap-2 text-gray-500">
+                                                        <Calendar className="w-4 h-4" />
+                                                        {new Date(fee.dueDate).toLocaleDateString()}
+                                                    </div>
+                                                </td>
+                                                <td className="px-4 py-3 whitespace-nowrap">
+                                                    <Badge className={fee.paidDate ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}>
                                                         {fee.paidDate ? 'Paid' : 'Unpaid'}
-                                                    </span>
+                                                    </Badge>
                                                 </td>
                                                 <td className="px-4 py-3 whitespace-nowrap text-gray-500">{fee.paymentMethod || '-'}</td>
                                             </tr>
@@ -256,10 +351,10 @@ const StudentProfile = ({ student }: { student: any }) => {
                             </div>
                         ) : (
                             <div className="text-center py-8">
-                                <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                                </svg>
-                                <p className="mt-2 text-gray-600">No fee records found.</p>
+                                <div className="mx-auto w-12 h-12 rounded-full bg-emerald-50 flex items-center justify-center mb-4">
+                                    <DollarSign className="w-6 h-6 text-emerald-600" />
+                                </div>
+                                <p className="text-gray-600">No fee records found.</p>
                             </div>
                         )}
                     </CardContent>

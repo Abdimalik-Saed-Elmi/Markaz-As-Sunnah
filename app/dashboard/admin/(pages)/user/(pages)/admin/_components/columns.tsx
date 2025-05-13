@@ -19,14 +19,18 @@ export const columns: ColumnDef<Admin>[] = [
   {
     accessorKey: "name",
     header: ({ column }) => (
-      <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} className="hover:bg-gray-100 transition-all duration-300">
-        <User className="mr-2 h-4 w-4 text-blue-600" />
-        Name
-        <ArrowUpDown className="ml-2 h-4 w-4 text-gray-500 animate-pulse" />
+      <Button 
+        variant="ghost" 
+        onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} 
+        className="font-semibold text-gray-700 hover:bg-gray-50 transition-all duration-200"
+      >
+        <User className="mr-2 h-4 w-4 text-blue-700" />
+        Administrator Name
+        <ArrowUpDown className="ml-2 h-4 w-4 text-gray-400" />
       </Button>
     ),
     cell: ({ row }) => (
-      <div className="font-medium text-gray-700 hover:text-blue-600 transition-all duration-300">
+      <div className="font-medium text-gray-800">
         {row.original.name}
       </div>
     ),
@@ -34,18 +38,22 @@ export const columns: ColumnDef<Admin>[] = [
 
   {
     accessorKey: "contact",
-    header: "Contact Info",
+    header: ({ column }) => (
+      <div className="font-semibold text-gray-700">
+        Contact Information
+      </div>
+    ),
     cell: ({ row }) => (
-      <div className="space-y-1">
+      <div className="space-y-2">
         <div className="flex items-center text-sm">
-          <PhoneCall className="mr-2 h-3 w-3 text-green-600" />
-          <span className="text-gray-700 hover:text-green-600 transition-colors duration-200">
+          <PhoneCall className="mr-2 h-3.5 w-3.5 text-green-700" />
+          <span className="text-gray-700">
             {row.original.phone}
           </span>
         </div>
         <div className="flex items-center text-sm">
-          <Mail className="mr-2 h-3 w-3 text-blue-600" />
-          <span className="text-gray-700 hover:text-blue-600 transition-colors duration-200">
+          <Mail className="mr-2 h-3.5 w-3.5 text-blue-700" />
+          <span className="text-gray-700">
             {row.original.email}
           </span>
         </div>
@@ -55,13 +63,17 @@ export const columns: ColumnDef<Admin>[] = [
 
   {
     accessorKey: "createdAt",
-    header: "Created At",
+    header: ({ column }) => (
+      <div className="font-semibold text-gray-700">
+        Registration Date
+      </div>
+    ),
     cell: ({ row }) => {
       const { createdAt } = row.original;
-      if (!createdAt) return <span className="text-gray-500 italic">Not Available</span>;
+      if (!createdAt) return <span className="text-gray-400 italic">Not Available</span>;
 
       return (
-        <div className="font-medium text-gray-700 hover:text-blue-600 transition-all duration-200">
+        <div className="text-gray-700">
           {format(new Date(createdAt), "MMMM d, yyyy - hh:mm a")}
         </div>
       );
@@ -69,28 +81,38 @@ export const columns: ColumnDef<Admin>[] = [
   },
   {
     id: "actions",
-    header: "Actions",
+    header: ({ column }) => (
+      <div className="font-semibold text-gray-700">
+        Actions
+      </div>
+    ),
     cell: ({ row }) => {
       const admin = row.original;
 
       return (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="p-2">
-              <MoreHorizontal className="h-5 w-5 text-gray-600" />
+            <Button variant="ghost" className="h-8 w-8 p-0 hover:bg-gray-50">
+              <MoreHorizontal className="h-4 w-4 text-gray-600" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
+          <DropdownMenuContent align="end" className="w-48">
             <DropdownMenuItem asChild>
-              <Link href={`/dashboard/admin/user/admin/profile/${admin.id}`} className="flex items-center space-x-2 px-3 py-2">
-                <Eye className="h-4 w-4" />
-                <span>Profile</span>
+              <Link 
+                href={`/dashboard/admin/user/admin/profile/${admin.id}`} 
+                className="flex items-center space-x-2 px-3 py-2 text-gray-700 hover:bg-gray-50"
+              >
+                <Eye className="h-4 w-4 text-blue-700" />
+                <span>View Profile</span>
               </Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
-              <Link href={`/dashboard/admin/user/admin/edit/${admin.id}`} className="flex items-center space-x-2 px-3 py-2">
-                <Pencil className="h-4 w-4" />
-                <span>Edit</span>
+              <Link 
+                href={`/dashboard/admin/user/admin/edit/${admin.id}`} 
+                className="flex items-center space-x-2 px-3 py-2 text-gray-700 hover:bg-gray-50"
+              >
+                <Pencil className="h-4 w-4 text-blue-700" />
+                <span>Edit Details</span>
               </Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>

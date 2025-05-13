@@ -34,12 +34,17 @@ import { Button } from "./button";
 import { Input } from "./input";
 import { Separator } from "./separator";
 import { DataTablePagination } from "./DataTablePagination";
+import { Badge } from "./badge";
 
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
   data: TData[];
   type?: string | null;
   search?: string | null;
+  statusColumn?: {
+    accessorKey: string;
+    header: string;
+  };
 }
 
 export function DataTable<TData, TValue>({
@@ -47,6 +52,7 @@ export function DataTable<TData, TValue>({
   data,
   type,
   search,
+  statusColumn,
 }: DataTableProps<TData, TValue>) {
   //STATES:
   const [sorting, setSorting] = useState<SortingState>([]);
@@ -100,7 +106,18 @@ export function DataTable<TData, TValue>({
     },
   });
 
-  //Used to show reset button
+  const getStatusColor = (status: string) => {
+    switch (status.toLowerCase()) {
+      case 'active':
+        return 'bg-green-100 text-green-800';
+      case 'pending':
+        return 'bg-yellow-100 text-yellow-800';
+      case 'inactive':
+        return 'bg-red-100 text-red-800';
+      default:
+        return 'bg-gray-100 text-gray-800';
+    }
+  };
 
   return (
     <div>
@@ -165,6 +182,9 @@ export function DataTable<TData, TValue>({
                     </TableHead>
                   );
                 })}
+                {statusColumn && (
+                  <TableHead className="text-right">Status</TableHead>
+                )}
               </TableRow>
             ))}
           </TableHeader>
@@ -184,6 +204,17 @@ export function DataTable<TData, TValue>({
                       )}
                     </TableCell>
                   ))}
+                  {statusColumn && (
+                    <TableCell className="text-right">
+                      <Badge
+                        className={`${getStatusColor(
+                          row.getValue(statusColumn.accessorKey) as string
+                        )} px-2 py-1 rounded-full text-xs font-medium`}
+                      >
+                        {row.getValue(statusColumn.accessorKey) as string}
+                      </Badge>
+                    </TableCell>
+                  )}
                   <TableCell>
                     <Separator orientation="vertical" />
                   </TableCell>
@@ -192,7 +223,7 @@ export function DataTable<TData, TValue>({
             ) : (
               <TableRow>
                 <TableCell
-                  colSpan={columns.length}
+                  colSpan={columns.length + (statusColumn ? 1 : 0)}
                   className="h-24 text-center"
                 >
                   No results.
