@@ -96,3 +96,36 @@ export async function DELETE(
     );
   }
 }
+
+// GET: Fetch a specific student classroom by ID
+export async function GET(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id } = await params;
+
+    // Delete the student classroom
+   const students = await prisma.studentClassroom.findMany({
+      where: { classroomId: id },
+      include: {
+        student:{
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            studentId: true,
+          },
+        }
+      }
+    });
+
+      return NextResponse.json(students, { status: 200 });
+  } catch (error) {
+    console.error("Error getting student classroom:", error);
+    return NextResponse.json(
+      { error: "Failed to get student classroom" },
+      { status: 500 }
+    );
+  }
+}

@@ -1,16 +1,39 @@
+'use client'
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Mail, Phone, MapPin, Calendar, GraduationCap, Users, Award, DollarSign, BookOpen, Clock } from 'lucide-react';
+import StudentFeesTable from './StudentFeesTable';
+import ProfileImageUpload from './ProfileImageUpload';
 
 const StudentProfile = ({ student }: { student: any }) => {
     // Calculate attendance percentage (mock data)
-    const attendancePercentage = 92;
+    // Calculate attendance percentage based on actual data
+    const attendancePercentage = React.useMemo(() => {
+        if (!student.attendances || student.attendances.length === 0) return 0;
+        
+        const presentCount = student.attendances.filter(
+            (a: any) => a.status === 'PRESENT' || a.status === 'LATE'
+        ).length;
+        
+        return Math.round((presentCount / student.attendances.length) * 100);
+    }, [student.attendances]);
     // Calculate average grade (mock data)
     const averageGrade = 'A';
     // Calculate fee payment status (mock data)
     const feePaymentStatus = 85;
+    console.log('student', student);
+
+    // Define state at component level for filtered attendances
+    const [filteredAttendances, setFilteredAttendances] = React.useState<any[]>(student.attendances || []);
+
+    // Update filteredAttendances when student.attendances changes
+    React.useEffect(() => {
+        if (student.attendances) {
+            setFilteredAttendances(student.attendances);
+        }
+    }, [student.attendances]);
 
     return (
         <div className="flex flex-col md:flex-row gap-6 p-6 bg-gradient-to-br from-gray-50 to-blue-50 min-h-screen">
@@ -21,10 +44,10 @@ const StudentProfile = ({ student }: { student: any }) => {
                         <div className="absolute inset-0 bg-[url('/patterns/grid.svg')] opacity-10"></div>
                         <div className="absolute -bottom-16 left-1/2 transform -translate-x-1/2">
                             <div className="relative">
-                                <img
-                                    src={`https://ui-avatars.com/api/?name=${student.firstName}+${student.lastName}&background=random&size=128`}
-                                    alt="Student Avatar"
-                                    className="w-32 h-32 rounded-xl border-4 border-white shadow-lg transform transition-transform duration-300 hover:scale-105"
+                                <ProfileImageUpload 
+                                    studentId={student.id} 
+                                    currentImage={student.profilePicture}
+                                    studentName={`${student.firstName} ${student.lastName}`}
                                 />
                                 <div className="absolute -bottom-2 -right-2 bg-green-500 rounded-full p-1 border-2 border-white">
                                     <div className="w-3 h-3 bg-green-400 rounded-full animate-pulse"></div>
@@ -267,13 +290,12 @@ const StudentProfile = ({ student }: { student: any }) => {
                                                 <td className="px-4 py-3 whitespace-nowrap text-gray-600">{result.exam?.course?.subject?.subjectName}</td>
                                                 <td className="px-4 py-3 whitespace-nowrap font-semibold text-gray-800">{result.score}</td>
                                                 <td className="px-4 py-3 whitespace-nowrap">
-                                                    <Badge className={`${
-                                                        result.grade === 'A' ? 'bg-green-100 text-green-800' :
-                                                        result.grade === 'B' ? 'bg-blue-100 text-blue-800' :
-                                                        result.grade === 'C' ? 'bg-yellow-100 text-yellow-800' :
-                                                        result.grade === 'D' ? 'bg-orange-100 text-orange-800' :
-                                                        'bg-red-100 text-red-800'
-                                                    }`}>
+                                                    <Badge className={`${result.grade === 'A' ? 'bg-green-100 text-green-800' :
+                                                            result.grade === 'B' ? 'bg-blue-100 text-blue-800' :
+                                                                result.grade === 'C' ? 'bg-yellow-100 text-yellow-800' :
+                                                                    result.grade === 'D' ? 'bg-orange-100 text-orange-800' :
+                                                                        'bg-red-100 text-red-800'
+                                                        }`}>
                                                         {result.grade}
                                                     </Badge>
                                                 </td>
@@ -355,6 +377,166 @@ const StudentProfile = ({ student }: { student: any }) => {
                                     <DollarSign className="w-6 h-6 text-emerald-600" />
                                 </div>
                                 <p className="text-gray-600">No fee records found.</p>
+                            </div>
+                        )}
+                    </CardContent>
+                </Card>
+
+                {/* Fee Management Section */}
+                <StudentFeesTable fees={student.fees || []} studentId={student.id} />
+
+                {/* Attendance Records */}
+                <Card className="bg-white/80 backdrop-blur-md border-0 shadow-xl hover:shadow-2xl transition-all duration-300">
+                    <CardContent>
+                        {student.attendances && student.attendances.length > 0 ? (
+                            (() => {
+                                const [classFilter, setClassFilter] = React.useState<string>('all');
+                                const [statusFilter, setStatusFilter] = React.useState<string>('all');
+                                const [filteredAttendances, setFilteredAttendances] = React.useState<any[]>(student.attendances);
+
+                                // Apply filters when either filter changes
+                                React.useEffect(() => {
+                                    let results = [...student.attendances];
+
+                                    // Apply class filter
+                                    if (classFilter !== 'all') {
+                                        results = results.filter((attendance) =>
+                                            attendance.classroomId === classFilter
+                                        );
+                                    }
+
+                                    // Apply status filter
+                                    if (statusFilter !== 'all') {
+                                        results = results.filter((attendance) =>
+                                            attendance.status === statusFilter
+                                        );
+                                    }
+
+                                    setFilteredAttendances(results);
+                                }, [classFilter, statusFilter, student.attendances]);
+
+                                return (
+                                    <>
+                                        <div className="mb-4">
+                                            <div className="flex items-center justify-between flex-wrap gap-3">
+                                                <div className="flex flex-wrap gap-3 items-center">
+                                                    <div className="text-sm font-medium text-gray-600">
+                                                        <span className="mr-2">Class:</span>
+                                                        <select
+                                                            className="py-1 px-3 bg-amber-50 border border-amber-200 rounded-md text-amber-700 focus:outline-none focus:ring-2 focus:ring-amber-300"
+                                                            value={classFilter}
+                                                            onChange={(e) => setClassFilter(e.target.value)}
+                                                        >
+                                                            <option value="all">All Classes</option>
+                                                            {Array.from(new Set(student.attendances.map((a: any) => a.classroomId)))
+                                                                .map((classId: any) => {
+                                                                    const className = student.attendances.find((a: any) => a.classroomId === classId)?.classroom?.className;
+                                                                    return (
+                                                                        <option key={classId} value={classId}>
+                                                                            {className || 'Unknown Class'}
+                                                                        </option>
+                                                                    );
+                                                                })
+                                                            }
+                                                        </select>
+                                                    </div>
+                                                    <div className="text-sm font-medium text-gray-600">
+                                                        <span className="mr-2">Status:</span>
+                                                        <select
+                                                            className="py-1 px-3 bg-amber-50 border border-amber-200 rounded-md text-amber-700 focus:outline-none focus:ring-2 focus:ring-amber-300"
+                                                            value={statusFilter}
+                                                            onChange={(e) => setStatusFilter(e.target.value)}
+                                                        >
+                                                            <option value="all">All Status</option>
+                                                            <option value="PRESENT">Present</option>
+                                                            <option value="LATE">Late</option>
+                                                            <option value="ABSENT">Absent</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                                <div className="flex items-center gap-2">
+                                                    <div className="flex items-center gap-1">
+                                                        <div className="w-3 h-3 rounded-full bg-green-500"></div>
+                                                        <span className="text-xs text-gray-600">Present</span>
+                                                    </div>
+                                                    <div className="flex items-center gap-1">
+                                                        <div className="w-3 h-3 rounded-full bg-amber-500"></div>
+                                                        <span className="text-xs text-gray-600">Late</span>
+                                                    </div>
+                                                    <div className="flex items-center gap-1">
+                                                        <div className="w-3 h-3 rounded-full bg-red-500"></div>
+                                                        <span className="text-xs text-gray-600">Absent</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div className="overflow-x-auto">
+                                            <table className="min-w-full divide-y divide-gray-200">
+                                                <thead>
+                                                    <tr className="bg-gray-50/50">
+                                                        <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Date</th>
+                                                        <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Status</th>
+                                                        <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Class</th>
+                                                        <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Recorded By</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody className="divide-y divide-gray-200">
+                                                    {filteredAttendances.map((attendance: any) => (
+                                                        <tr key={attendance.id} className="hover:bg-amber-50/50 transition-colors duration-200">
+                                                            <td className="px-4 py-3 whitespace-nowrap">
+                                                                <div className="flex items-center gap-2">
+                                                                    <div className="p-1.5 rounded-full bg-amber-50">
+                                                                        <Calendar className="w-4 h-4 text-amber-600" />
+                                                                    </div>
+                                                                    <span className="font-medium text-gray-700">
+                                                                        {new Date(attendance.date).toLocaleDateString('en-US', {
+                                                                            weekday: 'short',
+                                                                            month: 'short',
+                                                                            day: 'numeric'
+                                                                        })}
+                                                                    </span>
+                                                                </div>
+                                                            </td>
+                                                            <td className="px-4 py-3 whitespace-nowrap">
+                                                                <Badge className={`${attendance.status === 'PRESENT' ? 'bg-green-100 text-green-800' :
+                                                                        attendance.status === 'LATE' ? 'bg-amber-100 text-amber-800' :
+                                                                            'bg-red-100 text-red-800'
+                                                                    }`}>
+                                                                    {attendance.status.toLowerCase()}
+                                                                </Badge>
+                                                            </td>
+                                                            <td className="px-4 py-3 whitespace-nowrap">
+                                                                <div className="flex items-center">
+                                                                    <span className="text-indigo-600 font-medium">
+                                                                        {attendance.classroom?.className || 'Unknown'}
+                                                                    </span>
+                                                                </div>
+                                                            </td>
+                                                            <td className="px-4 py-3 whitespace-nowrap text-gray-600">
+                                                                <div className="flex items-center gap-2">
+                                                                    <div className="w-6 h-6 rounded-full bg-gray-100 flex items-center justify-center">
+                                                                        <span className="text-xs font-medium text-gray-600">
+                                                                            {attendance.assignedBy?.email.substring(0, 2).toUpperCase()}
+                                                                        </span>
+                                                                    </div>
+                                                                    <span>{attendance.assignedBy?.email.split('@')[0]}</span>
+                                                                </div>
+                                                            </td>
+                                                        </tr>
+                                                    ))}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </>
+                                );
+                            })()
+                        ) : (
+                            <div className="text-center py-8">
+                                <div className="mx-auto w-12 h-12 rounded-full bg-amber-50 flex items-center justify-center mb-4">
+                                    <Clock className="w-6 h-6 text-amber-600" />
+                                </div>
+                                <p className="text-gray-600">No attendance records found.</p>
                             </div>
                         )}
                     </CardContent>

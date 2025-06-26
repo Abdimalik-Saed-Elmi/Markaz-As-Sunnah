@@ -1,7 +1,7 @@
 import React from "react";
 import StudentRegisterForm from "./_components/StudentRegisterForm";
 
-const AddStudentPage =async () => {
+const AddStudentPage = () => {
   return (
       <StudentRegisterForm/>
   );

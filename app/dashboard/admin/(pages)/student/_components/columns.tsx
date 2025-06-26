@@ -6,6 +6,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { format } from "date-fns";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import DeleteAlertDialog from "@/app/dashboard/admin/_components/DeleteAlertDialog";
 
 interface Student {
   id: string;
@@ -18,18 +19,27 @@ interface Student {
   phone: String | null;
   email: String | null;
   admissionDate: Date;
+  profilePicture?: string | null;
 }
 
 export const columns: ColumnDef<Student>[] = [
   {
-    accessorKey: "name",
+    accessorKey: "firstName",
     header: "Student",
     cell: ({ row }) => (
       <div className="flex items-center space-x-3">
         <Avatar className="h-9 w-9 border-2 border-blue-100">
-          <AvatarFallback className="bg-gradient-to-br from-blue-50 to-indigo-50 text-blue-600">
-            {row.original.firstName.charAt(0)}{row.original.lastName.charAt(0)}
-          </AvatarFallback>
+          {row.original.profilePicture ? (
+            <img 
+              src={row.original.profilePicture} 
+              alt={`${row.original.firstName} ${row.original.lastName}`} 
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <AvatarFallback className="bg-gradient-to-br from-blue-50 to-indigo-50 text-blue-600">
+              {row.original.firstName.charAt(0)}{row.original.lastName.charAt(0)}
+            </AvatarFallback>
+          )}
         </Avatar>
         <div className="space-y-1">
           <div className="flex items-center space-x-2">
@@ -146,14 +156,15 @@ export const columns: ColumnDef<Student>[] = [
           <TooltipProvider delayDuration={100}>
             <Tooltip>
               <TooltipTrigger asChild>
-                <Button
-                  variant="ghost"
+                <DeleteAlertDialog
+                  id={student.id}
+                  type="student"
+                  route="admin/student"
+                  variant="icon"
                   size="icon"
                   className="h-8 w-8 text-red-600 hover:bg-red-50/50 transition-all duration-200 rounded-full hover:scale-110"
-                  onClick={() => console.log("Delete", student.id)}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                  tooltipText="This action will delete the student and all their associated data."
+                />
               </TooltipTrigger>
               <TooltipContent 
                 side="bottom" 

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { format } from "date-fns";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+import DeleteAlertDialog from "@/app/dashboard/admin/_components/DeleteAlertDialog";
 
 interface Teacher {
   id: string;
@@ -129,14 +130,15 @@ export const columns: ColumnDef<Teacher>[] = [
           <TooltipProvider delayDuration={100}>
             <Tooltip>
               <TooltipTrigger asChild>
-                <Button
-                  variant="ghost"
+                <DeleteAlertDialog
+                  id={teacher.id}
+                  type="teachers"
+                  route="admin/teacher"
+                  variant="icon"
                   size="icon"
                   className="text-red-600 hover:bg-red-50 transition-colors rounded-full"
-                  onClick={() => console.log("Delete", teacher.id)}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                  tooltipText="This action will remove this teacher and their associated data. Classes assigned to this teacher will need to be reassigned."
+                />
               </TooltipTrigger>
               <TooltipContent side="bottom" className="bg-red-600 text-white border-0">
                 <span>Delete Teacher</span>

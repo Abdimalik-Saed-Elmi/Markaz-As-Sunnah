@@ -23,7 +23,13 @@ const classroomViewId = async ({ params }: { params: Promise<{ id: string }> }) 
             classroom: true,
           },
         },
-        Attendance: true,
+        Attendance: {
+          include: {
+            student: true,
+            classroom: true,
+            assignedBy: true,
+          }
+        },
       }
     });
   } catch (err) {

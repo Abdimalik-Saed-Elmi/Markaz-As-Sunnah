@@ -23,8 +23,21 @@ import { cn } from "@/lib/utils";
 import ClassroomSelect from "./ClassroomSelect";
 import ExamTypeSelect from "./ExamTypeSelect";
 import { toast } from "react-hot-toast";
+import AcademicPeriodIdSelect from "@/app/dashboard/admin/(pages)/class/(pages)/classroom/(pages)/add/_components/AcademicPeriod";
 
-type FormValues = z.infer<typeof createExamSchema>;
+type FormValues = {
+  name: string;
+  description?: string;
+  examTypeId: string;
+  startDate: string;
+  endDate?: string;
+  status: "DRAFT" | "PUBLISHED" | "COMPLETED";
+  classrooms: string | string[];
+  maxScore: number;
+  passingScore: number;
+  academicYear: string;
+  academicPeriodId: string;
+};
 
 const ExamRegisterForm = ({ exam }: { exam?: any }) => {
   const router = useRouter();
@@ -37,12 +50,14 @@ const ExamRegisterForm = ({ exam }: { exam?: any }) => {
       name: exam?.name || "",
       description: exam?.description || "",
       examTypeId: exam?.examTypeId || "",
-      startDate: exam?.startDate ? new Date(exam.startDate) : new Date(),
-      endDate: exam?.endDate ? new Date(exam.endDate) : undefined,
+      startDate: exam?.startDate ? new Date(exam.startDate).toISOString() : new Date().toISOString(),
+      endDate: exam?.endDate ? new Date(exam.endDate).toISOString() : undefined,
       status: exam?.status || "DRAFT",
       classrooms: exam?.classrooms || "all",
       maxScore: exam?.maxScore || 100,
       passingScore: exam?.passingScore || 40,
+      academicYear: exam?.academicYear || "",
+      academicPeriodId: exam?.academicPeriodId || "",
     }
   });
 
@@ -51,15 +66,9 @@ const ExamRegisterForm = ({ exam }: { exam?: any }) => {
   const onSubmit = async (values: FormValues) => {
     setLoading(true);
     try {
-      const payload = {
-        ...values,
-        startDate: values.startDate.toISOString(),
-        endDate: values.endDate?.toISOString(),
-      };
-
       const response = exam
-        ? await axios.patch(`${API}/admin/academic/exam/${exam.id}`, payload)
-        : await axios.post(`${API}/admin/academic/exam`, payload);
+        ? await axios.patch(`${API}/admin/academic/exam/${exam.id}`, values)
+        : await axios.post(`${API}/admin/academic/exam`, values);
 
       queryClient.invalidateQueries({ queryKey: ["exams"] });
       toast.success(exam ? "Exam updated successfully" : "Exam created successfully");
@@ -110,7 +119,36 @@ const ExamRegisterForm = ({ exam }: { exam?: any }) => {
                     </FormItem>
                   )}
                 />
-
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4"> 
+                <FormField
+                  name="academicYear"
+                  control={form.control}
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Academic Year</FormLabel>
+                      <FormControl>
+                        <Input 
+                          {...field} 
+                          placeholder="2023-2024"
+                          type="text"
+                          title="Please enter academic year in format YYYY-YYYY"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                 <FormField
+                    name="academicPeriodId"
+                    control={form.control}
+                    render={({ field }) => (
+                      <FormItem>
+                        <AcademicPeriodIdSelect control={form.control} />
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+</div>
                 <FormField
                   name="description"
                   control={form.control}
@@ -140,6 +178,7 @@ const ExamRegisterForm = ({ exam }: { exam?: any }) => {
                       </FormItem>
                     )}
                   />
+                 
 
                   <FormField
                     name="status"
@@ -183,7 +222,7 @@ const ExamRegisterForm = ({ exam }: { exam?: any }) => {
                                 )}
                               >
                                 {field.value ? (
-                                  format(field.value, "PPP")
+                                  format(new Date(field.value), "PPP")
                                 ) : (
                                   <span>Pick a date</span>
                                 )}
@@ -193,8 +232,8 @@ const ExamRegisterForm = ({ exam }: { exam?: any }) => {
                           <PopoverContent className="w-auto p-0" align="start">
                             <Calendar
                               mode="single"
-                              selected={field.value}
-                              onSelect={field.onChange}
+                              selected={field.value ? new Date(field.value) : undefined}
+                              onSelect={(date) => field.onChange(date?.toISOString())}
                               initialFocus
                             />
                           </PopoverContent>
@@ -221,7 +260,7 @@ const ExamRegisterForm = ({ exam }: { exam?: any }) => {
                                 )}
                               >
                                 {field.value ? (
-                                  format(field.value, "PPP")
+                                  format(new Date(field.value), "PPP")
                                 ) : (
                                   <span>Pick a date</span>
                                 )}
@@ -231,8 +270,8 @@ const ExamRegisterForm = ({ exam }: { exam?: any }) => {
                           <PopoverContent className="w-auto p-0" align="start">
                             <Calendar
                               mode="single"
-                              selected={field.value}
-                              onSelect={field.onChange}
+                              selected={field.value ? new Date(field.value) : undefined}
+                              onSelect={(date) => field.onChange(date?.toISOString())}
                               initialFocus
                             />
                           </PopoverContent>

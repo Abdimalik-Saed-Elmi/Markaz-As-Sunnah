@@ -11,7 +11,7 @@ import { columns } from "./columns";
 
 export default function List() {
   const { data, isError, isLoading } = useQuery({
-    queryKey: ["exam"],
+    queryKey: ["exams"],
     queryFn: () => axios.get(`${API}/admin/academic/exam`).then((res) => res.data),
     staleTime: 60 * 1000,
     retry: 3,

@@ -24,10 +24,11 @@ import axios from "axios";
 import { API } from "@/lib/config";
 import toast, { Toaster } from "react-hot-toast";
 import { useRouter } from "next/navigation";
-import { Loader2 } from "lucide-react";
+import { Loader2, Upload } from "lucide-react";
 import { Grade } from "@prisma/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { createGradeSchema } from "@/app/validationSchema/gradeSchema";
+import Link from "next/link";
 
 // Define the form input type based on the grade schema
 type FormValues = {
@@ -69,7 +70,7 @@ const GradeRegisterForm = ({ grade }: { grade?: Grade }) => {
 
   return (
     <>
-      <div className="mb-8 max-w-4xl mx-auto">
+      <div className="mb-8 max-w-4xl mx-auto flex justify-between items-center">
         <button
           onClick={() => router.back()}
           className="group flex items-center space-x-2 text-indigo-600 hover:text-indigo-800 transition-all duration-300 ease-in-out focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 rounded-lg px-4 py-2.5 shadow-sm hover:shadow-md bg-white/80 backdrop-blur-sm"
@@ -85,6 +86,16 @@ const GradeRegisterForm = ({ grade }: { grade?: Grade }) => {
           </svg>
           <span className="font-semibold">Back to grades</span>
         </button>
+
+        {!isUpdate && (
+          <Link
+            href="/dashboard/admin/class/grade/import"
+            className="group flex items-center space-x-2 text-indigo-600 hover:text-indigo-800 transition-all duration-300 ease-in-out focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 rounded-lg px-4 py-2.5 shadow-sm hover:shadow-md bg-white/80 backdrop-blur-sm"
+          >
+            <Upload className="h-5 w-5 transform group-hover:scale-110 transition-transform duration-300" />
+            <span className="font-semibold">Import from Excel</span>
+          </Link>
+        )}
       </div>
 
       <Card className="max-w-4xl mx-auto my-8 bg-white shadow-[0_20px_60px_-15px_rgba(0,0,0,0.25)] border-0 overflow-hidden transition-all duration-500 hover:shadow-[0_30px_70px_-15px_rgba(0,0,0,0.3)] rounded-xl">

@@ -66,16 +66,42 @@ export async function DELETE(
       return NextResponse.json(validation.error.format(), { status: 400 });
     }
 
-    // Check if parent exists
+    // Check if parent exists and include associated students
     const existingParent = await prisma.parent.findUnique({
       where: { id },
+      include: {
+        students: true,
+        user: true,
+      },
     });
 
     if (!existingParent) {
       return NextResponse.json({ error: "Parent not found" }, { status: 404 });
     }
 
-    // Delete the parent
+    // Check if there are associated students
+    if (existingParent.students.length > 0) {
+      return NextResponse.json(
+        {
+          error: "Cannot delete parent that has associated students",
+          students: existingParent.students.map((student) => ({
+            id: student.id,
+            name: `${student.firstName} ${student.lastName}`,
+          })),
+          count: existingParent.students.length,
+        },
+        { status: 409 } // 409 Conflict
+      );
+    }
+
+    // Delete associated user account if it exists
+    if (existingParent.user) {
+      await prisma.user.delete({
+        where: { id: existingParent.user.id },
+      });
+    }
+
+    // Delete the parent if no associations exist
     await prisma.parent.delete({
       where: { id },
     });

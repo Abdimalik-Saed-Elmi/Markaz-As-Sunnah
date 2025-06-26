@@ -62,16 +62,32 @@ export async function DELETE(
       return NextResponse.json(validation.error.format(), { status: 400 });
     }
 
-    // Check if grade exists
+    // Check if grade exists and include associated classrooms
     const existingGrade = await prisma.grade.findUnique({
       where: { id },
+      include: { classrooms: true },
     });
 
     if (!existingGrade) {
       return NextResponse.json({ error: "Grade not found" }, { status: 404 });
     }
 
-    // Delete the grade
+    // Check if there are associated classrooms
+    if (existingGrade.classrooms.length > 0) {
+      return NextResponse.json(
+        {
+          error: "Cannot delete grade that has classrooms assigned to it",
+          classrooms: existingGrade.classrooms.map((classroom) => ({
+            id: classroom.id,
+            className: classroom.className,
+          })),
+          count: existingGrade.classrooms.length,
+        },
+        { status: 409 } // 409 Conflict
+      );
+    }
+
+    // Delete the grade if no associations exist
     await prisma.grade.delete({
       where: { id },
     });

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { format } from "date-fns";
+import DeleteAlertDialog from "@/app/dashboard/admin/_components/DeleteAlertDialog";
 
 interface Grade {
   id: string;
@@ -87,14 +88,15 @@ export const columns: ColumnDef<Grade>[] = [
           <TooltipProvider delayDuration={100}>
             <Tooltip>
               <TooltipTrigger asChild>
-                <Button
-                  variant="ghost"
+                <DeleteAlertDialog
+                  id={grade.id}
+                  type="grades"
+                  route="admin/class/grade"
+                  variant="icon"
                   size="icon"
                   className="text-red-600 hover:bg-red-50 transition-colors rounded-full"
-                  onClick={() => console.log("Delete", grade.id)}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                  tooltipText="This will remove this grade from the system. Associated classrooms may be affected."
+                />
               </TooltipTrigger>
               <TooltipContent side="bottom" className="bg-red-600 text-white border-0">
                 <span>Delete Grade</span>

@@ -47,7 +47,7 @@ interface DataTableProps<TData, TValue> {
   };
 }
 
-export function DataTable<TData, TValue>({
+export function DataTable<TData extends Record<string, any>, TValue>({
   columns,
   data,
   type,
@@ -60,6 +60,7 @@ export function DataTable<TData, TValue>({
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
   const [rowSelection, setRowSelection] = useState({});
   const [columnOrder, setColumnOrder] = useState<ColumnOrderState>([]);
+  const [globalFilter, setGlobalFilter] = useState("");
 
   const table = useReactTable({
     data,
@@ -76,6 +77,7 @@ export function DataTable<TData, TValue>({
       columnVisibility,
       rowSelection,
       columnOrder,
+      globalFilter,
     },
     //pagination:
     getPaginationRowModel: getPaginationRowModel(),
@@ -92,6 +94,20 @@ export function DataTable<TData, TValue>({
 
     //Visibility:
     onColumnVisibilityChange: setColumnVisibility,
+
+    //Global filter
+    onGlobalFilterChange: setGlobalFilter,
+    globalFilterFn: (row, columnId, filterValue) => {
+      const searchValue = filterValue.toLowerCase();
+      
+      // Get all values from the row
+      const values = Object.values(row.original);
+      
+      // Check if any value includes the search term
+      return values.some(value => 
+        String(value).toLowerCase().includes(searchValue)
+      );
+    },
 
     //Control pagination. Default is 10
     initialState: {
@@ -124,13 +140,9 @@ export function DataTable<TData, TValue>({
       <div className="flex justify-between py-4">
         <div className="flex gap-3">
           <Input
-            placeholder={`Filter by ${search}`}
-            value={
-              (table.getColumn(`${search}`)?.getFilterValue() as string) ?? ""
-            }
-            onChange={(event) =>
-              table.getColumn(`${search}`)?.setFilterValue(event.target.value)
-            }
+            placeholder="Search in all columns..."
+            value={globalFilter ?? ""}
+            onChange={(event) => setGlobalFilter(event.target.value)}
             className="max-w-sm"
           />
         </div>

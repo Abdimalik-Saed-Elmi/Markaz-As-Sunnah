@@ -6,17 +6,25 @@ import { FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/f
 import axios from "axios";
 import { API } from "@/lib/config";
 import { useQuery } from "@tanstack/react-query";
-import { Classroom } from "@prisma/client";
 import { Check } from "lucide-react";
 
+interface Classroom {
+  id: string;
+  className: string;
+  AcademicPeriod: {
+    id: string;
+    name: string;
+    academicYear: string;
+  };
+}
 const fetchClassrooms = async () => {
-  const { data } = await axios.get<Classroom[]>(`${API}/admin/class/classroom`);
+  const { data } = await axios.get<Classroom[]>(`${API}/admin/class/classroom/academic-period`);
   return data;
 };
 
 const ClassroomSelect = ({ control }: { control: Control<any> }) => {
   const { data: classrooms, isLoading, isError } = useQuery({
-    queryKey: ['classrooms'],
+    queryKey: ['active-academic-classrooms'],
     queryFn: fetchClassrooms,
     staleTime: 60 * 1000,
   });
@@ -42,7 +50,7 @@ const ClassroomSelect = ({ control }: { control: Control<any> }) => {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="font-medium">All Classrooms</p>
-                    <p className="text-sm text-muted-foreground">Include all active classrooms</p>
+                    <p className="text-sm text-muted-foreground">Include all active classrooms in current academic period</p>
                   </div>
                   {field.value === 'all' && <Check className="h-5 w-5 text-indigo-600" />}
                 </div>
@@ -69,7 +77,7 @@ const ClassroomSelect = ({ control }: { control: Control<any> }) => {
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="font-medium">{classroom.className}</p>
-                      <p className="text-sm text-muted-foreground">{classroom.academicYear}</p>
+                      <p className="text-sm text-muted-foreground">{classroom.className} {classroom.AcademicPeriod.academicYear}</p>
                     </div>
                     {(Array.isArray(field.value) && field.value.includes(classroom.id)) && (
                       <Check className="h-5 w-5 text-indigo-600" />

@@ -8,7 +8,14 @@ const teacherViewId =  async ({ params }: { params: Promise<{ id: string }> }) =
 
   let teacher;
 try {
-    teacher = await prisma.teacher.findUnique({ where: { id: id }
+    teacher = await prisma.teacher.findUnique({ where: { id: id }, include: {
+      classroomSubject: {
+        include: {
+          subject: true,
+          classroom: true,
+        }
+      },
+    }
     });
   } catch (err) {
     console.error('error', err);

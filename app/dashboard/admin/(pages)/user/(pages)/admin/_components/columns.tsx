@@ -116,7 +116,15 @@ export const columns: ColumnDef<Admin>[] = [
               </Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
-              <DeleteAlertDialog id={admin.id} type="admin" />
+              <DeleteAlertDialog 
+               id={admin.id}
+                  type="admin"
+                  route="admin/user/admin"
+                  variant="icon"
+                  size="icon"
+                  className="text-red-600 hover:bg-red-50 transition-colors rounded-full"
+                  tooltipText="This will delete this user admin. Anything associated with this type may become invalid." 
+              />
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

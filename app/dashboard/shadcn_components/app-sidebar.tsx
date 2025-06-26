@@ -23,6 +23,14 @@ type NavigationItem = {
 
 const adminNav: NavigationItem[] = [
   {
+    title: "Academic",
+    url: "/dashboard/admin/academic",
+    icon: Calendar,
+    items: [
+      { title: "Academic Periods", url: "/dashboard/admin/academic/period" },
+    ],
+  },
+  {
     title: "Users",
     url: "/dashboard/admin/user",
     icon: UserIcon,
@@ -37,6 +45,8 @@ const adminNav: NavigationItem[] = [
     icon: GraduationCap,
     items: [
       { title: "Manage Students", url: "/dashboard/admin/student" },
+      { title: "Create Student", url: "/dashboard/admin/student/add" },
+      { title: "Create Family Students", url: "/dashboard/admin/student/register-multiple" },
       { title: "Create Student user", url: "/dashboard/admin/student/user" },
       { title: "Enrollment Records", url: "/dashboard/admin/student/student-classroom" },
       { title: "Attendance Management", url: "/dashboard/admin/student/attendance" },
@@ -88,8 +98,14 @@ const adminNav: NavigationItem[] = [
     icon: ShieldQuestion,
     items: [
       { title: "Exam Type", url: "/dashboard/admin/academic/exam-type" },
-      { title: "Manage exams", url: "/dashboard/admin/academic/exam" },
-      { title: "Manage Results", url: "/dashboard/admin/academic/exam-result" },
+      { title: "Manage Exams", url: "/dashboard/admin/academic/exam" },
+      { title: "Exam Schedule", url: "/dashboard/admin/academic/exam-schedule" },
+      { title: "Create Results", url: "/dashboard/admin/academic/exam-create-results" },
+      { title: "Manage Results", url: "/dashboard/admin/academic/exam-results" },
+      { title: "Class Results", url: "/dashboard/admin/academic/exam-class-results" },
+      { title: "Result History", url: "/dashboard/admin/academic/exam-history" },
+      { title: "Exam Analytics", url: "/dashboard/admin/academic/exam-analytics" },
+      { title: "Exam Reports", url: "/dashboard/admin/academic/exam-reports" },
     ],
   },
   {
@@ -98,7 +114,7 @@ const adminNav: NavigationItem[] = [
     icon: Library,
     items: [
       { title: "Book Inventory", url: "/dashboard/admin/library" },
-      { title: "Borrowing Records", url: "/dashboard/admin/library/record" },
+      { title: "Borrowing Records", url: "/dashboard/admin/library/records" },
     ],
   },
   {
@@ -106,8 +122,13 @@ const adminNav: NavigationItem[] = [
     url: "/dashboard/admin/finance",
     icon: DollarSign,
     items: [
+      { title: "Dashboard", url: "/dashboard/admin/finance" },
+      { title: "Fee Categories", url: "/dashboard/admin/finance/category" },
       { title: "Fee Management", url: "/dashboard/admin/finance/fee" },
-      { title: "Payment Records", url: "/dashboard/admin/finance/payment" },
+      // { title: "Invoices", url: "/dashboard/admin/finance/invoice" },
+      // { title: "Payments", url: "/dashboard/admin/finance/payments" },
+      // { title: "Create Fee", url: "/dashboard/admin/finance/create" },
+      { title: "Assign Fee", url: "/dashboard/admin/finance/assign" },
     ],
   },
   {
@@ -202,12 +223,31 @@ const studentNav: NavigationItem[] = [
 
 const financeNav: NavigationItem[] = [
   {
+    title: "Finance Dashboard",
+    url: "/dashboard/finance",
+    icon: DollarSign,
+    items: [
+      { title: "Dashboard", url: "/dashboard/finance" },
+    ],
+  },
+  {
     title: "Fee Management",
     url: "/dashboard/finance/fee",
     icon: DollarSign,
     items: [
+      { title: "Fee Categories", url: "/dashboard/finance/category" },
       { title: "Fee Records", url: "/dashboard/finance/fee" },
-      { title: "Payment Tracking", url: "/dashboard/finance/payment" },
+      { title: "Create Fee", url: "/dashboard/finance/create" },
+      { title: "Assign Fee", url: "/dashboard/finance/assign" },
+    ],
+  },
+  {
+    title: "Invoices & Payments",
+    url: "/dashboard/finance/invoice",
+    icon: FileText,
+    items: [
+      { title: "Invoices", url: "/dashboard/finance/invoice" },
+      { title: "Payments", url: "/dashboard/finance/payments" },
       { title: "Outstanding Balances", url: "/dashboard/finance/balance" },
     ],
   },

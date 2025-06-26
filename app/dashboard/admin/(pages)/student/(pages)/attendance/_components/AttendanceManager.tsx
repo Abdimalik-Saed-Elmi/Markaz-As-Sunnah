@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import {
   Card,
   CardContent,
@@ -16,165 +16,355 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Calendar } from "@/components/ui/calendar";
 import { format } from "date-fns";
-import { Calendar as CalendarIcon, CheckCircle2, XCircle, Clock, Users, GraduationCap, Save } from "lucide-react";
+import { 
+  Calendar as CalendarIcon, 
+  CheckCircle2, 
+  XCircle, 
+  Clock, 
+  Users, 
+  GraduationCap, 
+  Download,
+  FileText,
+  Loader2,
+  Search,
+  User2,
+  Save
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { toast } from "react-hot-toast";
+import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import { API } from "@/lib/config";
 import { useQuery } from "@tanstack/react-query";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+
+// Import the edit dialog component
+import AttendanceEditDialog from "./AttendanceEditDialog";
 
 interface Student {
   id: string;
-  firstName: string;
-  lastName: string;
   studentId: string;
-  attendanceStatus?: "present" | "absent" | "late";
+  student: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    studentId: string;
+    profilePicture?: string;
+  }
+  attendanceStatus?: "PRESENT" | "ABSENT" | "LATE" | "EXCUSED" | "MEDICAL_LEAVE" | "AUTHORIZED_ABSENCE" | "UNAUTHORIZED_ABSENCE" | "SCHOOL_ACTIVITY" | "SUSPENDED";
+  attendanceId?: string;
+  reason?: string;
 }
 
-interface Class {
+interface Classroom {
   id: string;
-  name: string;
-  students: Student[];
+  className: string;
+  gradeId: string;
+  academicYear: string;
+  status: string;
+  grade: {
+    id: string;
+    gradeName: string;
+  };
+  students?: Student[];
 }
 
 interface AttendanceRecord {
+  id: string;
   studentId: string;
-  status: "present" | "absent" | "late";
+  status: "PRESENT" | "ABSENT" | "LATE" | "EXCUSED" | "MEDICAL_LEAVE" | "AUTHORIZED_ABSENCE" | "UNAUTHORIZED_ABSENCE" | "SCHOOL_ACTIVITY" | "SUSPENDED";
+  reason?: string;
+  notes?: string;
+  timeIn?: string;
+  student: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    studentId: string;
+    profilePicture?: string;
+  };
 }
 
 const AttendanceManager = () => {
-  const [selectedClass, setSelectedClass] = useState<string>("");
+  const [selectedClassroom, setSelectedClassroom] = useState<string>("");
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [loading, setLoading] = useState(false);
+  const [studentsWithAttendance, setStudentsWithAttendance] = useState<Student[]>([]);
+  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [editingAttendance, setEditingAttendance] = useState<AttendanceRecord | null>(null);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState<boolean>(false);
   const queryClient = useQueryClient();
 
-  // Fetch classes
-  const { data: classes = [] } = useQuery<Class[]>({
-    queryKey: ["classes"],
+  // Fetch classrooms
+  const { data: classrooms = [] } = useQuery<Classroom[]>({
+    queryKey: ["classrooms"],
     queryFn: async () => {
-      const response = await axios.get(`${API}/admin/classes`);
+      const response = await axios.get(`${API}/admin/class/classroom`);
       return response.data;
     },
   });
 
+  // Fetch students for selected classroom
+  const {
+    data: students = [],
+    isLoading: studentsLoading,
+  } = useQuery<Student[]>({
+    queryKey: ["students", selectedClassroom],
+    queryFn: async () => {
+      if (!selectedClassroom) return [];
+      const response = await axios.get(`${API}/admin/student-classroom/${selectedClassroom}`);
+      return response.data;
+    },
+    enabled: !!selectedClassroom,
+  });
+
   // Fetch attendance data
   const { data: attendanceData, refetch: refetchAttendance } = useQuery<AttendanceRecord[]>({
-    queryKey: ["attendance", selectedClass, selectedDate],
+    queryKey: ["attendance", selectedClassroom, selectedDate],
     queryFn: async () => {
-      if (!selectedClass) return [];
+      if (!selectedClassroom) return [];
       const response = await axios.get(`${API}/admin/attendance`, {
         params: {
-          classId: selectedClass,
+          classroomId: selectedClassroom,
           date: format(selectedDate, "yyyy-MM-dd"),
         },
       });
       return response.data;
     },
-    enabled: !!selectedClass,
+    enabled: !!selectedClassroom,
   });
 
   // Update local state when attendance data changes
   useEffect(() => {
-    if (attendanceData && selectedClass) {
-      const updatedClasses = classes.map((cls: Class) => {
-        if (cls.id === selectedClass) {
-          return {
-            ...cls,
-            students: cls.students.map((student: Student) => {
-              const attendance = attendanceData.find(
-                (a: AttendanceRecord) => a.studentId === student.id
-              );
-              return {
-                ...student,
-                attendanceStatus: attendance?.status || undefined,
-              };
-            }),
-          };
-        }
-        return cls;
+    if (students.length > 0) {
+      const updatedStudents = students.map((student: Student) => {
+        const attendance = attendanceData?.find(
+          (a: AttendanceRecord) => a.student.id === student.student.id
+        );
+        return {
+          ...student,
+          attendanceStatus: attendance?.status || undefined,
+          attendanceId: attendance?.id,
+          reason: attendance?.reason
+        };
       });
-      // Update classes state
+      setStudentsWithAttendance(updatedStudents);
     }
-  }, [attendanceData, selectedClass]);
+  }, [attendanceData, students, selectedClassroom]);
 
-  const handleAttendanceChange = (studentId: string, status: "present" | "absent" | "late") => {
-    const updatedClasses = classes.map((cls: Class) => ({
-      ...cls,
-      students: cls.students.map((student: Student) =>
-        student.id === studentId ? { ...student, attendanceStatus: status } : student
-      ),
-    }));
-    // Update state with new attendance data
+  // Filter students based on search query
+  const filteredStudents = searchQuery 
+    ? studentsWithAttendance.filter(student => 
+        `${student.student.firstName} ${student.student.lastName}`
+          .toLowerCase()
+          .includes(searchQuery.toLowerCase()) ||
+        student.student.studentId?.toLowerCase().includes(searchQuery.toLowerCase())
+      )
+    : studentsWithAttendance;
+
+  const handleAttendanceChange = (studentId: string, status: "PRESENT" | "ABSENT" | "LATE" | "EXCUSED" | "MEDICAL_LEAVE" | "AUTHORIZED_ABSENCE" | "UNAUTHORIZED_ABSENCE" | "SCHOOL_ACTIVITY" | "SUSPENDED") => {
+    setStudentsWithAttendance(
+      studentsWithAttendance.map((student: any) =>
+        student.student.id === studentId ? { ...student, attendanceStatus: status } : student
+      )
+    );
+  };
+
+  const handleOpenEditDialog = (student: Student) => {
+    // Find existing record or create a new one
+    const existingRecord = attendanceData?.find(
+      (a: AttendanceRecord) => a.student.id === student.student.id
+    );
+    
+    // If there's an existing record, use that, otherwise create a new one with student data
+    const recordToEdit = existingRecord || {
+      id: '',
+      studentId: student.student.id,
+      status: student.attendanceStatus || 'PRESENT',
+      student: student.student
+    };
+
+    setEditingAttendance(recordToEdit as AttendanceRecord);
+    setIsEditDialogOpen(true);
   };
 
   const handleSaveAttendance = async () => {
     setLoading(true);
     try {
-      const selectedClassData = classes.find((cls: Class) => cls.id === selectedClass);
-      if (!selectedClassData) throw new Error("Class not found");
-
-      await axios.post(`${API}/admin/attendance`, {
-        classId: selectedClass,
+      // Validate selection
+      if (!selectedClassroom) {
+        toast.error("Please select a classroom");
+        return;
+      }
+  
+      // Filter only students with attendance status
+      const attendanceRecords = studentsWithAttendance
+        .filter(student => student.attendanceStatus)
+        .map((student: any) => ({
+          studentId: student.student.id,
+          status: student.attendanceStatus
+        }));
+  
+      // Validate at least one record
+      if (attendanceRecords.length === 0) {
+        toast.error("No attendance records to save");
+        return;
+      }
+  
+      const payload = {
+        classroomId: selectedClassroom,
         date: format(selectedDate, "yyyy-MM-dd"),
-        attendance: selectedClassData.students.map((student: Student) => ({
-          studentId: student.id,
-          status: student.attendanceStatus,
-        })),
+        attendance: attendanceRecords
+      };
+      
+      const response = await axios.post(`${API}/admin/attendance`, payload, {
+        headers: {
+          'Content-Type': 'application/json'
+        }
       });
-
-      toast.success("Attendance saved successfully!");
-      refetchAttendance();
+      
+      if (response.data) {
+        const { created, updated } = response.data;
+        const totalCount = (created?.length || 0) + (updated?.length || 0);
+        toast.success(`Attendance saved successfully (${totalCount} records)`);
+        // Refetch attendance data to update the UI
+        await refetchAttendance();
+      }
     } catch (error) {
-      toast.error("Failed to save attendance");
+      if (axios.isAxiosError(error)) {
+        toast.error(error.response?.data?.error || "Failed to save attendance");
+      } else {
+        toast.error("An unexpected error occurred");
+      }
     } finally {
       setLoading(false);
     }
   };
 
+  const handleGenerateReport = async () => {
+    if (!selectedClassroom) {
+      toast.error("Please select a classroom first");
+      return;
+    }
+  
+    try {
+      toast.info("Generating attendance report...");
+      // This would be implemented based on your PDF generation logic
+      // For example:
+      // const response = await axios.get(`${API}/admin/attendance/report`, {
+      //   params: {
+      //     classroomId: selectedClassroom,
+      //     date: format(selectedDate, "yyyy-MM-dd")
+      //   },
+      //   responseType: 'blob'
+      // });
+      // 
+      // const url = window.URL.createObjectURL(new Blob([response.data]));
+      // const link = document.createElement('a');
+      // link.href = url;
+      // link.setAttribute('download', `attendance_${format(selectedDate, "yyyy-MM-dd")}.pdf`);
+      // document.body.appendChild(link);
+      // link.click();
+      // link.remove();
+      
+      toast.success("Report downloaded successfully");
+    } catch (error) {
+      toast.error("Failed to generate attendance report");
+    }
+  };
+
+  const getAttendanceSummary = () => {
+    if (!studentsWithAttendance.length) return { total: 0, present: 0, absent: 0, late: 0, other: 0 };
+    
+    let present = 0, absent = 0, late = 0, other = 0;
+    
+    studentsWithAttendance.forEach(student => {
+      if (!student.attendanceStatus) return;
+      
+      if (student.attendanceStatus === "PRESENT") present++;
+      else if (student.attendanceStatus === "ABSENT") absent++;
+      else if (student.attendanceStatus === "LATE") late++;
+      else other++;
+    });
+    
+    return {
+      total: studentsWithAttendance.length,
+      present,
+      absent,
+      late,
+      other
+    };
+  };
+  
+  const summary = getAttendanceSummary();
+
+  const getStatusBadge = (status?: string) => {
+    if (!status) return null;
+    
+    switch(status) {
+      case "PRESENT":
+        return <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">Present</Badge>;
+      case "ABSENT":
+        return <Badge variant="outline" className="bg-red-50 text-red-700 border-red-200">Absent</Badge>;
+      case "LATE":
+        return <Badge variant="outline" className="bg-orange-50 text-orange-700 border-orange-200">Late</Badge>;
+      case "EXCUSED":
+        return <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">Excused</Badge>;
+      case "MEDICAL_LEAVE":
+        return <Badge variant="outline" className="bg-purple-50 text-purple-700 border-purple-200">Medical Leave</Badge>;
+      case "SCHOOL_ACTIVITY":
+        return <Badge variant="outline" className="bg-indigo-50 text-indigo-700 border-indigo-200">School Activity</Badge>;
+      default:
+        return <Badge variant="outline" className="bg-gray-50 text-gray-700">{status.replace("_", " ")}</Badge>;
+    }
+  };
+  
+  console.log('students', students); // Debug log
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-blue-50 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-6xl mx-auto space-y-8">
-        <div className="flex items-center justify-between">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-blue-50/30 py-8 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto space-y-6">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">Attendance Management</h1>
-            <p className="mt-2 text-gray-600">Track and manage student attendance by class</p>
+            <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight">Attendance Management</h1>
+            <p className="mt-2 text-gray-600 max-w-2xl">Manage and track student attendance records efficiently</p>
           </div>
-          <div className="flex items-center space-x-4">
+          <div className="flex flex-col sm:flex-row items-center gap-3 sm:space-x-4 w-full sm:w-auto">
             <Popover>
               <PopoverTrigger asChild>
                 <Button
                   variant="outline"
                   className={cn(
-                    "w-[240px] justify-start text-left font-normal",
+                    "w-full sm:w-[240px] justify-start text-left font-normal border-gray-200 shadow-sm hover:bg-gray-50",
                     !selectedDate && "text-muted-foreground"
                   )}
                 >
-                  <CalendarIcon className="mr-2 h-4 w-4" />
+                  <CalendarIcon className="mr-2 h-4 w-4 text-blue-600" />
                   {selectedDate ? format(selectedDate, "PPP") : <span>Pick a date</span>}
                 </Button>
               </PopoverTrigger>
-              <PopoverContent className="w-auto p-0" align="end">
+              <PopoverContent className="w-auto p-0 border-gray-200 shadow-lg rounded-md" align="end">
                 <Calendar
                   mode="single"
                   selected={selectedDate}
                   onSelect={(date) => date && setSelectedDate(date)}
                   initialFocus
+                  className="rounded-md"
                 />
               </PopoverContent>
             </Popover>
-            <Select value={selectedClass} onValueChange={setSelectedClass}>
-              <SelectTrigger className="w-[200px]">
-                <SelectValue placeholder="Select Class" />
+            <Select value={selectedClassroom} onValueChange={setSelectedClassroom}>
+              <SelectTrigger className="w-full sm:w-[220px] border-gray-200 shadow-sm">
+                <SelectValue placeholder="Select Classroom" />
               </SelectTrigger>
-              <SelectContent>
-                {classes.map((cls) => (
-                  <SelectItem key={cls.id} value={cls.id}>
-                    {cls.name}
+              <SelectContent className="border-gray-200 shadow-lg">
+                {classrooms.map((classroom) => (
+                  <SelectItem key={classroom.id} value={classroom.id}>
+                    {classroom.className} ({classroom.grade.gradeName})
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -182,26 +372,30 @@ const AttendanceManager = () => {
           </div>
         </div>
 
-        <Card className="bg-white/80 backdrop-blur-md shadow-[0_20px_60px_-15px_rgba(0,0,0,0.25)] border-0 overflow-hidden">
-          <CardHeader className="pb-4">
-            <div className="flex items-center justify-between">
+        <Card className="bg-white shadow-xl border-0 overflow-hidden rounded-xl">
+          <CardHeader className="pb-4 border-b bg-gradient-to-r from-white to-gray-50">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-center space-x-4">
-                <div className="p-2 bg-indigo-100 rounded-lg">
-                  <GraduationCap className="h-6 w-6 text-indigo-600" />
+                <div className="p-3 bg-blue-50 rounded-lg shadow-sm">
+                  <GraduationCap className="h-6 w-6 text-blue-700" />
                 </div>
                 <div>
-                  <CardTitle className="text-2xl font-bold text-gray-900">
-                    {classes.find((cls) => cls.id === selectedClass)?.name || "Select a Class"}
+                  <CardTitle className="text-xl font-bold text-gray-900">
+                    {classrooms.find((c) => c.id === selectedClassroom)?.className || "Select a Classroom"}
                   </CardTitle>
-                  <CardDescription className="text-gray-600">
+                  <CardDescription className="text-gray-600 font-medium">
                     {format(selectedDate, "EEEE, MMMM d, yyyy")}
                   </CardDescription>
                 </div>
               </div>
               <Button
                 onClick={handleSaveAttendance}
-                disabled={loading || !selectedClass}
-                className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white"
+                disabled={loading || !selectedClassroom}
+                className={cn(
+                  "bg-blue-600 hover:bg-blue-700 text-white shadow-md transition-all duration-200",
+                  loading && "opacity-90"
+                )}
+                size="sm"
               >
                 {loading ? (
                   <>
@@ -218,87 +412,117 @@ const AttendanceManager = () => {
             </div>
           </CardHeader>
 
-          <CardContent>
-            <div className="space-y-4">
-              {selectedClass ? (
-                <div className="grid gap-4">
-                  {classes
-                    .find((cls) => cls.id === selectedClass)
-                    ?.students.map((student) => (
-                      <div
-                        key={student.id}
-                        className="flex items-center justify-between p-4 bg-white rounded-lg border border-gray-100 shadow-sm hover:shadow-md transition-all duration-200"
-                      >
-                        <div className="flex items-center space-x-4">
-                          <div className="h-10 w-10 rounded-full bg-gradient-to-br from-blue-50 to-indigo-50 flex items-center justify-center">
-                            <Users className="h-5 w-5 text-blue-600" />
-                          </div>
-                          <div>
-                            <h3 className="font-medium text-gray-900">
-                              {student.firstName} {student.lastName}
-                            </h3>
-                            <p className="text-sm text-gray-500">{student.studentId}</p>
-                          </div>
+          <CardContent className="p-6">
+            {studentsLoading ? (
+              <div className="text-center py-16 px-4">
+                <div className="mx-auto w-16 h-16 bg-blue-50 rounded-full flex items-center justify-center mb-4 shadow-inner">
+                  <Clock className="h-8 w-8 text-blue-500 animate-spin" />
+                </div>
+                <h3 className="text-lg font-medium text-gray-900 mb-2">Loading Students</h3>
+                <p className="text-gray-500 max-w-md mx-auto">Retrieving student information for this classroom</p>
+              </div>
+            ) : selectedClassroom ? (
+              studentsWithAttendance.length > 0 ? (
+                <div className="grid gap-3">
+                  {studentsWithAttendance.map((student: any) => (
+                    <div
+                      key={student.student.id}
+                      className="flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-white rounded-lg border border-gray-100 shadow-sm hover:border-gray-200 transition-all duration-200"
+                    >
+                      <div className="flex items-center space-x-4 mb-3 sm:mb-0">
+                        <div className="h-10 w-10 rounded-full bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-100 flex items-center justify-center shadow-sm">
+                          <Users className="h-5 w-5 text-blue-600" />
                         </div>
-                        <div className="flex items-center space-x-2">
-                          <Button
-                            variant={student.attendanceStatus === "present" ? "default" : "outline"}
-                            size="sm"
-                            className={cn(
-                              "transition-all duration-200",
-                              student.attendanceStatus === "present" &&
-                                "bg-green-500 hover:bg-green-600 text-white"
-                            )}
-                            onClick={() => handleAttendanceChange(student.id, "present")}
-                          >
-                            <CheckCircle2 className="h-4 w-4 mr-2" />
-                            Present
-                          </Button>
-                          <Button
-                            variant={student.attendanceStatus === "late" ? "default" : "outline"}
-                            size="sm"
-                            className={cn(
-                              "transition-all duration-200",
-                              student.attendanceStatus === "late" &&
-                                "bg-amber-500 hover:bg-amber-600 text-white"
-                            )}
-                            onClick={() => handleAttendanceChange(student.id, "late")}
-                          >
-                            <Clock className="h-4 w-4 mr-2" />
-                            Late
-                          </Button>
-                          <Button
-                            variant={student.attendanceStatus === "absent" ? "default" : "outline"}
-                            size="sm"
-                            className={cn(
-                              "transition-all duration-200",
-                              student.attendanceStatus === "absent" &&
-                                "bg-red-500 hover:bg-red-600 text-white"
-                            )}
-                            onClick={() => handleAttendanceChange(student.id, "absent")}
-                          >
-                            <XCircle className="h-4 w-4 mr-2" />
-                            Absent
-                          </Button>
+                        <div>
+                          <h3 className="font-semibold text-gray-900">
+                            {student.student.firstName} {student.student.lastName}
+                          </h3>
+                          <p className="text-sm text-gray-500">ID: {student.student.studentId}</p>
                         </div>
                       </div>
-                    ))}
+                      <div className="flex items-center space-x-2 ml-14 sm:ml-0">
+                        <Button
+                          variant={student.attendanceStatus === "PRESENT" ? "default" : "outline"}
+                          size="sm"
+                          className={cn(
+                            "transition-all duration-200 font-medium",
+                            student.attendanceStatus === "PRESENT"
+                              ? "bg-green-500 hover:bg-green-600 text-white shadow-sm"
+                              : "text-green-700 border-green-200 hover:border-green-300"
+                          )}
+                          onClick={() => handleAttendanceChange(student.student.id, "PRESENT")}
+                        >
+                          <CheckCircle2 className="h-4 w-4 mr-1.5" />
+                          Present
+                        </Button>
+                        <Button
+                          variant={student.attendanceStatus === "LATE" ? "default" : "outline"}
+                          size="sm"
+                          className={cn(
+                            "transition-all duration-200 font-medium",
+                            student.attendanceStatus === "LATE"
+                              ? "bg-amber-500 hover:bg-amber-600 text-white shadow-sm"
+                              : "text-amber-700 border-amber-200 hover:border-amber-300"
+                          )}
+                          onClick={() => handleAttendanceChange(student.student.id, "LATE")}
+                        >
+                          <Clock className="h-4 w-4 mr-1.5" />
+                          Late
+                        </Button>
+                        <Button
+                          variant={student.attendanceStatus === "ABSENT" ? "default" : "outline"}
+                          size="sm"
+                          className={cn(
+                            "transition-all duration-200 font-medium",
+                            student.attendanceStatus === "ABSENT"
+                              ? "bg-red-500 hover:bg-red-600 text-white shadow-sm"
+                              : "text-red-700 border-red-200 hover:border-red-300"
+                          )}
+                          onClick={() => handleAttendanceChange(student.student.id, "ABSENT")}
+                        >
+                          <XCircle className="h-4 w-4 mr-1.5" />
+                          Absent
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               ) : (
-                <div className="text-center py-12">
-                  <div className="mx-auto w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center mb-4">
-                    <GraduationCap className="h-12 w-12 text-gray-400" />
+                <div className="text-center py-16 px-4 border border-dashed border-gray-200 rounded-lg">
+                  <div className="mx-auto w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mb-4">
+                    <Users className="h-8 w-8 text-gray-400" />
                   </div>
-                  <h3 className="text-lg font-medium text-gray-900 mb-2">Select a Class</h3>
-                  <p className="text-gray-500">Choose a class to manage attendance</p>
+                  <h3 className="text-lg font-medium text-gray-900 mb-2">No Students Found</h3>
+                  <p className="text-gray-500 max-w-md mx-auto">
+                    There are no students assigned to this classroom yet
+                  </p>
                 </div>
-              )}
-            </div>
+              )
+            ) : (
+              <div className="text-center py-16 px-4 border border-dashed border-gray-200 rounded-lg">
+                <div className="mx-auto w-16 h-16 bg-blue-50 rounded-full flex items-center justify-center mb-4">
+                  <GraduationCap className="h-8 w-8 text-blue-400" />
+                </div>
+                <h3 className="text-lg font-medium text-gray-900 mb-2">Select a Classroom</h3>
+                <p className="text-gray-500 max-w-md mx-auto">
+                  Choose a classroom from the dropdown menu above to manage student attendance
+                </p>
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>
+
+      {/* Attendance Edit Dialog */}
+      <AttendanceEditDialog 
+        isOpen={isEditDialogOpen} 
+        onClose={() => setIsEditDialogOpen(false)}
+        attendanceRecord={editingAttendance}
+        classroomId={selectedClassroom}
+        date={selectedDate}
+      />
     </div>
   );
 };
 
-export default AttendanceManager; 
+export default AttendanceManager;

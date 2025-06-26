@@ -16,6 +16,12 @@ const ExamViewId = async ({ params }: { params: Promise<{ id: string }> }) => {
             classroom: {
               include: {
                 grade: true,
+                classroomSubjects: {
+                  include: {
+                    subject: true,
+                    teacher: true,
+                  },
+                },
               }
             },  
             subjects: {

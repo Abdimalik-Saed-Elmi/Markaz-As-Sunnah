@@ -12,10 +12,19 @@ import { FormItem, FormLabel } from '@/components/ui/form';
 import axios from 'axios';
 import { useQuery } from '@tanstack/react-query';
 import { API } from '@/lib/config';
-import { Classroom } from '@prisma/client';
 
 interface ClassroomIdSelectProps {
     control: Control<any>;
+}
+
+interface Classroom {
+    id: string;
+    className: string;
+    AcademicPeriod: {
+        id: string;
+        name: string;
+        academicYear?: string; // Optional field for academic year
+    }; // Optional field for academic year
 }
 
 const fetchClassroom = async () => {
@@ -59,7 +68,7 @@ const ClassroomIdSelect = ({ control }: ClassroomIdSelectProps) => {
                             {
                                 classroom?.map(classroom => (
                                     <SelectItem key={classroom.id} value={classroom.id}>
-                                        {classroom.className} {classroom.academicYear && `(${classroom.academicYear})`}
+                                        {classroom.className} {classroom.AcademicPeriod.academicYear && `(${classroom.AcademicPeriod.academicYear})`}
                                     </SelectItem>
                                 ))
                             }

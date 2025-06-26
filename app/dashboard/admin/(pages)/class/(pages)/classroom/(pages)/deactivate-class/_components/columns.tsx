@@ -79,12 +79,13 @@ export const columns: ColumnDef<Classroom>[] = [
       
       const handleDeactivate = async () => {
         try {
-          await axios.patch(`/api/admin/class/classroom/deactivate-class/${classroom.id}`, {
-            status: "INACTIVE"
+          await axios.patch(`/api/admin/class/classroom/inactive/${classroom.id}`, {
+            status: "ACTIVE"
           });
 
-          toast.success("Classroom deactivated successfully");
-          queryClient.invalidateQueries({ queryKey: ["deactivate-classroom"] });
+          toast.success("Classroom Activated Successfully");
+          queryClient.invalidateQueries({ queryKey: ["inactivate-classroom"] });
+          queryClient.invalidateQueries({ queryKey: ["classroom"] });
           // You might want to refresh the data here
         } catch (error) {
           toast.error("Failed to deactivate classroom");
@@ -109,7 +110,7 @@ export const columns: ColumnDef<Classroom>[] = [
                 </Button>
               </TooltipTrigger>
               <TooltipContent side="bottom" className="bg-orange-600 text-white border-0">
-                <span>Deactivate Classroom</span>
+                <span>Activate Classroom</span>
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>

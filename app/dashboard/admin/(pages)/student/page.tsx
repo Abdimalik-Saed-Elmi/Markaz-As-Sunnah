@@ -1,6 +1,6 @@
 import React from "react";
 import List from "./_components/List";
-const Admin = async () => {
+const Admin =  () => {
 
   return <List />;
 };

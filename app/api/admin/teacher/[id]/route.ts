@@ -56,7 +56,6 @@ export async function PATCH(
   }
 }
 
-
 // DELETE: Delete a teacher
 export async function DELETE(
   request: NextRequest,
@@ -71,16 +70,58 @@ export async function DELETE(
       return NextResponse.json(validation.error.format(), { status: 400 });
     }
 
-    // Check if teacher exists
+    // Check if teacher exists and include associated records
     const existingTeacher = await prisma.teacher.findUnique({
       where: { id },
+      include: {
+        classroomSubject: true,
+        examResult: true,
+        user: true,
+      },
     });
 
     if (!existingTeacher) {
       return NextResponse.json({ error: "Teacher not found" }, { status: 404 });
     }
 
-    // Delete the teacher
+    // Check associations and compile them
+    const associations = {
+      subjects: existingTeacher.classroomSubject.length,
+      examResults: existingTeacher.examResult.length,
+    };
+
+    const hasAssociations = Object.values(associations).some(
+      (count) => count > 0
+    );
+
+    if (hasAssociations) {
+      return NextResponse.json(
+        {
+          error: "Cannot delete teacher that has associated records",
+          associations,
+          details: {
+            subjects:
+              existingTeacher.classroomSubject.length > 0
+                ? `Teaching ${existingTeacher.classroomSubject.length} classroom subject(s)`
+                : null,
+            examResults:
+              existingTeacher.examResult.length > 0
+                ? `Has ${existingTeacher.examResult.length} exam result record(s)`
+                : null,
+          },
+        },
+        { status: 409 } // 409 Conflict
+      );
+    }
+
+    // Delete associated user account if it exists
+    if (existingTeacher.user) {
+      await prisma.user.delete({
+        where: { id: existingTeacher.user.id },
+      });
+    }
+
+    // Delete the teacher if no associations exist
     await prisma.teacher.delete({
       where: { id },
     });

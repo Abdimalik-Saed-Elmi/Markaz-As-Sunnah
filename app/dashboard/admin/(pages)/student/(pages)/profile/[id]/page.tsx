@@ -18,22 +18,27 @@ const userViewId = async ({ params }: { params: Promise<{ id: string }> }) => {
                 grade: true,
               },
             },
-
           }
         },
         fees: true,
         parent: true,
-        attendances: true,
+        attendances: {
+          include: {
+            classroom: true,
+            assignedBy: true,
+            student: true,
+          }
+        },
         borrowedBooks: true,
         examResults: true,
       }
     });
   } catch (err) {
     console.error('error', err);
-    user == null
+    // Do not set user to null or undefined here
   }
-  // Convert null to undefined if necessary
-  if (user == undefined) {
+  // If user is not found, return a valid React element
+  if (!user) {
     return (
       <div>
         not found

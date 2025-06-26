@@ -84,16 +84,66 @@ export async function DELETE(
       return NextResponse.json(validation.error.format(), { status: 400 });
     }
 
-    // Check if student exists
+    // Check if student exists and include all related entities
     const existingStudent = await prisma.student.findUnique({
       where: { id },
+      include: { 
+        studentClassroom: true,
+        attendances: true,
+        examResults: true,
+        borrowedBooks: true,
+        fees: true,
+        studentFee: true,
+        Invoice: true,
+        user: true
+      }
     });
 
     if (!existingStudent) {
       return NextResponse.json({ error: "Student not found" }, { status: 404 });
     }
 
-    // Delete the student
+    // Check associations and compile them
+    const associations = {
+      classrooms: existingStudent.studentClassroom.length,
+      attendance: existingStudent.attendances.length,
+      examResults: existingStudent.examResults.length,
+      borrowedBooks: existingStudent.borrowedBooks.filter(book => !book.returnedAt).length,
+      fees: existingStudent.fees.length,
+      invoices: existingStudent.Invoice.length
+    };
+    
+    const hasAssociations = Object.values(associations).some(count => count > 0);
+    
+    if (hasAssociations) {
+      return NextResponse.json({ 
+        error: "Cannot delete student that has associated records", 
+        associations,
+        details: {
+          classrooms: existingStudent.studentClassroom.length > 0 ? 
+            `Enrolled in ${existingStudent.studentClassroom.length} classroom(s)` : null,
+          attendance: existingStudent.attendances.length > 0 ? 
+            `Has ${existingStudent.attendances.length} attendance record(s)` : null,
+          examResults: existingStudent.examResults.length > 0 ? 
+            `Has ${existingStudent.examResults.length} exam result(s)` : null,
+          borrowedBooks: existingStudent.borrowedBooks.filter(book => !book.returnedAt).length > 0 ? 
+            `Has ${existingStudent.borrowedBooks.filter(book => !book.returnedAt).length} unreturned book(s)` : null,
+          fees: existingStudent.fees.length > 0 ? 
+            `Has ${existingStudent.fees.length} fee record(s)` : null,
+          invoices: existingStudent.Invoice.length > 0 ? 
+            `Has ${existingStudent.Invoice.length} invoice(s)` : null
+        }
+      }, { status: 409 }); // 409 Conflict
+    }
+
+    // Delete associated user account if it exists
+    if (existingStudent.user) {
+      await prisma.user.delete({
+        where: { id: existingStudent.user.id }
+      });
+    }
+
+    // Delete the student if no associations exist
     await prisma.student.delete({
       where: { id },
     });

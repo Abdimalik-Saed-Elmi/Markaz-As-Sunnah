@@ -30,13 +30,13 @@ export async function PATCH(
       return NextResponse.json({ error: "Classroom not found" }, { status: 404 });
     }
 
-    // Update the classroom
+    // Update the classroom with academic period
     const updatedClassroom = await prisma.classroom.update({
       where: { id },
       data: {
         className: body.className,
         gradeId: body.gradeId,
-        academicYear: body.academicYear,
+        academicPeriodId: body.academicPeriodId || existingClassroom.academicPeriodId,
       },
     });
 
@@ -64,16 +64,60 @@ export async function DELETE(
       return NextResponse.json(validation.error.format(), { status: 400 });
     }
 
-    // Check if classroom exists
+    // Check if classroom exists and include related entities
     const existingClassroom = await prisma.classroom.findUnique({
       where: { id },
+      include: {
+        StudentClassroom: true,
+        classroomSubjects: true,
+        examClassroom: true,
+        Attendance: true,
+      },
     });
 
     if (!existingClassroom) {
       return NextResponse.json({ error: "Classroom not found" }, { status: 404 });
     }
 
-    // Delete the classroom
+    // Check associations and compile them into a structured response
+    const associations = {
+      students: existingClassroom.StudentClassroom.length,
+      subjects: existingClassroom.classroomSubjects.length,
+      exams: existingClassroom.examClassroom.length,
+      attendance: existingClassroom.Attendance.length,
+    };
+
+    const hasAssociations = Object.values(associations).some((count) => count > 0);
+
+    if (hasAssociations) {
+      return NextResponse.json(
+        {
+          error: "Cannot delete classroom that has associated records",
+          associations,
+          details: {
+            students:
+              existingClassroom.StudentClassroom.length > 0
+                ? `${existingClassroom.StudentClassroom.length} student(s) enrolled`
+                : null,
+            subjects:
+              existingClassroom.classroomSubjects.length > 0
+                ? `${existingClassroom.classroomSubjects.length} subject(s) assigned`
+                : null,
+            exams:
+              existingClassroom.examClassroom.length > 0
+                ? `${existingClassroom.examClassroom.length} exam(s) linked`
+                : null,
+            attendance:
+              existingClassroom.Attendance.length > 0
+                ? `${existingClassroom.Attendance.length} attendance record(s)`
+                : null,
+          },
+        },
+        { status: 409 } // 409 Conflict
+      );
+    }
+
+    // Delete the classroom if no associations exist
     await prisma.classroom.delete({
       where: { id },
     });

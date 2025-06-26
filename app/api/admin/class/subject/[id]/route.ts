@@ -55,9 +55,9 @@ export async function PATCH(
 
 // DELETE: Delete a subject
 export async function DELETE(
-   request: NextRequest,
-    { params }: { params: Promise<{ id: string }> }
-  ) {
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
   try {
     const { id } = await params;
 
@@ -67,9 +67,16 @@ export async function DELETE(
       return NextResponse.json(validation.error.format(), { status: 400 });
     }
 
-    // Check if subject exists
+    // Check if subject exists and include associated classroom subjects
     const existingSubject = await prisma.subject.findUnique({
       where: { id },
+      include: {
+        classroomSubjects: {
+          include: {
+            classroom: true,
+          },
+        },
+      },
     });
 
     if (!existingSubject) {
@@ -79,7 +86,28 @@ export async function DELETE(
       );
     }
 
-    // Delete the subject
+    // Check if there are associated classroom subjects
+    if (existingSubject.classroomSubjects.length > 0) {
+      // Create a more detailed response that shows classrooms where this subject is taught
+      const classroomDetails = existingSubject.classroomSubjects.map((cs) => {
+        return {
+          classroomId: cs.classroomId,
+          className: cs.classroom.className,
+          gradeId: cs.classroom.gradeId,
+        };
+      });
+
+      return NextResponse.json(
+        {
+          error: "Cannot delete subject that is being taught in classrooms",
+          classrooms: classroomDetails,
+          count: existingSubject.classroomSubjects.length,
+        },
+        { status: 409 } // 409 Conflict
+      );
+    }
+
+    // Delete the subject if no associations exist
     await prisma.subject.delete({
       where: { id },
     });

@@ -10,10 +10,11 @@ import { Button } from '@/components/ui/button';
 import { toast } from 'react-hot-toast';
 import axios from 'axios';
 import { API } from '@/lib/config';
-import { Loader2, Plus, Users, UserPlus } from 'lucide-react';
+import { Loader2, Plus, Users, UserPlus, Upload } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
+import Link from 'next/link';
 
 // Define this in your multiStudentSchema.ts file
 const multiStudentSchema = z.object({
@@ -94,10 +95,10 @@ const MultiStudentRegisterForm = () => {
 
   return (
     <>
-      <div className="mb-8 max-w-5xl mx-auto">
+   <div className="mb-8 max-w-4xl mx-auto flex justify-between items-center">
         <button
           onClick={() => router.back()}
-          className="group flex items-center space-x-2 text-indigo-600 hover:text-indigo-800 transition-all duration-300 ease-in-out focus:outline-none"
+          className="group flex items-center space-x-2 text-indigo-600 hover:text-indigo-800 transition-all duration-300 ease-in-out focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 rounded-lg px-4 py-2.5 shadow-sm hover:shadow-md bg-white/80 backdrop-blur-sm"
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -110,7 +111,16 @@ const MultiStudentRegisterForm = () => {
           </svg>
           <span className="font-semibold">Back to students</span>
         </button>
+
+          <Link
+            href="/dashboard/admin/student/import"
+            className="bg-green-600 hover:bg-green-700 text-white px-4 py-2.5 rounded-lg shadow-sm hover:shadow-md transition-all duration-300 ease-in-out flex items-center space-x-2"
+          >
+            <Upload className="h-5 w-5" />
+            <span>Import from Excel</span>
+          </Link>
       </div>
+
 
       <Card className="max-w-5xl mx-auto border-0 shadow-xl overflow-hidden">
         <div className="h-2 bg-gradient-to-r from-blue-600 via-indigo-500 to-purple-600"></div>

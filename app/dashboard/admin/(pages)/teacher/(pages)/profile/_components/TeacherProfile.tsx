@@ -112,22 +112,22 @@ const TeacherProfile = ({ teacher } : {teacher: any}) => {
                 </CardTitle>
                 </CardHeader>
                 <CardContent>
-                {teacher.courses && teacher.courses.length > 0 ? (
+                {teacher.classroomSubject && teacher.classroomSubject.length > 0 ? (
                     <div className="overflow-x-auto">
                     <table className="min-w-full divide-y divide-gray-200">
                         <thead className="bg-gray-50">
                         <tr>
                             <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Subject</th>
-                            <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Grade</th>
+                            <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Subject Code</th>
                             <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Class</th>
                             <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Schedule</th>
                         </tr>
                         </thead>
                         <tbody className="bg-white divide-y divide-gray-200">
-                        {teacher.courses.map((course: any) => (
+                        {teacher.classroomSubject.map((course: any) => (
                             <tr key={course.id} className="hover:bg-gray-50 transition-colors duration-200">
                             <td className="px-4 py-3 whitespace-nowrap font-medium text-blue-600">{course.subject?.subjectName}</td>
-                            <td className="px-4 py-3 whitespace-nowrap">{course.classroom?.grade?.gradeName}</td>
+                            <td className="px-4 py-3 whitespace-nowrap">{course.subject?.subjectCode}</td>
                             <td className="px-4 py-3 whitespace-nowrap">{course.classroom?.className}</td>
                             <td className="px-4 py-3 whitespace-nowrap text-gray-500">{course.schedule || 'No schedule set'}</td>
                             </tr>

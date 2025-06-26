@@ -6,7 +6,12 @@ const examFormId = async ({ params }: { params: Promise<{ id: string }> }) => {
 
   let exam;
   try {
-    exam = await prisma.exam.findUnique({ where: { id: id } });
+    exam = await prisma.exam.findUnique({ 
+      where: { id: id },
+      include: {
+        AcademicPeriod: true,
+      }
+     });
   } catch (err) {
     console.error('error', err);
     exam == null

@@ -15,9 +15,12 @@ const studentBaseSchema = z.object({
         invalid_type_error: "Date of admission must be a valid date",
     }),
     phone: z.string().optional(),
-    email: z.string().optional(),
-    parentId: z.string(),
+    email: z.string().email("Invalid email format").optional(),
+    parentId: z.string().optional(),
     studentId: z.string().optional(),
+    profilePicture: z.string().optional(),
+    profilePictureId: z.string().optional(),
+    profileImage: z.union([z.string(), z.null()]).optional(), // For image upload in base64 format
 });
 
 // Schema for creating a new student

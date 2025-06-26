@@ -64,16 +64,26 @@ export async function DELETE(
       return NextResponse.json(validation.error.format(), { status: 400 });
     }
 
-    // Check if exam type exists
+    // Check if exam type exists and include related exams
     const existingExamType = await prisma.examType.findUnique({
       where: { id },
+      include: { exams: true }
     });
 
     if (!existingExamType) {
       return NextResponse.json({ error: "Exam type not found" }, { status: 404 });
     }
 
-    // Delete the exam type
+    // Check if there are associated exams
+    if (existingExamType.exams.length > 0) {
+      return NextResponse.json({ 
+        error: "Cannot delete exam type that is associated with exams", 
+        exams: existingExamType.exams.map(exam => ({ id: exam.id, name: exam.name })),
+        count: existingExamType.exams.length
+      }, { status: 409 }); // 409 Conflict is appropriate for this scenario
+    }
+
+    // Delete the exam type if no associations exist
     await prisma.examType.delete({
       where: { id },
     });

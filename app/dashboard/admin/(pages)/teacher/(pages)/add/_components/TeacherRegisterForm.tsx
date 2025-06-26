@@ -24,16 +24,18 @@ import axios from "axios";
 import { API } from "@/lib/config";
 import toast, { Toaster } from "react-hot-toast";
 import { useRouter } from "next/navigation";
-import { Loader2 } from "lucide-react";
+import { Loader2, Upload } from "lucide-react";
 import { Teacher } from "@prisma/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { teacherSchema } from "@/app/validationSchema/teacherSchema";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import Link from "next/link";
 
 const TeacherRegisterForm = ({ teacher }: { teacher?: Teacher }) => {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const queryClient = useQueryClient();
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   const form = useForm<z.infer<typeof teacherSchema>>({
     resolver: zodResolver(teacherSchema),
@@ -69,11 +71,40 @@ const TeacherRegisterForm = ({ teacher }: { teacher?: Teacher }) => {
     }
   };
 
+  const handleExcelImport = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setLoading(true);
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+      const response = await axios.post(`${API}/admin/teacher/import`, formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+      
+      queryClient.invalidateQueries({ queryKey: ["teacher"] });
+      toast.success("Successfully imported teachers from Excel");
+      router.push("/dashboard/admin/teacher");
+    } catch (error: any) {
+      console.error("Error importing Excel file:", error);
+      toast.error(error.response?.data?.error || "An error occurred while importing the Excel file");
+    } finally {
+      setLoading(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  };
+
   const isUpdate = !!teacher;
 
   return (
     <>
-      <div className="mb-8 max-w-4xl mx-auto">
+      <div className="mb-8 max-w-4xl mx-auto flex justify-between items-center">
         <button
           onClick={() => router.back()}
           className="group flex items-center space-x-2 text-indigo-600 hover:text-indigo-800 transition-all duration-300 ease-in-out focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 rounded-lg px-4 py-2.5 shadow-sm hover:shadow-md bg-white/80 backdrop-blur-sm"
@@ -89,6 +120,16 @@ const TeacherRegisterForm = ({ teacher }: { teacher?: Teacher }) => {
           </svg>
           <span className="font-semibold">Back to teachers</span>
         </button>
+
+        {!isUpdate && (
+          <Link
+            href="/dashboard/admin/teacher/import"
+            className="bg-green-600 hover:bg-green-700 text-white px-4 py-2.5 rounded-lg shadow-sm hover:shadow-md transition-all duration-300 ease-in-out flex items-center space-x-2"
+          >
+            <Upload className="h-5 w-5" />
+            <span>Import from Excel</span>
+          </Link>
+        )}
       </div>
 
       <Card className="max-w-4xl mx-auto my-8 bg-white shadow-[0_20px_60px_-15px_rgba(0,0,0,0.25)] border-0 overflow-hidden transition-all duration-500 hover:shadow-[0_30px_70px_-15px_rgba(0,0,0,0.3)] rounded-xl">

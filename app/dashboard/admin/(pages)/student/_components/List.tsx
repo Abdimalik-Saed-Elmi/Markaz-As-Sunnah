@@ -30,13 +30,13 @@ export default function List() {
       <div className="flex justify-between items-center">
         <h1 className="font-bold text-2xl">Student</h1>
         <div className="flex gap-2">
-          <Link href={"/dashboard/admin/student/register-multiple"}>
+          <Link href={"/dashboard/admin/student/add"}>
             <Button variant={"default"}>Add Student</Button>
           </Link>
         </div>
       </div>
 
-      <DataTable columns={columns} data={data} search={'name'} />
+      <DataTable columns={columns} data={data} search={'firstName'} />
     </div>
   );
 }

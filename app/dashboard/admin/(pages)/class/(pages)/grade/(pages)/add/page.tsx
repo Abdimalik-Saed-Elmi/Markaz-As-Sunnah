@@ -1,10 +1,10 @@
 import React from "react";
-import StudentRegisterForm from "./_components/GradeRegisterForm";
+import GradeRegisterForm from "./_components/GradeRegisterForm";
 
-const AddStudentPage =async () => {
+const AddGradePage =async () => {
   return (
-      <StudentRegisterForm/>
+      <GradeRegisterForm/>
   );
 };
 
-export default AddStudentPage;
+export default AddGradePage;

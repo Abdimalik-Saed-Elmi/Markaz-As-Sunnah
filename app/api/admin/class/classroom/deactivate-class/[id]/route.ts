@@ -1,89 +1,46 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/prisma/client";
-import {
-  updateClassroomSchema,
-  classroomIdSchema,
-} from "@/app/validationSchema/classroomSchema";
+import { getServerSession } from "next-auth";
+import AuthOptions from "@/app/api/auth/[...nextauth]/AuthOptions";
 
-// PATCH: Update an existing classroom
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const body = await request.json();
+    const session = await getServerSession(AuthOptions);
+
+    // Check authorization
+    if (!session || session.user.role !== "admin") {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
     const { id } = await params;
 
-    // Validate the body with the update schema
-    const validation = updateClassroomSchema.safeParse({ ...body, id });
+    const classroomId = id;
+    const body = await request.json();
+    const { status } = body;
 
-    if (!validation.success) {
-      return NextResponse.json(validation.error.format(), { status: 400 });
+    // Validate status value
+    if (!status || !["ACTIVE", "INACTIVE"].includes(status)) {
+      return NextResponse.json(
+        { error: "Invalid status value. Must be ACTIVE or INACTIVE" },
+        { status: 400 }
+      );
     }
 
-    // Check if classroom exists
-    const existingClassroom = await prisma.classroom.findUnique({
-      where: { id },
-    });
-
-    if (!existingClassroom) {
-      return NextResponse.json({ error: "Classroom not found" }, { status: 404 });
-    }
-
-    // Update the classroom
-    const deactivateClassroom = await prisma.classroom.update({
-      where: { id },
+    // Update classroom status
+    const classroom = await prisma.classroom.update({
+      where: { id: classroomId },
       data: {
-        status: body.status,
+        status: status as "ACTIVE" | "INACTIVE",
       },
     });
 
-    return NextResponse.json(deactivateClassroom, { status: 200 });
+    return NextResponse.json(classroom, { status: 200 });
   } catch (error) {
-    console.error("Error updating classroom:", error);
+    console.error("Error updating classroom status:", error);
     return NextResponse.json(
-      { error: "Failed to update classroom" },
-      { status: 500 }
-    );
-  }
-}
-
-// DELETE: Delete a classroom
-export async function DELETE(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  try {
-    const { id } = await params;
-
-    // Validate the id
-    const validation = classroomIdSchema.safeParse({ id });
-    if (!validation.success) {
-      return NextResponse.json(validation.error.format(), { status: 400 });
-    }
-
-    // Check if classroom exists
-    const existingClassroom = await prisma.classroom.findUnique({
-      where: { id },
-    });
-
-    if (!existingClassroom) {
-      return NextResponse.json({ error: "Classroom not found" }, { status: 404 });
-    }
-
-    // Delete the classroom
-    await prisma.classroom.delete({
-      where: { id },
-    });
-
-    return NextResponse.json(
-      { message: "Classroom deleted successfully" },
-      { status: 200 }
-    );
-  } catch (error) {
-    console.error("Error deleting classroom:", error);
-    return NextResponse.json(
-      { error: "Failed to delete classroom" },
+      { error: "Failed to update classroom status" },
       { status: 500 }
     );
   }

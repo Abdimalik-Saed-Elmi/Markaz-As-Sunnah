@@ -4,7 +4,7 @@ import { z } from "zod";
 const classroomBaseSchema = z.object({
     className: z.string().min(1, "Classroom name is required"),
     gradeId: z.string().min(1, "Grade ID is required"),
-    academicYear: z.string().min(1, "Academic year is required"),
+    academicPeriodId: z.string().optional(), // Optional field for academic period
 });
 
 // Schema for creating a new classroom
