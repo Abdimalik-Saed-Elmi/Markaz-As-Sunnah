@@ -31,7 +31,12 @@ export async function POST(request: NextRequest) {
 // GET: Fetch all grades
 export async function GET(request: NextRequest) {
   try {
-    const grades = await prisma.grade.findMany();
+    const grades = await prisma.grade.findMany({
+      orderBy: { createdAt: "desc" },
+      include: {
+        classrooms: true, // Include classrooms associated with the grade
+      },
+    });
 
     return NextResponse.json(grades, { status: 200 });
   } catch (error) {

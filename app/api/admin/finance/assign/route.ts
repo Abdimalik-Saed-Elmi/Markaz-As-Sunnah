@@ -42,3 +42,25 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: error instanceof Error ? error.message : error }, { status: 500 });
   }
 }
+
+export async function GET() {
+  try {
+    const studentFees = await prisma.studentFee.findMany({
+      include: {
+        student: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+          },
+        },
+      },
+      orderBy: { effectiveFrom: 'desc' },
+    });
+
+    return NextResponse.json(studentFees);
+  } catch (error) {
+    console.log('Error fetching student fees:', error);
+    return NextResponse.json({ error: error instanceof Error ? error.message : error }, { status: 500 });
+  }
+}
