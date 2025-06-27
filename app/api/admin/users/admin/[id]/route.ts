@@ -42,18 +42,18 @@ export async function PATCH(
 
     // Start a transaction to update both admin and user
     const result = await prisma.$transaction(async (tx) => {
-      // Update the admin
+      // Update the admin with all provided fields
       const updatedAdmin = await tx.admin.update({
         where: { id },
         data: {
-          name: body.name,
-          phone: body.phone,
-          email: body.email,
+          name: body.name || undefined,
+          phone: body.phone || undefined,
+          email: body.email || undefined,
         },
       });
 
-      // Update the associated user if email changed
-      if (body.email && body.email !== existingAdmin.email) {
+      // If there's an associated user and email changed, update the user record
+      if (existingAdmin.user && body.email && body.email !== existingAdmin.email) {
         await tx.user.update({
           where: { adminId: id },
           data: { email: body.email }
@@ -61,7 +61,7 @@ export async function PATCH(
       }
 
       // Update password if provided
-      if (body.password) {
+      if (existingAdmin.user && body.password) {
         const hashedPassword = await bcrypt.hash(body.password, 12);
         await tx.user.update({
           where: { adminId: id },
@@ -96,9 +96,10 @@ export async function DELETE(
       return NextResponse.json(validation.error.format(), { status: 400 });
     }
 
-    // Check if admin exists
+    // Check if admin exists and include associated user
     const existingAdmin = await prisma.admin.findUnique({
       where: { id },
+      include: { user: true }
     });
 
     if (!existingAdmin) {
@@ -108,11 +109,16 @@ export async function DELETE(
       );
     }
 
-    // Delete both admin and user in a transaction
-    await prisma.$transaction([
-      prisma.user.delete({ where: { adminId: id } }),
-      prisma.admin.delete({ where: { id } })
-    ]);
+    // Delete both admin and user in a transaction if user exists
+    if (existingAdmin.user) {
+      await prisma.$transaction([
+        prisma.user.delete({ where: { id: existingAdmin.user.id } }),
+        prisma.admin.delete({ where: { id } })
+      ]);
+    } else {
+      // Just delete admin if no associated user
+      await prisma.admin.delete({ where: { id } });
+    }
 
     return NextResponse.json(
       { message: "Admin deleted successfully" },

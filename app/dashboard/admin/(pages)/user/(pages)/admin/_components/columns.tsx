@@ -159,7 +159,7 @@ export const columns: ColumnDef<Admin>[] = [
           <DeleteAlertDialog 
             id={admin.id}
             type="admin"
-            route="admin/user/admin"
+            route="admin/users/admin"
             variant="icon"
             size="icon"
             className="p-2 bg-red-50 hover:bg-red-100 dark:bg-red-900/20 dark:hover:bg-red-800/40 rounded-full transition-all duration-200"

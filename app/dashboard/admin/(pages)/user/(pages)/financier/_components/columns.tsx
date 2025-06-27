@@ -157,20 +157,15 @@ export const columns: ColumnDef<Admin>[] = [
             </Tooltip>
           </TooltipProvider>
           
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="ghost"
-                  className="p-2.5 rounded-full bg-red-50 dark:bg-red-900/30 hover:bg-red-100 dark:hover:bg-red-800/50 hover:scale-115 text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 transition-all duration-300 hover:shadow-md hover:shadow-red-200 dark:hover:shadow-red-900/30"
-                  onClick={() => setShowDeleteDialog(true)}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>Delete User</TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
+           <DeleteAlertDialog 
+            id={financier.id}
+            type="admin"
+            route="admin/users/financier"
+            variant="icon"
+            size="icon"
+            className="p-2 bg-red-50 hover:bg-red-100 dark:bg-red-900/20 dark:hover:bg-red-800/40 rounded-full transition-all duration-200"
+            tooltipText="This will delete this user admin. Anything associated with this type may become invalid." 
+          />
         </div>
       );
     },

@@ -54,28 +54,32 @@ export async function PATCH(
       }
     }
 
-    // Prepare update data
+    // Start a transaction to update both financier and user
     const result = await prisma.$transaction(async (tx) => {
-      // Update financier
-      const financierData: any = {};
-      if (body.name) financierData.name = body.name;
-      if (body.phone) financierData.phone = body.phone;
-      if (body.email) financierData.email = body.email;
-
+      // Update the financier with all provided fields
       const updatedFinancier = await tx.financier.update({
         where: { id },
-        data: financierData,
+        data: {
+          name: body.name || undefined,
+          phone: body.phone || undefined,
+          email: body.email || undefined,
+        },
       });
 
-      // Update user if email or password changes
-      if (body.email || body.password) {
-        const userData: any = {};
-        if (body.email) userData.email = body.email;
-        if (body.password) userData.password = await bcrypt.hash(body.password, 12);
-
+      // If there's an associated user and email changed, update the user record
+      if (existingFinancier.user && body.email && body.email !== existingFinancier.email) {
         await tx.user.update({
           where: { financierId: id },
-          data: userData,
+          data: { email: body.email }
+        });
+      }
+
+      // Update password if provided
+      if (existingFinancier.user && body.password) {
+        const hashedPassword = await bcrypt.hash(body.password, 12);
+        await tx.user.update({
+          where: { financierId: id },
+          data: { password: hashedPassword }
         });
       }
 
@@ -105,9 +109,10 @@ export async function DELETE(
       return NextResponse.json(validation.error.format(), { status: 400 });
     }
 
-    // Check if finance manager exists
+    // Check if financier exists and include associated user
     const existingFinancier = await prisma.financier.findUnique({
       where: { id },
+      include: { user: true }
     });
 
     if (!existingFinancier) {
@@ -117,10 +122,18 @@ export async function DELETE(
       );
     }
 
-    // Delete the finance manager
-    await prisma.financier.delete({
-      where: { id },
-    });
+    // If user exists, delete both financier and user in a transaction
+    if (existingFinancier.user) {
+      await prisma.$transaction([
+        prisma.user.delete({ where: { id: existingFinancier.user.id } }),
+        prisma.financier.delete({ where: { id } })
+      ]);
+    } else {
+      // If no associated user, just delete the financier
+      await prisma.financier.delete({
+        where: { id },
+      });
+    }
 
     return NextResponse.json(
       { message: "Finance Manager deleted successfully" },
