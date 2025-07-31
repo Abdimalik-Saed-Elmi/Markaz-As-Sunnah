@@ -79,7 +79,6 @@ export async function PATCH(
 
     // Prepare data for update
     const updateData = {
-      ...(body.name && { name: body.name }),
       ...(body.academicYear && { academicYear: body.academicYear }),
       ...(body.term && { term: body.term }),
       ...(body.status && { status: body.status }),

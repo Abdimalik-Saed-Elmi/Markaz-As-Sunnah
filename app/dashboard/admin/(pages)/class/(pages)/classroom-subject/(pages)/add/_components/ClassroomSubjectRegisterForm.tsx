@@ -189,7 +189,7 @@ const ClassroomSubjectRegisterForm = ({ classroomSubject }: { classroomSubject?:
                           name={`assignments.${index}.schedule`}
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel>Schedule</FormLabel>
+                              <FormLabel>Schedule (Optional)</FormLabel>
                               <FormControl>
                                 <Input placeholder="e.g., Monday 10:00" {...field} />
                               </FormControl>

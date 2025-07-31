@@ -26,13 +26,51 @@ export type StudentFeeColumn = {
     id: string;
     firstName: string;
     lastName: string;
+    studentId?: string;
   };
   amount: number;
-  term: string;
+  feeType: "TUITION" | "SCHOLARSHIP" | "DISCOUNT" | "SPECIAL_FEE";
+  description?: string;
   effectiveFrom: string;
   effectiveTo: string | null;
+  isActive: boolean;
+  academicPeriod?: {
+    id: string;
+    academicYear: string;
+    term: string;
+  };
   createdAt: string;
   updatedAt: string;
+  // Legacy support
+  term?: string;
+};
+
+const getFeeTypeColor = (feeType: string) => {
+  switch (feeType) {
+    case 'TUITION':
+      return 'bg-blue-100 text-blue-800 border-blue-200';
+    case 'SCHOLARSHIP':
+      return 'bg-green-100 text-green-800 border-green-200';
+    case 'DISCOUNT':
+      return 'bg-yellow-100 text-yellow-800 border-yellow-200';
+    case 'SPECIAL_FEE':
+      return 'bg-red-100 text-red-800 border-red-200';
+    default:
+      return 'bg-gray-100 text-gray-800 border-gray-200';
+  }
+};
+
+const getFeeTypeLabel = (feeType: string) => {
+  switch (feeType) {
+    case 'TUITION':
+      return 'Tuition';
+    case 'SCHOLARSHIP':
+      return 'Scholarship';
+    case 'DISCOUNT':
+      return 'Discount';
+    default:
+      return feeType;
+  }
 };
 
 export const columns: ColumnDef<StudentFeeColumn>[] = [
@@ -50,11 +88,32 @@ export const columns: ColumnDef<StudentFeeColumn>[] = [
       );
     },
     cell: ({ row }) => {
-      const student = row.getValue("student") as { firstName: string, lastName: string };
+      const student = row.getValue("student") as { firstName: string, lastName: string, studentId?: string };
       return (
-        <div className="font-medium text-gray-900">
-          {student?.firstName} {student?.lastName}
+        <div className="space-y-1">
+          <div className="font-medium text-gray-900">
+            {student?.firstName} {student?.lastName}
+          </div>
+          {student?.studentId && (
+            <div className="text-xs text-gray-500">ID: {student.studentId}</div>
+          )}
         </div>
+      );
+    },
+  },
+  {
+    accessorKey: "feeType",
+    header: "Fee Type",
+    cell: ({ row }) => {
+      const feeType = row.getValue("feeType") as string || row.original.term; // Fallback to legacy term
+      const displayType = feeType || "TUITION";
+      return (
+        <Badge 
+          variant="outline" 
+          className={`${getFeeTypeColor(displayType)} border`}
+        >
+          {getFeeTypeLabel(displayType)}
+        </Badge>
       );
     },
   },
@@ -72,14 +131,53 @@ export const columns: ColumnDef<StudentFeeColumn>[] = [
       );
     },
     cell: ({ row }) => {
-      return <div className="font-medium">${row.getValue("amount")}</div>;
+      const amount = row.getValue("amount") as number;
+      const feeType = row.getValue("feeType") as string;
+      
+      // Show amount in different colors based on type
+      let amountClass = "font-medium";
+      if (feeType === "SCHOLARSHIP" || feeType === "DISCOUNT") {
+        amountClass += " text-green-600";
+      } else if (feeType === "SPECIAL_FEE") {
+        amountClass += " text-red-600";
+      } else {
+        amountClass += " text-gray-900";
+      }
+      
+      return <div className={amountClass}>${amount.toLocaleString()}</div>;
     },
   },
   {
-    accessorKey: "term",
-    header: "Term",
+    accessorKey: "academicPeriod",
+    header: "Academic Period",
     cell: ({ row }) => {
-      return <div className="text-gray-500">{row.getValue("term")}</div>;
+      const academicPeriod = row.getValue("academicPeriod") as { academicYear: string, term: string } | null;
+      const legacyTerm = row.original.term;
+      
+      if (academicPeriod) {
+        return (
+          <div className="text-sm">
+            <div className="font-medium">{academicPeriod.academicYear}</div>
+            <div className="text-gray-500">{academicPeriod.term}</div>
+          </div>
+        );
+      } else if (legacyTerm) {
+        return <div className="text-sm text-gray-500">{legacyTerm}</div>;
+      }
+      
+      return <div className="text-sm text-gray-400">N/A</div>;
+    },
+  },
+  {
+    accessorKey: "description",
+    header: "Description",
+    cell: ({ row }) => {
+      const description = row.getValue("description") as string;
+      return (
+        <div className="text-sm text-gray-600 max-w-[200px] truncate" title={description}>
+          {description || "No description"}
+        </div>
+      );
     },
   },
   {
@@ -92,13 +190,19 @@ export const columns: ColumnDef<StudentFeeColumn>[] = [
     },
   },
   {
-    accessorKey: "effectiveTo",
-    header: "Effective To",
+    accessorKey: "isActive",
+    header: "Status",
     cell: ({ row }) => {
-      const effectiveTo = row.getValue("effectiveTo");
-      return <div className="text-sm text-gray-500">
-        {effectiveTo ? format(new Date(effectiveTo as string), "MMM d, yyyy") : "Current"}
-      </div>;
+      const isActive = row.getValue("isActive") as boolean;
+      const effectiveTo = row.getValue("effectiveTo") as string | null;
+      
+      if (isActive === false) {
+        return <Badge variant="secondary">Inactive</Badge>;
+      } else if (effectiveTo && new Date(effectiveTo) < new Date()) {
+        return <Badge variant="outline" className="border-orange-200 text-orange-600">Expired</Badge>;
+      } else {
+        return <Badge className="bg-green-100 text-green-800 border-green-200">Active</Badge>;
+      }
     },
   },
   {
@@ -111,13 +215,23 @@ export const columns: ColumnDef<StudentFeeColumn>[] = [
       const handleDelete = async () => {
         try {
           setIsDeleting(true);
-          await axios.delete(`${API}/admin/finance/student-fee/${studentFee.id}`);
-          queryClient.invalidateQueries({ queryKey: ["student-fees"] });
+          await axios.delete(`${API}/admin/finance/assign/${studentFee.id}`);
+          queryClient.invalidateQueries({ queryKey: ["assign-fee"] });
           toast.success("The student fee has been deleted successfully");
         } catch (error: any) {
           toast.error(error.response?.data?.error || "Failed to delete student fee");
         } finally {
           setIsDeleting(false);
+        }
+      };
+
+      const handleToggleStatus = async () => {
+        try {
+          await axios.patch(`${API}/admin/finance/assign/${studentFee.id}/toggle`);
+          queryClient.invalidateQueries({ queryKey: ["assign-fee"] });
+          toast.success(`Fee ${studentFee.isActive ? 'deactivated' : 'activated'} successfully`);
+        } catch (error: any) {
+          toast.error(error.response?.data?.error || "Failed to update fee status");
         }
       };
 
@@ -132,18 +246,25 @@ export const columns: ColumnDef<StudentFeeColumn>[] = [
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="border border-gray-100 shadow-md">
               <DropdownMenuLabel>Actions</DropdownMenuLabel>
-              <Link href={`/dashboard/admin/finance/student-fee/${studentFee.id}`}>
+              <Link href={`/dashboard/admin/finance/calculate?studentId=${studentFee.student.id}`}>
                 <DropdownMenuItem className="cursor-pointer flex items-center">
                   <Eye className="mr-2 h-4 w-4" />
                   <span>View Details</span>
                 </DropdownMenuItem>
               </Link>
-              <Link href={`/dashboard/admin/finance/student-fee/edit/${studentFee.id}`}>
+              <Link href={`/dashboard/admin/finance/assign/edit/${studentFee.id}`}>
                 <DropdownMenuItem className="cursor-pointer flex items-center">
                   <Edit className="mr-2 h-4 w-4" />
                   <span>Edit</span>
                 </DropdownMenuItem>
               </Link>
+              <DropdownMenuItem
+                className="cursor-pointer flex items-center"
+                onClick={handleToggleStatus}
+              >
+                <span className="mr-2 h-4 w-4">⏸️</span>
+                <span>{studentFee.isActive ? 'Deactivate' : 'Activate'}</span>
+              </DropdownMenuItem>
               <AlertDialog>
                 <AlertDialogTrigger asChild>
                   <DropdownMenuItem
@@ -158,7 +279,7 @@ export const columns: ColumnDef<StudentFeeColumn>[] = [
                   <AlertDialogHeader>
                     <AlertDialogTitle>Are you sure?</AlertDialogTitle>
                     <AlertDialogDescription>
-                      This will permanently delete the fee record for {studentFee.student.firstName} {studentFee.student.lastName}.
+                      This will permanently delete the {getFeeTypeLabel(studentFee.feeType || 'fee')} record for {studentFee.student.firstName} {studentFee.student.lastName}.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>

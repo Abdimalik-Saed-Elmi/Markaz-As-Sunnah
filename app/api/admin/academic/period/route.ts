@@ -5,11 +5,11 @@ import prisma from "@/prisma/client";
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    
+    console.log('body', body)
     // Add validation here - ideally with a schema validation library like zod
-    if (!body.name || !body.academicYear || !body.term) {
+    if (!body.academicYear || !body.term) {
       return NextResponse.json(
-        { error: "Missing required fields: name, academicYear, or term" },
+        { error: "Missing required fields: academicYear, or term" },
         { status: 400 }
       );
     }
@@ -31,7 +31,6 @@ export async function POST(request: NextRequest) {
 
     const academicPeriod = await prisma.academicPeriod.create({
       data: {
-        name: body.name,
         academicYear: body.academicYear,
         term: body.term,
         startDate: body.startDate ? new Date(body.startDate) : null,

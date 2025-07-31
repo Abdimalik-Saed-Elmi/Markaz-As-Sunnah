@@ -24,21 +24,21 @@ model User {
   lockoutUntil     DateTime?
 
   // Role-specific relationships
-  student     Student?     @relation(name: "UserStudent", fields: [studentId], references: [id])
-  studentId   String?      @unique @db.ObjectId
-  teacher     Teacher?     @relation(name: "UserTeacher", fields: [teacherId], references: [id])
-  teacherId   String?      @unique @db.ObjectId
-  admin       Admin?       @relation(name: "UserAdmin", fields: [adminId], references: [id])
-  adminId     String?      @unique @db.ObjectId
-  parent      Parent?      @relation(name: "UserParent", fields: [parentId], references: [id])
-  parentId    String?      @unique @db.ObjectId
-  financier   Financier?   @relation(name: "UserFinancier", fields: [financierId], references: [id])
-  financierId String?      @unique @db.ObjectId
-  
+  student     Student?   @relation(name: "UserStudent", fields: [studentId], references: [id])
+  studentId   String?    @unique @db.ObjectId
+  teacher     Teacher?   @relation(name: "UserTeacher", fields: [teacherId], references: [id])
+  teacherId   String?    @unique @db.ObjectId
+  admin       Admin?     @relation(name: "UserAdmin", fields: [adminId], references: [id])
+  adminId     String?    @unique @db.ObjectId
+  parent      Parent?    @relation(name: "UserParent", fields: [parentId], references: [id])
+  parentId    String?    @unique @db.ObjectId
+  financier   Financier? @relation(name: "UserFinancier", fields: [financierId], references: [id])
+  financierId String?    @unique @db.ObjectId
+
   // Attendance relations
-  recordedAttendance      Attendance[]
-  modifiedAttendance      Attendance[]      @relation("AttendanceModifications")
-  attendanceLogEntries    AttendanceLog[]
+  recordedAttendance   Attendance[]
+  modifiedAttendance   Attendance[]    @relation("AttendanceModifications")
+  attendanceLogEntries AttendanceLog[]
 }
 
 enum UserRole {
@@ -132,6 +132,7 @@ model Student {
   fees             Fee[]
   user             User?              @relation(name: "UserStudent")
   studentClassroom StudentClassroom[]
+  sponsorStudents  SponsorStudent[] // Sponsorship relationships
   createdAt        DateTime           @default(now())
   updatedAt        DateTime           @updatedAt
   studentFee       StudentFee[]
@@ -139,9 +140,124 @@ model Student {
   Discount         Discount[]
 }
 
+model Sponsor {
+  id              String           @id @default(auto()) @map("_id") @db.ObjectId
+  firstName       String
+  lastName        String
+  email           String           @unique
+  phone           String
+  address         String?
+  organization    String? // Company or organization name
+  sponsorType     SponsorType      @default(INDIVIDUAL)
+  maxStudents     Int? // Maximum number of students they can sponsor
+  monthlyBudget   Float? // Monthly budget for sponsorship
+  totalBudget     Float? // Total budget allocated
+  notes           String? // Additional notes about the sponsor
+  status          SponsorStatus    @default(ACTIVE)
+  sponsorStudents SponsorStudent[] // Students they are sponsoring
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+}
+
+enum SponsorType {
+  INDIVIDUAL // Individual person
+  ORGANIZATION // Company, NGO, Foundation
+  GOVERNMENT // Government agency
+  RELIGIOUS // Religious organization
+}
+
+enum SponsorStatus {
+  ACTIVE // Currently sponsoring
+  INACTIVE // Not currently sponsoring
+  SUSPENDED // Temporarily suspended
+  TERMINATED // Sponsorship ended
+}
+
+// Sponsor-Student Relationship Model
+model SponsorStudent {
+  id               String            @id @default(auto()) @map("_id") @db.ObjectId
+  sponsor          Sponsor           @relation(fields: [sponsorId], references: [id])
+  sponsorId        String            @db.ObjectId
+  student          Student           @relation(fields: [studentId], references: [id])
+  studentId        String            @db.ObjectId
+  sponsorshipType  SponsorshipType   @default(FULL_TUITION)
+  monthlyAmount    Float // Monthly sponsorship amount
+  startDate        DateTime // When sponsorship started
+  endDate          DateTime? // When sponsorship ended (null = ongoing)
+  status           SponsorshipStatus @default(ACTIVE)
+  notes            String? // Additional notes about this sponsorship
+  paymentMethod    String? // How the sponsor pays (bank transfer, cash, etc.)
+  paymentFrequency PaymentFrequency  @default(MONTHLY)
+  lastPaymentDate  DateTime? // Date of last payment received
+  nextPaymentDate  DateTime? // Expected next payment date
+  totalPaid        Float             @default(0) // Total amount paid so far
+  payments         SponsorPayment[] // Related payments
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  @@unique([sponsorId, studentId, startDate]) // Prevent duplicate active sponsorships
+  @@index([sponsorId, status])
+  @@index([studentId, status])
+}
+
+enum SponsorshipType {
+  FULL_TUITION // Covers full tuition fee
+  PARTIAL_TUITION // Covers partial tuition fee
+  BOOKS_MATERIALS // Covers books and materials only
+  TRANSPORTATION // Covers transportation costs
+  MEALS // Covers meal costs
+  FULL_SUPPORT // Covers all expenses
+}
+
+enum SponsorshipStatus {
+  ACTIVE // Currently sponsoring
+  PENDING // Sponsorship approved but not started
+  SUSPENDED // Temporarily suspended
+  COMPLETED // Sponsorship completed successfully
+  TERMINATED // Sponsorship ended early
+  EXPIRED // Sponsorship period expired
+}
+
+enum PaymentFrequency {
+  WEEKLY
+  MONTHLY
+  QUARTERLY
+  SEMI_ANNUALLY
+  ANNUALLY
+  ONE_TIME
+}
+
+// Sponsor Payment Model
+model SponsorPayment {
+  id               String         @id @default(auto()) @map("_id") @db.ObjectId
+  sponsorStudent   SponsorStudent @relation(fields: [sponsorStudentId], references: [id])
+  sponsorStudentId String         @db.ObjectId
+  amount           Float // Payment amount
+  paymentDate      DateTime // Date payment was made
+  paymentMethod    PaymentMethod // How payment was made
+  referenceNumber  String? // Payment reference/transaction ID
+  description      String? // Payment description/notes
+  status           PaymentStatus  @default(COMPLETED)
+  receiptUrl       String? // URL to payment receipt/document
+  processedBy      String? // Admin who processed the payment
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  @@index([sponsorStudentId])
+  @@index([paymentDate])
+  @@index([status])
+}
+
+enum PaymentStatus {
+  PENDING // Payment initiated but not confirmed
+  COMPLETED // Payment successfully completed
+  FAILED // Payment failed
+  CANCELLED // Payment was cancelled
+  REFUNDED // Payment was refunded
+}
+
 model AcademicPeriod {
-  id           String      @id @default(auto()) @map("_id") @db.ObjectId
-  name         String // e.g., "2023-2024 Term 1"
+  id           String                @id @default(auto()) @map("_id") @db.ObjectId
   academicYear String // e.g., "2023-2024"
   term         String // e.g., "Term 1", "Semester 2"
   startDate    DateTime?
@@ -149,10 +265,11 @@ model AcademicPeriod {
   status       AcademicPeriodStatus? @default(UPCOMING) // e.g., "Active", "Completed"
   fees         Fee[]
   Invoice      Invoice[]
-  createdAt    DateTime    @default(now())
-  updatedAt    DateTime    @updatedAt
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
   exam         Exam[]
   classroom    Classroom[]
+  studentFees  StudentFee[] // Relation to student fees
   @@unique([academicYear, term])
 }
 
@@ -160,6 +277,7 @@ enum AcademicPeriodStatus {
   ACTIVE
   COMPLETED
   UPCOMING
+  ARCHIVED
 }
 
 // School Structure Models
@@ -246,9 +364,9 @@ model Attendance {
   id              String           @id @default(auto()) @map("_id") @db.ObjectId
   date            DateTime
   status          AttendanceStatus
-  reason          String?          // Reason for absence or late arrival
-  notes           String?          // Additional notes or comments
-  timeIn          DateTime?        // Time student arrived (for LATE status)
+  reason          String? // Reason for absence or late arrival
+  notes           String? // Additional notes or comments
+  timeIn          DateTime? // Time student arrived (for LATE status)
   student         Student          @relation(fields: [studentId], references: [id])
   studentId       String           @db.ObjectId
   classroom       Classroom        @relation(fields: [classroomId], references: [id])
@@ -257,7 +375,7 @@ model Attendance {
   assignedById    String           @db.ObjectId
   lastModifiedBy  User?            @relation("AttendanceModifications", fields: [modifiedById], references: [id])
   modifiedById    String?          @db.ObjectId
-  modificationLog AttendanceLog[]  // History of modifications
+  modificationLog AttendanceLog[] // History of modifications
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
 
@@ -278,15 +396,15 @@ enum AttendanceStatus {
 
 // Track attendance modifications for audit trail
 model AttendanceLog {
-  id            String          @id @default(auto()) @map("_id") @db.ObjectId
-  attendance    Attendance      @relation(fields: [attendanceId], references: [id], onDelete: Cascade)
-  attendanceId  String          @db.ObjectId
+  id             String           @id @default(auto()) @map("_id") @db.ObjectId
+  attendance     Attendance       @relation(fields: [attendanceId], references: [id], onDelete: Cascade)
+  attendanceId   String           @db.ObjectId
   previousStatus AttendanceStatus
-  newStatus     AttendanceStatus
-  reason        String?
-  modifiedBy    User            @relation(fields: [modifiedById], references: [id])
-  modifiedById  String          @db.ObjectId
-  timestamp     DateTime        @default(now())
+  newStatus      AttendanceStatus
+  reason         String?
+  modifiedBy     User             @relation(fields: [modifiedById], references: [id])
+  modifiedById   String           @db.ObjectId
+  timestamp      DateTime         @default(now())
 }
 
 // Examination System
@@ -402,17 +520,28 @@ model BorrowedBook {
 
 // Student Financial Records
 model StudentFee {
-  id            String    @id @default(auto()) @map("_id") @db.ObjectId
-  student       Student   @relation(fields: [studentId], references: [id])
-  studentId     String    @db.ObjectId
-  amount        Float
-  term          String // e.g., "Term 1", "Term 2"
-  effectiveFrom DateTime // When this fee amount starts to apply
-  effectiveTo   DateTime? // When this fee amount ends (null = still active)
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  id               String         @id @default(auto()) @map("_id") @db.ObjectId
+  student          Student        @relation(fields: [studentId], references: [id])
+  studentId        String         @db.ObjectId
+  amount           Float
+  feeType          StudentFeeType @default(TUITION)
+  description      String?        // Optional description for the fee
+  effectiveFrom    DateTime       // When this fee amount starts to apply
+  effectiveTo      DateTime?      // When this fee amount ends (null = still active)
+  isActive         Boolean        @default(true)
+  academicPeriod   AcademicPeriod @relation(fields: [academicPeriodId], references: [id])
+  academicPeriodId String         @db.ObjectId
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
 
-  @@unique([studentId, term, effectiveFrom])
+  @@unique([studentId, feeType, academicPeriodId, effectiveFrom])
+}
+
+enum StudentFeeType {
+  TUITION       // Regular tuition fee
+  SCHOLARSHIP   // Scholarship (negative amount or reduced fee)
+  DISCOUNT      // Discount applied
+  SPECIAL_FEE   // Special fees like late payment, extra services
 }
 
 // Financial Structure Models

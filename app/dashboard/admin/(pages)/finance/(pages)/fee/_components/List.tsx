@@ -102,6 +102,7 @@ export default function List() {
   const paidAmount = paidFees.reduce((sum: number, fee: any) => sum + fee.amount, 0);
   const unpaidAmount = totalAmount - paidAmount;
 
+  console.log('fees', fees)
   return (
     <div className="container mx-auto py-10 px-4 md:px-6">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">

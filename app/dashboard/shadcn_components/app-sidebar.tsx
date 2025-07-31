@@ -58,7 +58,7 @@ const adminNav: NavigationItem[] = [
     icon: School,
     items: [
       { title: "Manage Teachers", url: "/dashboard/admin/teacher" },
-      { title: "Departments", url: "/dashboard/admin/teachers/department" },
+      { title: "Create Teacher user", url: "/dashboard/admin/teacher/user" },
     ],
   },
   {
@@ -125,10 +125,21 @@ const adminNav: NavigationItem[] = [
       { title: "Dashboard", url: "/dashboard/admin/finance" },
       { title: "Fee Categories", url: "/dashboard/admin/finance/category" },
       { title: "Fee Management", url: "/dashboard/admin/finance/fee" },
-      // { title: "Invoices", url: "/dashboard/admin/finance/invoice" },
-      // { title: "Payments", url: "/dashboard/admin/finance/payments" },
-      // { title: "Create Fee", url: "/dashboard/admin/finance/create" },
-      { title: "Assign Fee", url: "/dashboard/admin/finance/assign" },
+      { title: "Assign Fees", url: "/dashboard/admin/finance/assign" },
+      { title: "Bulk Assignment", url: "/dashboard/admin/finance/assign/bulk" },
+      { title: "Fee Overview", url: "/dashboard/admin/finance/assign/overview" },
+      { title: "Sponsor Payments", url: "/dashboard/admin/finance/sponsor-payments" },
+    ],
+  },
+  {
+    title: "Sponsors",
+    url: "/dashboard/admin/sponsor",
+    icon: Users,
+    items: [
+      { title: "Manage Sponsors", url: "/dashboard/admin/sponsor" },
+      { title: "Add Sponsor", url: "/dashboard/admin/sponsor/add" },
+      { title: "Sponsor Assignments", url: "/dashboard/admin/sponsor/assignments" },
+      { title: "Assign Student", url: "/dashboard/admin/sponsor/assignments/add" },
     ],
   },
   {
@@ -136,9 +147,12 @@ const adminNav: NavigationItem[] = [
     url: "/dashboard/admin/reports",
     icon: LineChart,
     items: [
-      { title: "Academic Reports", url: "/dashboard/admin/reports/academic" },
-      { title: "Attendance Reports", url: "/dashboard/admin/reports/attendance" },
-      { title: "Financial Reports", url: "/dashboard/admin/reports/financial" },
+      { title: "Reports Dashboard", url: "/dashboard/admin/reports" },
+      { title: "Student Performance", url: "/dashboard/admin/reports/academic/student-performance" },
+      { title: "Fee Collection", url: "/dashboard/admin/reports/financial/fee-collection" },
+      { title: "Attendance Reports", url: "/dashboard/admin/reports/academic/attendance" },
+      { title: "Exam Results", url: "/dashboard/admin/reports/academic/exam-results" },
+      { title: "Financial Summary", url: "/dashboard/admin/reports/financial/financial-summary" },
     ],
   },
 ];

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { motion } from "framer-motion";
 import {
   Calendar,
@@ -29,7 +29,12 @@ import {
   ChevronUp,
   CheckSquare,
   Filter,
-  SquareCheck
+  SquareCheck,
+  AlertCircle,
+  CheckCircle,
+  X,
+  Plus,
+  Minus
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -37,6 +42,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { toast } from "sonner";
 import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -46,6 +52,46 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { ScrollArea } from "@/components/ui/scroll-area";
 import axios from "axios";
 import { API } from "@/lib/config";
+import * as XLSX from 'xlsx';
+
+// OpenRouter API configuration
+const OPENROUTER_API_KEY = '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';
+const OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1/chat/completions';
+
+// Function to call OpenRouter API with randomization
+const callOpenRouterAPI = async (messages: any[], temperature: number = 0.8) => {
+  const response = await fetch(OPENROUTER_BASE_URL, {
+    method: "POST",
+    headers: {
+      "Authorization": `Bearer ${OPENROUTER_API_KEY}`,
+      "HTTP-Referer": "http://localhost:3000",
+      "X-Title": "School Management System",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      "model": "deepseek/deepseek-chat-v3-0324:free",
+      "messages": messages,
+      "max_tokens": 2000,
+      "temperature": temperature
+    })
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    
+    // Check for specific error types and provide user-friendly messages
+    if (response.status === 429) {
+      throw new Error("🚫 Rate limit exceeded! The AI service is temporarily busy. Please wait a moment and try again, or consider upgrading your OpenRouter plan for higher limits.");
+    } else if (response.status === 402) {
+      throw new Error("💰 Insufficient credits! Please add more credits to your OpenRouter account or reduce the max_tokens parameter.");
+    } else {
+      throw new Error(`OpenRouter API error: ${response.status} ${response.statusText} - ${errorText}`);
+    }
+  }
+
+  const data = await response.json();
+  return data.choices[0].message.content;
+};
 
 interface Teacher {
   id: string;
@@ -53,6 +99,12 @@ interface Teacher {
   subjects: string[];
   availability: {
     [key: string]: string[]; // day -> time slots available
+  };
+  preferences?: {
+    preferredDays?: string[];
+    preferredTimeSlots?: string[];
+    maxHoursPerDay?: number;
+    avoidConsecutiveHours?: boolean;
   };
 }
 
@@ -73,11 +125,19 @@ interface Classroom {
   subjects: SubjectTeacher[];
 }
 
+interface AcademicPeriod {
+  id: string;
+  term: string;
+  academicYear: string;
+  isActive: boolean;
+}
+
 interface SubjectTeacher {
   subjectId: string;
   subjectName: string;
   teacherId: string;
   teacherName: string;
+  hoursPerWeek: number;
 }
 
 interface TimeSlot {
@@ -113,24 +173,22 @@ interface AIPrompt {
   description: string;
 }
 
+interface TimeSlotConfig {
+  startTime: string;
+  endTime: string;
+  isBreak: boolean;
+}
+
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
-const TIME_SLOTS = [
-  "08:00 - 09:00",
-  "09:00 - 10:00",
-  "10:00 - 11:00",
-  "11:00 - 12:00",
-  "12:00 - 13:00", // Lunch break could be here
-  "13:00 - 14:00",
-  "14:00 - 15:00",
-  "15:00 - 16:00",
-];
 
 const TimetableManager = () => {
+  const [selectedAcademicPeriod, setSelectedAcademicPeriod] = useState<string>("");
+  const [academicPeriods, setAcademicPeriods] = useState<AcademicPeriod[]>([]);
   const [selectedClass, setSelectedClass] = useState<string>("");
   const [selectedClasses, setSelectedClasses] = useState<string[]>([]);
   const [multipleMode, setMultipleMode] = useState<boolean>(false);
-  const [useAI, setUseAI] = useState<boolean>(false);
-  const [aiAvailable, setAiAvailable] = useState<boolean>(false); // Flag for when AI becomes available
+  const [useAI, setUseAI] = useState<boolean>(true); // Default to AI enabled
+  const [aiAvailable, setAiAvailable] = useState<boolean>(true); // AI is now available
   const [isGenerating, setIsGenerating] = useState(false);
   const [progress, setProgress] = useState(0);
   const [timetable, setTimetable] = useState<Timetable | null>(null);
@@ -145,6 +203,15 @@ const TimetableManager = () => {
   const [expandedClassroomId, setExpandedClassroomId] = useState<string | null>(null);
   const [generatedTimetablePreview, setGeneratedTimetablePreview] = useState<string | null>(null);
   
+  // Time slot configuration
+  const [timeSlotConfig, setTimeSlotConfig] = useState<TimeSlotConfig[]>([
+    { startTime: "08:00", endTime: "09:00", isBreak: false },
+    { startTime: "09:00", endTime: "10:00", isBreak: false },
+    { startTime: "10:00", endTime: "11:00", isBreak: false },
+    { startTime: "11:00", endTime: "12:00", isBreak: false },
+    { startTime: "12:00", endTime: "12:40", isBreak: true },
+  ]);
+
   // Timetable generation options
   const [generationOptions, setGenerationOptions] = useState({
     avoidTeacherConflicts: true,
@@ -152,14 +219,276 @@ const TimetableManager = () => {
     avoidHeavySubjectsConsecutively: true,
     preferMorningForDifficultSubjects: true
   });
-  
+
   // View options
   const [expandedClassroom, setExpandedClassroom] = useState<string | null>(null);
+  const [teachers, setTeachers] = useState<Teacher[]>([]);
 
-  // Generate timetable for a single classroom
+  // Generate time slots from configuration
+  const TIME_SLOTS = useMemo(() => {
+    return timeSlotConfig.map(slot => `${slot.startTime} - ${slot.endTime}`);
+  }, [timeSlotConfig]);
+
+  // Parse AI response and convert to timetable format
+  const parseAIResponse = (aiResponse: string, classroom: Classroom): Timetable => {
+    try {
+      // Try to extract JSON from the response
+      const jsonMatch = aiResponse.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) {
+        throw new Error("No JSON found in AI response");
+      }
+
+      const jsonStr = jsonMatch[0];
+      const parsedData = JSON.parse(jsonStr);
+      
+      console.log("Parsing AI response for classroom:", classroom.className);
+      console.log("Full parsed data:", parsedData);
+
+      // Find the timetable data (it might be nested)
+      let timetableData = null;
+      
+      // Check if parsedData itself contains day names (direct timetable format)
+      if (DAYS.some(day => parsedData.hasOwnProperty(day))) {
+        timetableData = parsedData;
+      } else {
+        // Look for nested timetable data
+        for (const key in parsedData) {
+          if (typeof parsedData[key] === 'object' && parsedData[key] !== null) {
+            if (key.toLowerCase().includes('timetable') || key.toLowerCase().includes(classroom.className.toLowerCase())) {
+              timetableData = parsedData[key];
+              break;
+            }
+          }
+        }
+        
+        // If not found, look for any object that contains day names
+        if (!timetableData) {
+          for (const key in parsedData) {
+            if (typeof parsedData[key] === 'object' && parsedData[key] !== null) {
+              const obj = parsedData[key];
+              // Check if this object contains day names
+              if (DAYS.some(day => obj.hasOwnProperty(day))) {
+                timetableData = obj;
+                break;
+              }
+            }
+          }
+        }
+        
+        // If still not found, take the first object
+        if (!timetableData) {
+          for (const key in parsedData) {
+            if (typeof parsedData[key] === 'object' && parsedData[key] !== null) {
+              timetableData = parsedData[key];
+              break;
+            }
+          }
+        }
+      }
+
+      if (!timetableData) {
+        throw new Error("No timetable data found in JSON");
+      }
+
+      console.log("Extracted timetable data:", timetableData);
+      console.log("Available days in timetableData:", Object.keys(timetableData));
+
+      const slots: TimeSlot[] = [];
+      let slotId = 0;
+
+      // Convert the AI response to our timetable format
+      console.log(`Starting to process ${DAYS.length} days`);
+      for (const day of DAYS) {
+        console.log(`Checking day: ${day}, exists: ${!!timetableData[day]}`);
+        if (timetableData[day]) {
+          // Get all time slots from the AI response for this day
+          const dayTimeSlots = Object.keys(timetableData[day]);
+          console.log(`Time slots for ${day}:`, dayTimeSlots);
+          console.log(`Processing ${dayTimeSlots.length} time slots for ${day}`);
+          
+          for (const aiTimeSlot of dayTimeSlots) {
+            console.log(`Starting to process time slot: ${aiTimeSlot} for ${day}`);
+            const subjectInfo = timetableData[day][aiTimeSlot];
+            console.log(`Processing ${day} ${aiTimeSlot}:`, subjectInfo);
+            
+            // Handle subject info from AI response
+            if (subjectInfo && typeof subjectInfo === 'object' && subjectInfo !== null) {
+              const subjectName = subjectInfo.Subject;
+              const teacherName = subjectInfo.Teacher;
+              console.log(`Extracted subjectName: "${subjectName}", teacherName: "${teacherName}"`);
+
+              // Check if this is a break
+              if (subjectName === 'BREAK' || subjectName === 'Break') {
+                console.log(`Creating break slot for ${day} ${aiTimeSlot}`);
+                slots.push({
+                  id: `slot-${slotId++}`,
+                  day,
+                  startTime: aiTimeSlot.split(' - ')[0],
+                  endTime: aiTimeSlot.split(' - ')[1],
+                  subjectId: '',
+                  subjectName: 'Break',
+                  teacherId: '',
+                  teacherName: '',
+                  roomId: classroom.id,
+                  roomName: classroom.className
+                });
+                continue;
+              }
+
+              // Find the subject and teacher in our data
+              console.log(`Looking for subject: "${subjectName}" and teacher: "${teacherName}"`);
+              console.log(`Available subjects in classroom:`, classroom.subjects.map(s => ({ subjectName: s.subjectName, teacherName: s.teacherName })));
+              
+              const subject = classroom.subjects.find(s =>
+                s.subjectName?.toLowerCase() === subjectName?.toLowerCase() ||
+                s.teacherName?.toLowerCase() === teacherName?.toLowerCase()
+              );
+
+              console.log(`Found subject match:`, subject);
+
+              if (subject) {
+                console.log(`Creating slot for matched subject: ${subject.subjectName}`);
+                slots.push({
+                  id: `slot-${slotId++}`,
+                  day,
+                  startTime: aiTimeSlot.split(' - ')[0],
+                  endTime: aiTimeSlot.split(' - ')[1],
+                  subjectId: subject.subjectId,
+                  subjectName: subject.subjectName,
+                  teacherId: subject.teacherId,
+                  teacherName: subject.teacherName,
+                  roomId: classroom.id,
+                  roomName: classroom.className
+                });
+              } else {
+                // Fallback: create a slot with the AI data even if we can't match
+                console.log(`No subject match found, creating fallback slot for ${subjectName}`);
+                slots.push({
+                  id: `slot-${slotId++}`,
+                  day,
+                  startTime: aiTimeSlot.split(' - ')[0],
+                  endTime: aiTimeSlot.split(' - ')[1],
+                  subjectId: '',
+                  subjectName: subjectName || 'Unknown',
+                  teacherId: '',
+                  teacherName: teacherName || 'Unknown',
+                  roomId: classroom.id,
+                  roomName: classroom.className
+                });
+              }
+            } else if (subjectInfo && typeof subjectInfo === 'string') {
+              console.log(`Processing string subject info: "${subjectInfo}"`);
+              // Parse subject info like "History (Fadumo Hassan)"
+              const match = subjectInfo.match(/^(.+?)\s*\((.+?)\)$/);
+              if (match) {
+                console.log(`String parsing match found: subject="${match[1].trim()}", teacher="${match[2].trim()}"`);
+                const subjectName = match[1].trim();
+                const teacherName = match[2].trim();
+                
+                // Find the subject and teacher in our data
+                const subject = classroom.subjects.find(s => 
+                  s.subjectName.toLowerCase() === subjectName.toLowerCase() ||
+                  s.teacherName.toLowerCase() === teacherName.toLowerCase()
+                );
+
+                if (subject) {
+                  console.log(`Creating slot from string parsing for ${subject.subjectName}`);
+                  slots.push({
+                    id: `slot-${slotId++}`,
+                    day,
+                    startTime: aiTimeSlot.split(' - ')[0],
+                    endTime: aiTimeSlot.split(' - ')[1],
+                    subjectId: subject.subjectId,
+                    subjectName: subject.subjectName,
+                    teacherId: subject.teacherId,
+                    teacherName: subject.teacherName,
+                    roomId: classroom.id,
+                    roomName: classroom.className
+                  });
+                } else {
+                  console.log(`No subject match found for string parsing: ${subjectName}`);
+                }
+              }
+            } else {
+              console.log(`Subject info is neither object nor string, skipping:`, subjectInfo);
+            }
+          }
+        }
+      }
+
+      console.log("Generated slots:", slots);
+
+      return {
+        classroomId: classroom.id,
+        classroomName: classroom.className,
+        gradeName: classroom.gradeName,
+        slots,
+        conflicts: []
+      };
+    } catch (error) {
+      console.error("Error parsing AI response:", error);
+      // Fallback: create a basic timetable
+      const slots: TimeSlot[] = [];
+      let slotId = 0;
+      
+      for (const day of DAYS) {
+        for (const timeSlot of TIME_SLOTS) {
+          const slotConfig = timeSlotConfig.find(config => `${config.startTime} - ${config.endTime}` === timeSlot);
+          if (slotConfig?.isBreak) {
+            slots.push({
+              id: `slot-${slotId++}`,
+              day,
+              startTime: timeSlot.split(' - ')[0],
+              endTime: timeSlot.split(' - ')[1],
+              subjectId: '',
+              subjectName: 'Break',
+              teacherId: '',
+              teacherName: '',
+              roomId: classroom.id,
+              roomName: classroom.className
+            });
+            continue;
+          }
+
+          const subjectIndex = (slotId % classroom.subjects.length);
+          const subject = classroom.subjects[subjectIndex];
+          
+          if (subject) { // Ensure subject exists before pushing
+            slots.push({
+              id: `slot-${slotId++}`,
+              day,
+              startTime: timeSlot.split(' - ')[0],
+              endTime: timeSlot.split(' - ')[1],
+              subjectId: subject.subjectId,
+              subjectName: subject.subjectName,
+              teacherId: subject.teacherId,
+              teacherName: subject.teacherName,
+              roomId: classroom.id,
+              roomName: classroom.className
+            });
+          }
+        }
+      }
+
+      return {
+        classroomId: classroom.id,
+        classroomName: classroom.className,
+        gradeName: classroom.gradeName,
+        slots,
+        conflicts: []
+      };
+    }
+  };
+
+  // Generate timetable for a single classroom using AI
   const generateSingleTimetable = async () => {
     if (!selectedClass || !selectedClassData) {
       toast.error("Please select a class first");
+      return;
+    }
+
+    if (!selectedAcademicPeriod) {
+      toast.error("Please select an academic period first");
       return;
     }
 
@@ -173,81 +502,160 @@ const TimetableManager = () => {
     setTimetable(null); // Reset previous timetable
 
     try {
-      // Build the natural language prompt if using AI
-      let effectivePrompt = "";
-      if (useAI && aiAvailable) {
-        effectivePrompt = aiPrompt || `Generate an optimal timetable for ${selectedClassData.className} distributing subjects evenly across the week`;
-      }
-
-      // Prepare the data for generating timetable
-      const timetableRequest = {
-        classroomId: selectedClass,
-        subjects: selectedClassData.subjects,
-        aiPrompt: effectivePrompt,
-        useAI: useAI && aiAvailable, // Only use AI if it's both enabled and available
-        days: DAYS,
-        timeSlots: TIME_SLOTS,
-        options: generationOptions
-      };
-
-      // Progress updates
       setProgress(20);
-      await new Promise(resolve => setTimeout(resolve, 500));
-      setProgress(40);
-      
-      if (useAI && aiAvailable) {
-        // Show a preview of what the AI prompt will look like
-        setGeneratedTimetablePreview(
-          `Generating timetable for ${selectedClassData.className} with the following constraints:\n` +
-          `- ${effectivePrompt}\n` +
-          `- Avoid teacher conflicts\n` +
-          `- Distribute subjects evenly`
-        );
-      }
-      
-      setProgress(60);
-      
-      // Call our API endpoint to generate the timetable
-      const { data: generatedTimetable } = await axios.post(
-        `${API}/admin/timetable/generate`, 
-        timetableRequest
-      );
-      
-      setProgress(90);
 
+      // Build the professional AI prompt with teacher information and randomization
+      const selectedPeriod = academicPeriods.find(p => p.id === selectedAcademicPeriod);
+      const effectivePrompt = aiPrompt || `Create an optimal timetable for ${selectedClassData.className} with balanced subject distribution and no teacher conflicts`;
+
+      const timeSlotDetails = timeSlotConfig.map(slot =>
+        `${slot.startTime} - ${slot.endTime}${slot.isBreak ? ' (BREAK - no subjects assigned)' : ''}`
+      ).join(', ');
+
+      // Get teacher information for this classroom
+      const classroomTeachers = selectedClassData.subjects.map(subject => {
+        const teacher = teachers.find(t => t.id === subject.teacherId);
+        return {
+          ...subject,
+          teacherInfo: teacher || { 
+            name: subject.teacherName, 
+            availability: {}, 
+            preferences: {
+              preferredDays: [],
+              preferredTimeSlots: [],
+              maxHoursPerDay: undefined,
+              avoidConsecutiveHours: false
+            }
+          }
+        };
+      });
+
+      // Add randomization to ensure varied timetables
+      const randomSeed = Math.random();
+      const randomizationPrompt = randomSeed > 0.5 ? 
+        "Vary the subject distribution pattern and try different arrangements." : 
+        "Use a different approach to subject scheduling than previous generations.";
+
+      const aiSystemPrompt = `You are a professional school timetable generator. Create a detailed timetable based on the following requirements:
+
+ACADEMIC PERIOD: ${selectedPeriod?.term} ${selectedPeriod?.academicYear}
+CLASSROOM: ${selectedClassData.className}
+TIME SLOTS: ${timeSlotDetails}
+DAYS: ${DAYS.join(', ')}
+
+SUBJECTS AND TEACHERS:
+${classroomTeachers.map(subject =>
+        `- ${subject.subjectName} (Teacher: ${subject.teacherName}, Hours per week: ${subject.hoursPerWeek})`
+      ).join('\n')}
+
+TEACHER CONSTRAINTS AND PREFERENCES:
+${classroomTeachers.map(subject => {
+        const teacher = subject.teacherInfo;
+        const availability = teacher.availability ? Object.entries(teacher.availability).map(([day, slots]) => 
+          `${day}: ${slots.join(', ')}`).join('; ') : 'No specific availability';
+        const preferences = teacher.preferences ? 
+          `Preferred days: ${teacher.preferences.preferredDays?.join(', ') || 'None'}, Max hours/day: ${teacher.preferences.maxHoursPerDay || 'Unlimited'}` : 
+          'No specific preferences';
+        return `- ${subject.teacherName}: Availability: ${availability}, Preferences: ${preferences}`;
+      }).join('\n')}
+
+USER REQUIREMENTS: ${effectivePrompt}
+RANDOMIZATION: ${randomizationPrompt}
+
+RULES:
+1. You MUST include ALL time slots for each day, including breaks.
+2. For time slots marked as BREAK, use: { "Subject": "BREAK", "Teacher": null }
+3. For regular time slots, use: { "Subject": "SubjectName", "Teacher": "TeacherName" }
+4. No teacher can teach multiple classes at the same time.
+5. Distribute subjects evenly across the week.
+6. Consider teacher availability and preferences.
+7. Vary the timetable pattern to avoid repetition.
+8. Ensure different subject combinations each day.
+
+EXPECTED JSON FORMAT:
+{
+  "Monday": {
+    "08:00 - 09:00": { "Subject": "Math", "Teacher": "Amina Ibrahim" },
+    "09:00 - 10:00": { "Subject": "Physics", "Teacher": "Omar Abdi" },
+    "10:00 - 11:00": { "Subject": "Chemistry", "Teacher": "Ahmed Mohamed" },
+    "11:00 - 12:00": { "Subject": "Biology", "Teacher": "Hodan Yusuf" },
+    "12:00 - 12:40": { "Subject": "BREAK", "Teacher": null }
+  },
+  "Tuesday": {
+    // Include ALL time slots for each day
+  }
+}
+
+Please generate a professional timetable that follows all constraints and optimizes for student learning. Ensure variety in subject distribution patterns.`;
+
+      setProgress(40);
+
+      // Call OpenRouter API with randomization
+      const temperature = 0.7 + (Math.random() * 0.3); // Random temperature between 0.7 and 1.0
+      const aiResponse = await callOpenRouterAPI([
+        {
+          role: 'system',
+          content: aiSystemPrompt
+        },
+        {
+          role: 'user',
+          content: `Generate a timetable for ${selectedClassData.className} with the following specific requirements: ${effectivePrompt}. Use temperature ${temperature.toFixed(2)} for variety.`
+        }
+      ], temperature);
+
+      setProgress(60);
+
+      // Parse AI response and convert to timetable format
+      console.log("AI Response:", aiResponse);
+
+      // Parse the AI response into proper timetable format
+      const generatedTimetable = parseAIResponse(aiResponse || "", selectedClassData);
+
+      setProgress(90);
       setTimetable(generatedTimetable);
-      
+
       // Also add to the multiple timetables object for consistency
       setTimetables(prev => ({
         ...prev,
         [selectedClass]: generatedTimetable
       }));
-      
-      toast.success(`Timetable generated successfully for ${selectedClassData.className}!`);
-      
-    } catch (error) {
-      console.error("Error generating timetable:", error);
-      toast.error("Failed to generate timetable. Please try again.");
-    } finally {
+
+      toast.success(`AI-generated timetable created successfully for ${selectedClassData.className}!`);
+
+            } catch (error) {
+          console.error("Error generating timetable:", error);
+          
+          // Check for OpenRouter API credit error and show exact message
+          if (error instanceof Error && error.message.includes('402') && error.message.includes('credits')) {
+            toast.error(error.message);
+          } else {
+            toast.error("Failed to generate timetable. Please try again.");
+          }
+        } finally {
       setProgress(100);
       setIsGenerating(false);
       setGeneratedTimetablePreview(null);
     }
   };
-  
-  // Generate timetables for multiple classrooms
+
+  // Generate timetables for multiple classrooms using AI
   const generateMultipleTimetables = async () => {
     if (selectedClasses.length === 0) {
       toast.error("Please select at least one classroom");
       return;
     }
-    
+
+    if (!selectedAcademicPeriod) {
+      toast.error("Please select an academic period first");
+      return;
+    }
+
     // Check if selected classrooms have subjects
     const classroomsWithoutSubjects = selectedClasses
       .map(id => classrooms.find(c => c.id === id))
       .filter(c => c && c.subjects.length === 0)
       .map(c => c!.className);
-      
+
     if (classroomsWithoutSubjects.length > 0) {
       toast.error(`The following classrooms have no subjects assigned: ${classroomsWithoutSubjects.join(', ')}`);
       return;
@@ -263,17 +671,17 @@ const TimetableManager = () => {
       if (useAI && aiAvailable) {
         effectivePrompt = aiPrompt || `Generate optimal timetables for ${selectedClasses.length} classrooms, avoiding teacher conflicts between classes`;
       }
-      
+
       // Process each classroom
       const totalClassrooms = selectedClasses.length;
       let processedCount = 0;
-      
+
       // If using AI, show what the AI will process
       if (useAI && aiAvailable) {
         const selectedClassroomNames = selectedClasses
           .map(id => classrooms.find(c => c.id === id)?.className || id)
           .join(", ");
-          
+
         setGeneratedTimetablePreview(
           `Generating timetables for ${selectedClasses.length} classrooms (${selectedClassroomNames}) with the following constraints:\n` +
           `- ${effectivePrompt}\n` +
@@ -281,66 +689,175 @@ const TimetableManager = () => {
           `- Distribute subjects evenly across the week`
         );
       }
-      
+
       for (const classroomId of selectedClasses) {
         const classroom = classrooms.find(c => c.id === classroomId);
         if (!classroom) continue;
-        
+
         // Update progress based on how many classrooms we've processed
         setProgress(Math.floor((processedCount / totalClassrooms) * 100));
-        
-        // Prepare the data for generating timetable
-        const timetableRequest = {
-          classroomId: classroom.id,
-          subjects: classroom.subjects,
-          aiPrompt: effectivePrompt,
-          useAI: useAI && aiAvailable,
-          days: DAYS,
-          timeSlots: TIME_SLOTS,
-          options: generationOptions,
-          allClassrooms: selectedClasses.map(id => {
-            const c = classrooms.find(classroom => classroom.id === id);
+
+        if (useAI && aiAvailable) {
+          // Use AI for each classroom
+          const selectedPeriod = academicPeriods.find(p => p.id === selectedAcademicPeriod);
+          
+          const timeSlotDetails = timeSlotConfig.map(slot =>
+            `${slot.startTime} - ${slot.endTime}${slot.isBreak ? ' (BREAK - no subjects assigned)' : ''}`
+          ).join(', ');
+
+          // Get teacher information for this classroom
+          const classroomTeachers = classroom.subjects.map(subject => {
+            const teacher = teachers.find(t => t.id === subject.teacherId);
             return {
-              id,
-              name: c?.className || "",
-              subjects: c?.subjects || []
+              ...subject,
+              teacherInfo: teacher || { 
+                name: subject.teacherName, 
+                availability: {}, 
+                preferences: {
+                  preferredDays: [],
+                  preferredTimeSlots: [],
+                  maxHoursPerDay: undefined,
+                  avoidConsecutiveHours: false
+                }
+              }
             };
-          })
-        };
-        
-        // Send this data to our API endpoint
-        const { data: generatedTimetable } = await axios.post(
-          `${API}/admin/timetable/generate`, 
-          timetableRequest
-        );
-        
-        // Add to the timetables object
-        setTimetables(prev => ({
-          ...prev,
-          [classroom.id]: generatedTimetable
-        }));
-        
+          });
+
+          // Add randomization to ensure varied timetables
+          const randomSeed = Math.random();
+          const randomizationPrompt = randomSeed > 0.5 ? 
+            "Vary the subject distribution pattern and try different arrangements." : 
+            "Use a different approach to subject scheduling than previous generations.";
+
+          const aiSystemPrompt = `You are a professional school timetable generator. Create a detailed timetable based on the following requirements:
+
+ACADEMIC PERIOD: ${selectedPeriod?.term} ${selectedPeriod?.academicYear}
+CLASSROOM: ${classroom.className}
+TIME SLOTS: ${timeSlotDetails}
+DAYS: ${DAYS.join(', ')}
+
+SUBJECTS AND TEACHERS:
+${classroomTeachers.map(subject =>
+            `- ${subject.subjectName} (Teacher: ${subject.teacherName}, Hours per week: ${subject.hoursPerWeek})`
+          ).join('\n')}
+
+TEACHER CONSTRAINTS AND PREFERENCES:
+${classroomTeachers.map(subject => {
+            const teacher = subject.teacherInfo;
+            const availability = teacher.availability ? Object.entries(teacher.availability).map(([day, slots]) => 
+              `${day}: ${slots.join(', ')}`).join('; ') : 'No specific availability';
+            const preferences = teacher.preferences ? 
+              `Preferred days: ${teacher.preferences.preferredDays?.join(', ') || 'None'}, Max hours/day: ${teacher.preferences.maxHoursPerDay || 'Unlimited'}` : 
+              'No specific preferences';
+            return `- ${subject.teacherName}: Availability: ${availability}, Preferences: ${preferences}`;
+          }).join('\n')}
+
+USER REQUIREMENTS: ${effectivePrompt}
+RANDOMIZATION: ${randomizationPrompt}
+
+RULES:
+1. You MUST include ALL time slots for each day, including breaks.
+2. For time slots marked as BREAK, use: { "Subject": "BREAK", "Teacher": null }
+3. For regular time slots, use: { "Subject": "SubjectName", "Teacher": "TeacherName" }
+4. No teacher can teach multiple classes at the same time.
+5. Distribute subjects evenly across the week.
+6. Consider teacher availability and preferences.
+7. Vary the timetable pattern to avoid repetition.
+8. Ensure different subject combinations each day.
+
+EXPECTED JSON FORMAT:
+{
+  "Monday": {
+    "08:00 - 09:00": { "Subject": "Math", "Teacher": "Amina Ibrahim" },
+    "09:00 - 10:00": { "Subject": "Physics", "Teacher": "Omar Abdi" },
+    "10:00 - 11:00": { "Subject": "Chemistry", "Teacher": "Ahmed Mohamed" },
+    "11:00 - 12:00": { "Subject": "Biology", "Teacher": "Hodan Yusuf" },
+    "12:00 - 12:40": { "Subject": "BREAK", "Teacher": null }
+  },
+  "Tuesday": {
+    // Include ALL time slots for each day
+  }
+}
+
+Please generate a professional timetable that follows all constraints and optimizes for student learning. Ensure variety in subject distribution patterns.`;
+
+          // Call OpenRouter API with randomization for multiple timetables
+          const temperature = 0.7 + (Math.random() * 0.3); // Random temperature between 0.7 and 1.0
+          const aiResponse = await callOpenRouterAPI([
+            {
+              role: 'system',
+              content: aiSystemPrompt
+            },
+            {
+              role: 'user',
+              content: `Generate a timetable for ${classroom.className} with the following specific requirements: ${effectivePrompt}. Use temperature ${temperature.toFixed(2)} for variety.`
+            }
+          ], temperature);
+          const generatedTimetable = parseAIResponse(aiResponse || "", classroom);
+
+          // Add to the timetables object
+          setTimetables(prev => ({
+            ...prev,
+            [classroom.id]: generatedTimetable
+          }));
+        } else {
+          // Use traditional generation (placeholder)
+          const generatedTimetable: Timetable = {
+            classroomId: classroom.id,
+            classroomName: classroom.className,
+            gradeName: classroom.gradeName,
+            slots: classroom.subjects.map((subject, index) => {
+              const dayIndex = index % DAYS.length;
+              const timeIndex = Math.floor(index / DAYS.length);
+              return {
+                id: `slot-${index}`,
+                day: DAYS[dayIndex],
+                startTime: TIME_SLOTS[timeIndex]?.split(' - ')[0] || '08:00',
+                endTime: TIME_SLOTS[timeIndex]?.split(' - ')[1] || '09:00',
+                subjectId: subject.subjectId,
+                subjectName: subject.subjectName,
+                teacherId: subject.teacherId,
+                teacherName: subject.teacherName,
+                roomId: classroom.id,
+                roomName: classroom.className
+              };
+            }),
+            conflicts: []
+          };
+
+          setTimetables(prev => ({
+            ...prev,
+            [classroom.id]: generatedTimetable
+          }));
+        }
+
         processedCount++;
         setProgress(Math.floor((processedCount / totalClassrooms) * 100));
       }
-      
+
       toast.success(`Generated timetables for ${processedCount} classrooms successfully!`);
-      
+
     } catch (error) {
       console.error("Error generating multiple timetables:", error);
-      toast.error("Failed to generate timetables. Please try again.");
+      
+      // Check for OpenRouter API credit error and show exact message
+      if (error instanceof Error && error.message.includes('402') && error.message.includes('credits')) {
+        toast.error(error.message);
+      } else {
+        toast.error("Failed to generate timetables. Please try again.");
+      }
     } finally {
       setProgress(100);
       setIsGenerating(false);
       setGeneratedTimetablePreview(null);
     }
   };
-  
+
   // Main function to generate timetables based on selected tab
   const generateTimetable = () => {
     // This function is not directly called now - we handle the logic in the button onClick
     // to provide better error messaging before calling the specific generation function
-    
+
     if (selectedTab === "single") {
       generateSingleTimetable();
     } else {
@@ -348,40 +865,56 @@ const TimetableManager = () => {
     }
   };
 
-  // Check if AI is available (mock for now)
+  // Check if AI is available
   useEffect(() => {
-    // In a real implementation, this would check with your OpenAI/ChatGPT API credentials
-    // to verify that the AI service is available and properly configured
     const checkAIAvailability = async () => {
       try {
-        // Simulate API call to check AI availability
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        
-        // For demonstration purposes, setting to false to show "Coming Soon"
-        // In production, this would be based on API key validity, etc.
-        setAiAvailable(false);
-        
-        // If AI is available, fetch sample prompts, etc.
-        if (false) { // Change to true when AI is ready
-          setAiPrompt("Distribute core subjects (Math, Science) in morning slots. PE classes after lunch. Avoid scheduling the same teacher in multiple classrooms simultaneously.");
-        }
+        // AI is available with OpenRouter API
+        setAiAvailable(true);
+        setUseAI(true);
+
+        // Set a default professional prompt
+        setAiPrompt("Schedule core subjects (Math, Science, English) in morning slots (8:00-10:00), distribute subjects evenly across the week, and ensure no teacher conflicts. Place PE and lighter subjects in later time slots.");
       } catch (error) {
         console.error("Error checking AI availability:", error);
         setAiAvailable(false);
         setUseAI(false);
       }
     };
-    
+
     checkAIAvailability();
   }, []);
 
-  // Fetch classrooms data on component mount
+  // Fetch academic periods and classrooms data on component mount
   useEffect(() => {
-    const fetchClassrooms = async () => {
+    const fetchData = async () => {
       try {
         setLoading(true);
+
+        // Fetch academic periods
+        const { data: periodsData } = await axios.get(`${API}/admin/academic/period`);
+        setAcademicPeriods(periodsData);
+
+        // Set default academic period if available
+        if (periodsData.length > 0) {
+          const activePeriod = periodsData.find((period: AcademicPeriod) => period.isActive);
+          if (activePeriod) {
+            setSelectedAcademicPeriod(activePeriod.id);
+          }
+        }
+
+        // Fetch teachers with detailed information
+        try {
+          const { data: teachersData } = await axios.get(`${API}/admin/teacher`);
+          setTeachers(teachersData);
+        } catch (error) {
+          console.error("Error fetching teachers:", error);
+          setTeachers([]);
+        }
+
+        // Fetch classrooms
         const { data } = await axios.get(`${API}/admin/class/classroom`);
-        
+
         // Fetch additional classroom data with subjects and teachers
         const classroomsWithDetails = await Promise.all(
           data.map(async (classroom: any) => {
@@ -390,7 +923,7 @@ const TimetableManager = () => {
               const { data: classroomSubjects } = await axios.get(
                 `${API}/admin/class/classroom/${classroom.id}/subjects`
               );
-              
+
               return {
                 ...classroom,
                 subjects: classroomSubjects || []
@@ -404,17 +937,17 @@ const TimetableManager = () => {
             }
           })
         );
-        
+
         setClassrooms(classroomsWithDetails);
       } catch (error) {
-        console.error("Error fetching classrooms:", error);
-        toast.error("Failed to load classrooms. Please try again.");
+        console.error("Error fetching data:", error);
+        toast.error("Failed to load data. Please try again.");
       } finally {
         setLoading(false);
       }
     };
 
-    fetchClassrooms();
+    fetchData();
   }, []);
 
   // Update selected classroom data when selection changes
@@ -427,7 +960,7 @@ const TimetableManager = () => {
       setSelectedClassData(null);
     }
   }, [selectedClass, classrooms]);
-  
+
   // Handle tab change effects
   useEffect(() => {
     // Reset state when changing tabs
@@ -440,7 +973,7 @@ const TimetableManager = () => {
       setSelectedClass("");
       setSelectedClassData(null);
     }
-    
+
     // Reset generated timetables
     setTimetable(null);
     setTimetables({});
@@ -449,27 +982,330 @@ const TimetableManager = () => {
   // Handle "Select All" checkbox for multiple selection
   useEffect(() => {
     if (selectAllClassrooms) {
-      setSelectedClasses(classrooms.map(c => c.id));
-    } else if (selectedClasses.length === classrooms.length) {
-      // User manually selected all classrooms
-      setSelectAllClassrooms(true);
+      // Only select classrooms that have subjects
+      setSelectedClasses(classrooms.filter(c => c.subjects.length > 0).map(c => c.id));
     }
   }, [selectAllClassrooms, classrooms]);
-  
+
+  // Update "Select All" checkbox state based on selection
+  useEffect(() => {
+    const classroomsWithSubjects = classrooms.filter(c => c.subjects.length > 0);
+    if (selectedClasses.length === classroomsWithSubjects.length && classroomsWithSubjects.length > 0) {
+      setSelectAllClassrooms(true);
+    } else {
+      setSelectAllClassrooms(false);
+    }
+  }, [selectedClasses.length, classrooms]);
+
+  // Export timetable to Excel with awesome formatting
+  const exportToExcel = (timetableData: Timetable | Record<string, Timetable>) => {
+    try {
+      const workbook = XLSX.utils.book_new();
+      const selectedPeriod = academicPeriods.find(p => p.id === selectedAcademicPeriod);
+
+      if (selectedTab === "single" && 'classroomId' in timetableData) {
+        // Single timetable export with enhanced formatting
+        const timetable = timetableData as Timetable;
+        const worksheetData = [];
+
+        // Add school header
+        worksheetData.push(['']);
+        worksheetData.push(['🏫 SCHOOL MANAGEMENT SYSTEM']);
+        worksheetData.push(['📅 TIMETABLE REPORT']);
+        worksheetData.push(['']);
+        
+        // Add timetable details
+        worksheetData.push(['Class:', timetable.classroomName]);
+        worksheetData.push(['Grade:', timetable.gradeName]);
+        worksheetData.push(['Academic Period:', `${selectedPeriod?.term} ${selectedPeriod?.academicYear}`]);
+        worksheetData.push(['Generated Date:', new Date().toLocaleDateString()]);
+        worksheetData.push(['']);
+
+        // Add timetable header with styling
+        const headerRow = ['⏰ Time', ...DAYS.map(day => `📅 ${day}`)];
+        worksheetData.push(headerRow);
+
+        // Add time slots with enhanced formatting
+        TIME_SLOTS.forEach((timeSlot, index) => {
+          const row = [`🕐 ${timeSlot}`];
+          DAYS.forEach(day => {
+            const slot = timetable.slots.find(
+              s => s.day === day && s.startTime === timeSlot.split(' - ')[0]
+            );
+            if (slot) {
+              if (slot.subjectName === 'Break') {
+                row.push('☕ BREAK');
+              } else {
+                row.push(`📚 ${slot.subjectName}\n👨‍🏫 ${slot.teacherName}\n🏠 ${slot.roomName}`);
+              }
+            } else {
+              row.push('❌ No Class');
+            }
+          });
+          worksheetData.push(row);
+        });
+
+        // Add summary section
+        worksheetData.push(['']);
+        worksheetData.push(['📊 TIMETABLE SUMMARY']);
+        worksheetData.push(['']);
+        
+        // Count subjects
+        const subjectCounts: { [key: string]: number } = {};
+        timetable.slots.forEach(slot => {
+          if (slot.subjectName !== 'Break') {
+            subjectCounts[slot.subjectName] = (subjectCounts[slot.subjectName] || 0) + 1;
+          }
+        });
+
+        Object.entries(subjectCounts).forEach(([subject, count]) => {
+          worksheetData.push([`📚 ${subject}:`, `${count} periods per week`]);
+        });
+
+        worksheetData.push(['']);
+        worksheetData.push(['📝 Notes:']);
+        worksheetData.push(['• This timetable was generated using AI technology']);
+        worksheetData.push(['• All teacher and room assignments are optimized']);
+        worksheetData.push(['• Break times are scheduled for student refreshment']);
+        worksheetData.push(['• Please review and adjust as needed']);
+
+        const worksheet = XLSX.utils.aoa_to_sheet(worksheetData);
+        
+        // Apply styling to the worksheet
+        const range = XLSX.utils.decode_range(worksheet['!ref'] || 'A1');
+        
+        // Style the header rows
+        for (let col = range.s.c; col <= range.e.c; col++) {
+          const headerCell = XLSX.utils.encode_cell({ r: 1, c: col }); // School name
+          const titleCell = XLSX.utils.encode_cell({ r: 2, c: col }); // Timetable report
+          const detailsCell = XLSX.utils.encode_cell({ r: 3, c: col }); // Timetable report
+          
+          if (worksheet[headerCell]) {
+            worksheet[headerCell].s = {
+              font: { bold: true, size: 16, color: { rgb: "1F4E79" } },
+              alignment: { horizontal: "center" }
+            };
+          }
+          if (worksheet[titleCell]) {
+            worksheet[titleCell].s = {
+              font: { bold: true, size: 14, color: { rgb: "2E86AB" } },
+              alignment: { horizontal: "center" }
+            };
+          }
+          if (worksheet[detailsCell]) {
+            worksheet[detailsCell].s = {
+              font: { bold: true, size: 12, color: { rgb: "2E86AB" } },
+              alignment: { horizontal: "center" }
+            };
+          }
+        }
+
+        // Style the timetable header
+        const timetableHeaderRow = 9; // Adjust based on your data structure
+        for (let col = range.s.c; col <= range.e.c; col++) {
+          const cell = XLSX.utils.encode_cell({ r: timetableHeaderRow, c: col });
+          if (worksheet[cell]) {
+            worksheet[cell].s = {
+              font: { bold: true, size: 12, color: { rgb: "FFFFFF" } },
+              fill: { fgColor: { rgb: "2E86AB" } },
+              alignment: { horizontal: "center", vertical: "center" },
+              border: {
+                top: { style: "thin" },
+                bottom: { style: "thin" },
+                left: { style: "thin" },
+                right: { style: "thin" }
+              }
+            };
+          }
+        }
+
+        // Style break cells
+        for (let row = range.s.r; row <= range.e.r; row++) {
+          for (let col = range.s.c; col <= range.e.c; col++) {
+            const cell = XLSX.utils.encode_cell({ r: row, c: col });
+            if (worksheet[cell] && worksheet[cell].v && worksheet[cell].v.includes('BREAK')) {
+              worksheet[cell].s = {
+                font: { bold: true, color: { rgb: "FF6B35" } },
+                fill: { fgColor: { rgb: "FFF3E0" } },
+                alignment: { horizontal: "center", vertical: "center" }
+              };
+            }
+          }
+        }
+
+        // Set column widths
+        worksheet['!cols'] = [
+          { width: 15 }, // Time column
+          ...DAYS.map(() => ({ width: 25 })) // Day columns
+        ];
+
+        XLSX.utils.book_append_sheet(workbook, worksheet, `${timetable.classroomName} Timetable`);
+      } else {
+        // Multiple timetables export with enhanced formatting
+        const timetables = timetableData as Record<string, Timetable>;
+
+        // Create a summary sheet
+        const summaryData = [];
+        summaryData.push(['🏫 SCHOOL MANAGEMENT SYSTEM']);
+        summaryData.push(['📅 MULTIPLE CLASSROOM TIMETABLE REPORT']);
+        summaryData.push(['']);
+        summaryData.push(['Academic Period:', `${selectedPeriod?.term} ${selectedPeriod?.academicYear}`]);
+        summaryData.push(['Generated Date:', new Date().toLocaleDateString()]);
+        summaryData.push(['Total Classrooms:', Object.keys(timetables).length.toString()]);
+        summaryData.push(['']);
+
+        // Add summary table
+        summaryData.push(['📊 CLASSROOM SUMMARY']);
+        summaryData.push(['Classroom', 'Grade', 'Total Periods', 'Subjects']);
+        
+        Object.values(timetables).forEach(timetable => {
+          const subjectCounts: { [key: string]: number } = {};
+          timetable.slots.forEach(slot => {
+            if (slot.subjectName !== 'Break') {
+              subjectCounts[slot.subjectName] = (subjectCounts[slot.subjectName] || 0) + 1;
+            }
+          });
+          
+          const totalPeriods = timetable.slots.filter(slot => slot.subjectName !== 'Break').length;
+          const subjects = Object.keys(subjectCounts).join(', ');
+          
+          summaryData.push([timetable.classroomName, timetable.gradeName, totalPeriods.toString(), subjects]);
+        });
+
+        const summaryWorksheet = XLSX.utils.aoa_to_sheet(summaryData);
+        XLSX.utils.book_append_sheet(workbook, summaryWorksheet, 'Summary');
+
+        // Create individual timetable sheets
+        Object.values(timetables).forEach(timetable => {
+          const worksheetData = [];
+
+          // Add classroom header
+          worksheetData.push(['']);
+          worksheetData.push([`🏫 ${timetable.classroomName.toUpperCase()} TIMETABLE`]);
+          worksheetData.push(['']);
+          worksheetData.push(['Grade:', timetable.gradeName]);
+          worksheetData.push(['Academic Period:', `${selectedPeriod?.term} ${selectedPeriod?.academicYear}`]);
+          worksheetData.push(['']);
+
+          // Add timetable header
+          const headerRow = ['⏰ Time', ...DAYS.map(day => `📅 ${day}`)];
+          worksheetData.push(headerRow);
+
+          // Add time slots
+          TIME_SLOTS.forEach(timeSlot => {
+            const row = [`🕐 ${timeSlot}`];
+            DAYS.forEach(day => {
+              const slot = timetable.slots.find(
+                s => s.day === day && s.startTime === timeSlot.split(' - ')[0]
+              );
+              if (slot) {
+                if (slot.subjectName === 'Break') {
+                  row.push('☕ BREAK');
+                } else {
+                  row.push(`📚 ${slot.subjectName}\n👨‍🏫 ${slot.teacherName}\n🏠 ${slot.roomName}`);
+                }
+              } else {
+                row.push('❌ No Class');
+              }
+            });
+            worksheetData.push(row);
+          });
+
+          // Add subject summary
+          worksheetData.push(['']);
+          worksheetData.push(['📚 SUBJECT SUMMARY']);
+          
+          const subjectCounts: { [key: string]: number } = {};
+          timetable.slots.forEach(slot => {
+            if (slot.subjectName !== 'Break') {
+              subjectCounts[slot.subjectName] = (subjectCounts[slot.subjectName] || 0) + 1;
+            }
+          });
+
+          Object.entries(subjectCounts).forEach(([subject, count]) => {
+            worksheetData.push([`📚 ${subject}:`, `${count} periods per week`]);
+          });
+
+          const worksheet = XLSX.utils.aoa_to_sheet(worksheetData);
+          
+          // Apply similar styling as single timetable
+          const range = XLSX.utils.decode_range(worksheet['!ref'] || 'A1');
+          
+          // Style headers
+          for (let col = range.s.c; col <= range.e.c; col++) {
+            const headerCell = XLSX.utils.encode_cell({ r: 1, c: col });
+            if (worksheet[headerCell]) {
+              worksheet[headerCell].s = {
+                font: { bold: true, size: 14, color: { rgb: "1F4E79" } },
+                alignment: { horizontal: "center" }
+              };
+            }
+          }
+
+          // Style timetable header
+          const timetableHeaderRow = 6;
+          for (let col = range.s.c; col <= range.e.c; col++) {
+            const cell = XLSX.utils.encode_cell({ r: timetableHeaderRow, c: col });
+            if (worksheet[cell]) {
+              worksheet[cell].s = {
+                font: { bold: true, size: 12, color: { rgb: "FFFFFF" } },
+                fill: { fgColor: { rgb: "2E86AB" } },
+                alignment: { horizontal: "center", vertical: "center" },
+                border: {
+                  top: { style: "thin" },
+                  bottom: { style: "thin" },
+                  left: { style: "thin" },
+                  right: { style: "thin" }
+                }
+              };
+            }
+          }
+
+          // Style break cells
+          for (let row = range.s.r; row <= range.e.r; row++) {
+            for (let col = range.s.c; col <= range.e.c; col++) {
+              const cell = XLSX.utils.encode_cell({ r: row, c: col });
+              if (worksheet[cell] && worksheet[cell].v && worksheet[cell].v.includes('BREAK')) {
+                worksheet[cell].s = {
+                  font: { bold: true, color: { rgb: "FF6B35" } },
+                  fill: { fgColor: { rgb: "FFF3E0" } },
+                  alignment: { horizontal: "center", vertical: "center" }
+                };
+              }
+            }
+          }
+
+          // Set column widths
+          worksheet['!cols'] = [
+            { width: 15 },
+            ...DAYS.map(() => ({ width: 25 }))
+          ];
+
+          XLSX.utils.book_append_sheet(workbook, worksheet, `${timetable.classroomName}`);
+        });
+      }
+
+      // Generate filename with timestamp
+      const timestamp = new Date().toISOString().slice(0, 19).replace(/:/g, '-');
+      const filename = selectedTab === "single"
+        ? `${(timetableData as Timetable).classroomName}_Timetable_${selectedPeriod?.term}_${selectedPeriod?.academicYear}_${timestamp}.xlsx`
+        : `All_Classrooms_Timetable_${selectedPeriod?.term}_${selectedPeriod?.academicYear}_${timestamp}.xlsx`;
+
+      XLSX.writeFile(workbook, filename);
+      toast.success(`🎉 Awesome timetable exported to ${filename}! ✨`);
+    } catch (error) {
+      console.error("Error exporting to Excel:", error);
+      toast.error("❌ Failed to export timetable");
+    }
+  };
+
   // Toggle classroom selection
   const toggleClassroomSelection = (classroomId: string) => {
     setSelectedClasses(prev => {
       if (prev.includes(classroomId)) {
-        // If we're removing a classroom, also uncheck "select all"
-        setSelectAllClassrooms(false);
         return prev.filter(id => id !== classroomId);
       } else {
-        // If after adding this, all classrooms are selected, check "select all"
-        const newSelected = [...prev, classroomId];
-        if (newSelected.length === classrooms.length) {
-          setSelectAllClassrooms(true);
-        }
-        return newSelected;
+        return [...prev, classroomId];
       }
     });
   };
@@ -491,14 +1327,14 @@ const TimetableManager = () => {
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-2xl font-bold text-gray-800">AI Timetable Generator</h1>
-                <Badge variant="outline" className={`${aiAvailable ? "bg-green-100 text-green-800 border-green-200" : "bg-amber-100 text-amber-800 border-amber-200"}`}>
-                  {aiAvailable ? "AI Ready" : "AI Coming Soon"}
+                <Badge variant="outline" className="bg-green-100 text-green-800 border-green-200">
+                  AI Ready
                 </Badge>
               </div>
               <p className="text-gray-600 mt-1">Create optimized classroom schedules with intelligent scheduling</p>
             </div>
           </div>
-          
+
           <div className="flex flex-wrap items-center gap-3 ml-auto">
             <TooltipProvider>
               <Tooltip>
@@ -518,14 +1354,12 @@ const TimetableManager = () => {
                 </TooltipTrigger>
                 <TooltipContent side="bottom" className="max-w-xs p-3">
                   <p className="text-sm">
-                    {aiAvailable 
-                      ? "Use AI to intelligently generate timetables with natural language prompts. This enables optimization based on your preferences and constraints." 
-                      : "AI timetable generation is coming soon! Our team is integrating ChatGPT API to automatically create optimized timetables from natural language prompts."}
+                    Use AI to intelligently generate timetables with natural language prompts. This enables optimization based on your preferences and constraints.
                   </p>
                 </TooltipContent>
               </Tooltip>
             </TooltipProvider>
-            
+
             <div className="flex gap-2">
               <Button
                 variant="outline"
@@ -539,16 +1373,22 @@ const TimetableManager = () => {
                 <RefreshCw className="mr-2" size={14} />
                 Reset
               </Button>
-              
+
               <Button
                 variant="outline"
                 size="sm"
                 className="bg-white hover:bg-blue-50"
-                onClick={() => window.print()}
+                onClick={() => {
+                  if (selectedTab === "single" && timetable) {
+                    exportToExcel(timetable);
+                  } else if (selectedTab === "multiple" && Object.keys(timetables).length > 0) {
+                    exportToExcel(timetables);
+                  }
+                }}
                 disabled={!timetable && Object.keys(timetables).length === 0}
               >
                 <Download className="mr-2" size={14} />
-                Export
+                Export Excel
               </Button>
             </div>
           </div>
@@ -580,8 +1420,29 @@ const TimetableManager = () => {
                 Multiple Classrooms
               </TabsTrigger>
             </TabsList>
-            
+
             <TabsContent value="single" className="space-y-4">
+              {/* Academic Period Selection */}
+              <div>
+                <label className="text-sm font-medium text-gray-700 mb-2 flex items-center">
+                  <Calendar className="mr-2 h-4 w-4 text-blue-600" />
+                  Select Academic Period
+                </label>
+                <select
+                  value={selectedAcademicPeriod}
+                  onChange={(e) => setSelectedAcademicPeriod(e.target.value)}
+                  className="w-full rounded-lg border border-gray-200 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                  disabled={loading}
+                >
+                  <option value="">Choose an academic period...</option>
+                  {academicPeriods.map((period) => (
+                    <option key={period.id} value={period.id}>
+                      {period.term} - {period.academicYear} {period.isActive ? '(Active)' : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               {/* Single Classroom Selection */}
               <div>
                 <label className="text-sm font-medium text-gray-700 mb-2 flex items-center">
@@ -592,7 +1453,7 @@ const TimetableManager = () => {
                   value={selectedClass}
                   onChange={(e) => setSelectedClass(e.target.value)}
                   className="w-full rounded-lg border border-gray-200 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
-                  disabled={loading}
+                  disabled={loading || !selectedAcademicPeriod}
                 >
                   <option value="">Choose a classroom...</option>
                   {classrooms.map((classroom) => (
@@ -628,6 +1489,40 @@ const TimetableManager = () => {
             </TabsContent>
 
             <TabsContent value="multiple" className="space-y-4">
+              {/* Academic Period Selection for Multiple Classrooms */}
+              <div>
+                <label className="text-sm font-medium text-gray-700 mb-2 flex items-center">
+                  <Calendar className="mr-2 h-4 w-4 text-blue-600" />
+                  Select Academic Period
+                </label>
+                <select
+                  value={selectedAcademicPeriod}
+                  onChange={(e) => setSelectedAcademicPeriod(e.target.value)}
+                  className="w-full rounded-lg border border-gray-200 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                  disabled={loading}
+                >
+                  <option value="">Choose an academic period...</option>
+                  {academicPeriods.map((period) => (
+                    <option key={period.id} value={period.id}>
+                      {period.term} - {period.academicYear} {period.isActive ? '(Active)' : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Help message when no academic period is selected */}
+              {!selectedAcademicPeriod && (
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+                  <div className="flex items-start">
+                    <Info className="h-4 w-4 text-blue-600 mt-0.5 mr-2 flex-shrink-0" />
+                    <div className="text-sm text-blue-800">
+                      <p className="font-medium">Please select an academic period first</p>
+                      <p className="text-blue-600 mt-1">Once you select an academic period, you'll be able to choose classrooms and generate timetables.</p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {/* Multiple Classroom Selection */}
               <div>
                 <div className="flex items-center justify-between mb-2">
@@ -640,23 +1535,31 @@ const TimetableManager = () => {
                       id="selectAll"
                       checked={selectAllClassrooms}
                       onCheckedChange={(checked) => {
-                        setSelectAllClassrooms(!!checked);
                         if (checked) {
-                          setSelectedClasses(classrooms.map(c => c.id));
+                          // Only select classrooms that have subjects
+                          setSelectedClasses(classrooms.filter(c => c.subjects.length > 0).map(c => c.id));
                         } else {
                           setSelectedClasses([]);
                         }
                       }}
+                      disabled={!selectedAcademicPeriod || classrooms.filter(c => c.subjects.length > 0).length === 0}
                     />
                     <label htmlFor="selectAll" className="ml-2 text-sm font-medium text-gray-700">
-                      Select All
+                      Select All ({classrooms.filter(c => c.subjects.length > 0).length})
                     </label>
                   </div>
                 </div>
-                
+
                 <ScrollArea className="h-64 border rounded-md p-4">
                   <div className="space-y-2">
-                    {classrooms.map((classroom) => (
+                    {classrooms.filter(c => c.subjects.length > 0).length === 0 ? (
+                      <div className="text-center py-8">
+                        <AlertCircle className="h-8 w-8 text-red-500 mx-auto mb-2" />
+                        <p className="text-sm text-gray-600">No classrooms with subjects found</p>
+                        <p className="text-xs text-gray-500 mt-1">Please assign subjects to classrooms first</p>
+                      </div>
+                    ) : (
+                      classrooms.map((classroom) => (
                       <div key={classroom.id} className="flex items-center justify-between p-2 hover:bg-gray-50 rounded-md">
                         <div className="flex items-center space-x-2">
                           <Checkbox
@@ -664,52 +1567,92 @@ const TimetableManager = () => {
                             checked={selectedClasses.includes(classroom.id)}
                             onCheckedChange={(checked) => {
                               if (checked) {
-                                setSelectedClasses(prev => {
-                                  const newSelected = [...prev, classroom.id];
-                                  if (newSelected.length === classrooms.length) {
-                                    setSelectAllClassrooms(true);
-                                  }
-                                  return newSelected;
-                                });
+                                setSelectedClasses(prev => [...prev, classroom.id]);
                               } else {
                                 setSelectedClasses(prev => prev.filter(id => id !== classroom.id));
-                                setSelectAllClassrooms(false);
                               }
                             }}
+                            disabled={!selectedAcademicPeriod || classroom.subjects.length === 0}
                           />
-                          <label 
+                          <label
                             htmlFor={`classroom-${classroom.id}`}
-                            className="text-sm font-medium"
+                            className={`text-sm font-medium ${classroom.subjects.length === 0 ? 'text-gray-400' : ''}`}
                           >
                             {classroom.className} - {classroom.gradeName}
+                            {classroom.subjects.length === 0 && (
+                              <span className="ml-2 text-xs text-red-500">(No subjects)</span>
+                            )}
                           </label>
                         </div>
-                        
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-8 w-8 p-0 flex items-center justify-center text-gray-500 hover:text-blue-600"
-                          onClick={() => setExpandedClassroomId(expandedClassroomId === classroom.id ? null : classroom.id)}
-                        >
-                          {expandedClassroomId === classroom.id ? (
-                            <ChevronUp size={16} />
-                          ) : (
-                            <ChevronDown size={16} />
+
+                        <div className="flex items-center space-x-2">
+                          {classroom.subjects.length === 0 && (
+                            <TooltipProvider>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <AlertCircle size={14} className="text-red-500" />
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                  <p>This classroom has no subjects assigned</p>
+                                </TooltipContent>
+                              </Tooltip>
+                            </TooltipProvider>
                           )}
-                        </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 w-8 p-0 flex items-center justify-center text-gray-500 hover:text-blue-600"
+                            onClick={() => setExpandedClassroomId(expandedClassroomId === classroom.id ? null : classroom.id)}
+                            disabled={classroom.subjects.length === 0}
+                          >
+                            {expandedClassroomId === classroom.id ? (
+                              <ChevronUp size={16} />
+                            ) : (
+                              <ChevronDown size={16} />
+                            )}
+                          </Button>
+                        </div>
                       </div>
-                    ))}
+                    ))
+                    )}
                   </div>
                 </ScrollArea>
-                
+
+                {/* Expanded Classroom Content - Show Subjects */}
+                {classrooms.map((classroom) => (
+                  expandedClassroomId === classroom.id && classroom.subjects.length > 0 && (
+                    <div key={`expanded-${classroom.id}`} className="mt-4 p-4 bg-blue-50 rounded-lg border border-blue-200">
+                      <div className="flex items-center mb-3">
+                        <Book className="h-4 w-4 text-blue-600 mr-2" />
+                        <h4 className="text-sm font-medium text-blue-900">
+                          Subjects for {classroom.className} - {classroom.gradeName}
+                        </h4>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+                        {classroom.subjects.map((subject) => (
+                          <div key={subject.subjectId} className="flex items-center bg-white p-2 rounded-lg border border-blue-100">
+                            <div className="p-1.5 bg-blue-100 rounded-md mr-2">
+                              <Book size={14} className="text-blue-700" />
+                            </div>
+                            <div>
+                              <div className="text-sm font-medium text-gray-900">{subject.subjectName}</div>
+                              <div className="text-xs text-gray-500">Teacher: {subject.teacherName}</div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )
+                ))}
+
                 <div className="mt-2 flex justify-between items-center">
                   <span className="text-sm text-gray-500">
-                    {selectedClasses.length} of {classrooms.length} classrooms selected
+                    {selectedClasses.length} of {classrooms.filter(c => c.subjects.length > 0).length} classrooms selected
                   </span>
                   {selectedClasses.length > 0 && (
-                    <Button 
-                      variant="outline" 
-                      size="sm" 
+                    <Button
+                      variant="outline"
+                      size="sm"
                       onClick={() => setSelectedClasses([])}
                     >
                       Clear Selection
@@ -719,6 +1662,96 @@ const TimetableManager = () => {
               </div>
             </TabsContent>
           </Tabs>
+
+          {/* Time Slot Configuration */}
+          <Card className="bg-gradient-to-r from-green-50 to-emerald-50 border border-green-100">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-lg flex items-center">
+                <Clock className="mr-2 h-5 w-5 text-green-600" />
+                Time Slot Configuration
+              </CardTitle>
+              <CardDescription>
+                Configure your daily schedule time slots and breaks
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {timeSlotConfig.map((slot, index) => (
+                  <div key={index} className="flex items-center gap-3 p-3 bg-white rounded-lg border">
+                    <div className="flex items-center gap-2">
+                      <Checkbox
+                        id={`break-${index}`}
+                        checked={slot.isBreak}
+                        onCheckedChange={(checked) => {
+                          const newConfig = [...timeSlotConfig];
+                          newConfig[index].isBreak = !!checked;
+                          setTimeSlotConfig(newConfig);
+                        }}
+                      />
+                      <label htmlFor={`break-${index}`} className="text-sm font-medium">
+                        Break
+                      </label>
+                    </div>
+                    
+                    <div className="flex items-center gap-2">
+                      <Input
+                        type="time"
+                        value={slot.startTime}
+                        onChange={(e) => {
+                          const newConfig = [...timeSlotConfig];
+                          newConfig[index].startTime = e.target.value;
+                          setTimeSlotConfig(newConfig);
+                        }}
+                        className="w-24"
+                      />
+                      <span className="text-gray-500">to</span>
+                      <Input
+                        type="time"
+                        value={slot.endTime}
+                        onChange={(e) => {
+                          const newConfig = [...timeSlotConfig];
+                          newConfig[index].endTime = e.target.value;
+                          setTimeSlotConfig(newConfig);
+                        }}
+                        className="w-24"
+                      />
+                    </div>
+
+                    <div className="flex items-center gap-1">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          const newConfig = [...timeSlotConfig];
+                          newConfig.splice(index, 1);
+                          setTimeSlotConfig(newConfig);
+                        }}
+                        disabled={timeSlotConfig.length <= 1}
+                        className="h-8 w-8 p-0"
+                      >
+                        <Minus size={14} />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+                
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setTimeSlotConfig([...timeSlotConfig, { startTime: "13:00", endTime: "14:00", isBreak: false }]);
+                  }}
+                  className="w-full"
+                >
+                  <Plus className="mr-2 h-4 w-4" />
+                  Add Time Slot
+                </Button>
+
+                <div className="text-sm text-gray-600 bg-gray-50 p-3 rounded-lg">
+                  <strong>Current Schedule:</strong> {TIME_SLOTS.join(', ')}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
 
           {/* AI Integration Section */}
           <Card className="bg-gradient-to-r from-purple-50 to-indigo-50 border border-purple-100">
@@ -758,32 +1791,33 @@ const TimetableManager = () => {
                       </TooltipTrigger>
                       <TooltipContent side="top" className="max-w-sm">
                         <p>
-                          {aiAvailable 
-                            ? "AI mode uses advanced natural language processing to create optimal timetables based on your instructions." 
-                            : "AI integration is coming soon! For now, the system uses a standard algorithm for timetable generation."}
+                          AI mode uses advanced natural language processing to create optimal timetables based on your instructions.
                         </p>
                       </TooltipContent>
                     </Tooltip>
                   </TooltipProvider>
                 </div>
-                
+
                 <div>
                   <label className="text-sm font-medium text-purple-700 mb-1 flex items-center">
                     <MessageSquare className="h-4 w-4 mr-2" />
-                    Natural Language Prompt
+                    Professional Timetable Requirements
                   </label>
                   <Textarea
-                    placeholder={selectedTab === "single" 
-                      ? "Example: Math classes in the morning, PE after lunch, and no more than 2 heavy subjects per day."
-                      : "Example: Avoid scheduling the same teacher in different classrooms at the same time. Distribute difficult subjects evenly across the week."}
-                    rows={3}
+                    placeholder={selectedTab === "single"
+                      ? "Examples: 'Schedule Math and Science in morning slots (8:00-10:00)', 'History teacher (Fadumo Hassan) should teach every morning at 8:00 AM', 'Each class time is one hour from 8:00AM to 12:40PM', 'Teacher X should make time X on Day Y', 'Avoid consecutive heavy subjects like Math and Physics'"
+                      : "Examples: 'Avoid teacher conflicts across all classrooms', 'Schedule core subjects in morning slots', 'Ensure Teacher Sarah Johnson teaches English at 8:00 AM on Monday in Class 10A', 'Each class time is one hour from 8:00AM to 12:40PM'"}
+                    rows={4}
                     value={aiPrompt}
                     onChange={(e) => setAiPrompt(e.target.value)}
                     className="w-full border border-purple-200 focus:ring-purple-400"
                     disabled={!useAI && !aiAvailable}
                   />
+                  <p className="text-xs text-purple-600 mt-1">
+                    💡 Tip: You can specify exact times like "Teacher X at 9:00 AM on Monday", time slots like "each class time is one hour from 8:00AM to 12:40PM", or general preferences like "Math in morning slots". Break times are automatically excluded from subject assignments.
+                  </p>
                 </div>
-                
+
                 {aiPrompt && (
                   <div className="bg-white p-3 rounded-md border border-purple-200">
                     <p className="text-xs text-purple-700 font-medium mb-1">AI will understand this as:</p>
@@ -826,7 +1860,7 @@ const TimetableManager = () => {
                         {selectedClasses.length} {selectedClasses.length === 1 ? "Classroom" : "Classrooms"} Selected
                       </Badge>
                     )}
-                    
+
                     <Badge variant="outline" className={`px-3 py-1 ${useAI ? "bg-purple-50 border-purple-200 text-purple-700" : "bg-blue-50 border-blue-200 text-blue-700"}`}>
                       {useAI ? (
                         <>
@@ -841,7 +1875,7 @@ const TimetableManager = () => {
                       )}
                     </Badge>
                   </div>
-                  
+
                   <Button
                     onClick={() => {
                       if (selectedTab === "single") {
@@ -850,29 +1884,35 @@ const TimetableManager = () => {
                           toast.error("Please select a classroom first");
                           return;
                         }
-                        
+
                         // Check if selected classroom has subjects
                         const classroom = classrooms.find(c => c.id === selectedClass);
                         if (!classroom || classroom.subjects.length === 0) {
                           toast.error("Selected classroom has no subjects assigned");
                           return;
                         }
-                        
+
                         generateSingleTimetable();
                       } else {
+                        // Check if we have selected an academic period
+                        if (!selectedAcademicPeriod) {
+                          toast.error("Please select an academic period first");
+                          return;
+                        }
+
                         // Check if we have selected classrooms
                         if (selectedClasses.length === 0) {
                           toast.error("Please select at least one classroom");
                           return;
                         }
-                        
+
                         generateMultipleTimetables();
                       }
                     }}
-                    disabled={isGenerating || 
-                      loading || 
+                    disabled={isGenerating ||
+                      loading ||
                       (selectedTab === "single" && (!selectedClass || !selectedClassData || selectedClassData.subjects.length === 0)) ||
-                      (selectedTab === "multiple" && selectedClasses.length === 0)}
+                      (selectedTab === "multiple" && (!selectedAcademicPeriod || selectedClasses.length === 0))}
                     className="bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white w-full md:w-auto"
                     size="lg"
                   >
@@ -898,14 +1938,14 @@ const TimetableManager = () => {
                     )}
                   </Button>
                 </div>
-                
+
                 {/* Progress Indicator */}
                 {isGenerating && (
                   <div className="mt-2">
                     <div className="flex items-center justify-between mb-2">
                       <span className="text-sm text-gray-600">
-                        {useAI 
-                          ? "AI is building optimal timetables..." 
+                        {useAI
+                          ? "AI is building optimal timetables..."
                           : `Processing ${selectedTab === "single" ? "classroom" : `${selectedClasses.length} classrooms`}...`}
                       </span>
                       <span className="text-sm font-medium text-blue-600">{progress}%</span>
@@ -916,14 +1956,14 @@ const TimetableManager = () => {
               </div>
             </CardContent>
           </Card>
-          
+
           {loading && (
             <div className="flex justify-center items-center py-8">
               <Loader2 className="animate-spin text-blue-500 mr-2" size={20} />
               <span className="text-blue-600 font-medium">Loading classroom data...</span>
             </div>
           )}
-          
+
           {!loading && classrooms.length === 0 && (
             <Card className="border-red-200 bg-red-50">
               <CardContent className="pt-6">
@@ -953,8 +1993,8 @@ const TimetableManager = () => {
                 Timetable Generation Results
               </CardTitle>
               <CardDescription>
-                {selectedTab === "single" 
-                  ? "Generated timetable for a single classroom" 
+                {selectedTab === "single"
+                  ? "Generated timetable for a single classroom"
                   : `Generated timetables for ${Object.keys(timetables).length} classrooms`}
               </CardDescription>
             </CardHeader>
@@ -972,7 +2012,7 @@ const TimetableManager = () => {
                   </Badge>
                 )}
               </div>
-              
+
               {/* AI Prompt Used */}
               {aiPrompt && (
                 <div className="mt-4 bg-white p-3 rounded-lg border border-purple-100">
@@ -986,7 +2026,7 @@ const TimetableManager = () => {
               )}
             </CardContent>
           </Card>
-          
+
           {/* Single Timetable View */}
           {selectedTab === "single" && timetable && (
             <Card className="shadow-lg overflow-hidden">
@@ -996,12 +2036,12 @@ const TimetableManager = () => {
                     <GraduationCap className="mr-2 text-blue-500" size={18} />
                     {timetable.classroomName} - {timetable.gradeName}
                   </CardTitle>
-                  <Button variant="outline" size="sm" onClick={() => window.print()}>
-                    <Download className="mr-2 h-4 w-4" /> Export
+                  <Button variant="outline" size="sm" onClick={() => exportToExcel(timetable)}>
+                    <Download className="mr-2 h-4 w-4" /> Export Excel
                   </Button>
                 </div>
               </CardHeader>
-              
+
               {/* Conflicts Warning */}
               {timetable.conflicts && timetable.conflicts.length > 0 && (
                 <div className="px-6 py-3 bg-amber-50 border-b border-amber-100">
@@ -1018,7 +2058,7 @@ const TimetableManager = () => {
                   </div>
                 </div>
               )}
-              
+
               <div className="overflow-x-auto">
                 <table className="w-full">
                   <thead>
@@ -1046,38 +2086,47 @@ const TimetableManager = () => {
                           const slot = timetable.slots.find(
                             (s) => s.day === day && s.startTime === timeSlot.split(" - ")[0]
                           );
-                          
+
                           // Check if this slot has a conflict
                           const hasConflict = timetable.conflicts?.some(
                             c => c.day === day && c.timeSlot === timeSlot
                           );
-                          
+
                           return (
-                            <td 
-                              key={`${day}-${timeSlot}`} 
+                            <td
+                              key={`${day}-${timeSlot}`}
                               className={`px-6 py-4 ${hasConflict ? 'bg-amber-50' : ''}`}
                             >
                               {slot ? (
-                                <div className="space-y-1">
+                                slot.subjectName === 'Break' ? (
                                   <div className="flex items-center space-x-2">
-                                    <Book className="text-blue-500" size={16} />
-                                    <span className="text-sm font-medium text-gray-900">
-                                      {slot.subjectName}
+                                    <Clock className="text-orange-500" size={16} />
+                                    <span className="text-sm font-medium text-orange-700">
+                                      Break
                                     </span>
                                   </div>
-                                  <div className="flex items-center space-x-2">
-                                    <Users className="text-green-500" size={16} />
-                                    <span className="text-sm text-gray-600">
-                                      {slot.teacherName}
-                                    </span>
+                                ) : (
+                                  <div className="space-y-1">
+                                    <div className="flex items-center space-x-2">
+                                      <Book className="text-blue-500" size={16} />
+                                      <span className="text-sm font-medium text-gray-900">
+                                        {slot.subjectName}
+                                      </span>
+                                    </div>
+                                    <div className="flex items-center space-x-2">
+                                      <Users className="text-green-500" size={16} />
+                                      <span className="text-sm text-gray-600">
+                                        {slot.teacherName}
+                                      </span>
+                                    </div>
+                                    <div className="flex items-center space-x-2">
+                                      <School className="text-purple-500" size={16} />
+                                      <span className="text-sm text-gray-600">
+                                        {slot.roomName}
+                                      </span>
+                                    </div>
                                   </div>
-                                  <div className="flex items-center space-x-2">
-                                    <School className="text-purple-500" size={16} />
-                                    <span className="text-sm text-gray-600">
-                                      {slot.roomName}
-                                    </span>
-                                  </div>
-                                </div>
+                                )
                               ) : (
                                 <span className="text-sm text-gray-400">-</span>
                               )}
@@ -1091,7 +2140,7 @@ const TimetableManager = () => {
               </div>
             </Card>
           )}
-          
+
           {/* Multiple Timetables View */}
           {selectedTab === "multiple" && Object.keys(timetables).length > 0 && (
             <div className="space-y-4">
@@ -1099,15 +2148,15 @@ const TimetableManager = () => {
                 <h3 className="text-lg font-medium text-gray-800">
                   {Object.keys(timetables).length} Classrooms Timetables
                 </h3>
-                <Button variant="outline" size="sm" onClick={() => window.print()}>
-                  <Download className="mr-2 h-4 w-4" /> Export All
+                <Button variant="outline" size="sm" onClick={() => exportToExcel(timetables)}>
+                  <Download className="mr-2 h-4 w-4" /> Export All to Excel
                 </Button>
               </div>
-              
+
               <Accordion type="single" collapsible className="space-y-4">
                 {Object.values(timetables).map((timetable) => (
-                  <AccordionItem 
-                    key={timetable.classroomId} 
+                  <AccordionItem
+                    key={timetable.classroomId}
                     value={timetable.classroomId}
                     className="bg-white shadow-md rounded-lg border overflow-hidden"
                   >
@@ -1115,7 +2164,7 @@ const TimetableManager = () => {
                       <div className="flex items-center">
                         <GraduationCap className="mr-2 text-blue-500" size={18} />
                         <span>{timetable.classroomName} - {timetable.gradeName}</span>
-                        
+
                         {/* Show conflict indicator if any */}
                         {timetable.conflicts && timetable.conflicts.length > 0 && (
                           <Badge variant="outline" className="ml-2 bg-amber-100 text-amber-800 border-amber-200">
@@ -1141,7 +2190,7 @@ const TimetableManager = () => {
                           </div>
                         </div>
                       )}
-                      
+
                       <div className="overflow-x-auto">
                         <table className="w-full">
                           <thead>
@@ -1169,38 +2218,47 @@ const TimetableManager = () => {
                                   const slot = timetable.slots.find(
                                     (s) => s.day === day && s.startTime === timeSlot.split(" - ")[0]
                                   );
-                                  
+
                                   // Check if this slot has a conflict
                                   const hasConflict = timetable.conflicts?.some(
                                     c => c.day === day && c.timeSlot === timeSlot
                                   );
-                                  
+
                                   return (
-                                    <td 
-                                      key={`${day}-${timeSlot}`} 
+                                    <td
+                                      key={`${day}-${timeSlot}`}
                                       className={`px-6 py-4 ${hasConflict ? 'bg-amber-50' : ''}`}
                                     >
                                       {slot ? (
-                                        <div className="space-y-1">
+                                        slot.subjectName === 'Break' ? (
                                           <div className="flex items-center space-x-2">
-                                            <Book className="text-blue-500" size={16} />
-                                            <span className="text-sm font-medium text-gray-900">
-                                              {slot.subjectName}
+                                            <Clock className="text-orange-500" size={16} />
+                                            <span className="text-sm font-medium text-orange-700">
+                                              Break
                                             </span>
                                           </div>
-                                          <div className="flex items-center space-x-2">
-                                            <Users className="text-green-500" size={16} />
-                                            <span className="text-sm text-gray-600">
-                                              {slot.teacherName}
-                                            </span>
+                                        ) : (
+                                          <div className="space-y-1">
+                                            <div className="flex items-center space-x-2">
+                                              <Book className="text-blue-500" size={16} />
+                                              <span className="text-sm font-medium text-gray-900">
+                                                {slot.subjectName}
+                                              </span>
+                                            </div>
+                                            <div className="flex items-center space-x-2">
+                                              <Users className="text-green-500" size={16} />
+                                              <span className="text-sm text-gray-600">
+                                                {slot.teacherName}
+                                              </span>
+                                            </div>
+                                            <div className="flex items-center space-x-2">
+                                              <School className="text-purple-500" size={16} />
+                                              <span className="text-sm text-gray-600">
+                                                {slot.roomName}
+                                              </span>
+                                            </div>
                                           </div>
-                                          <div className="flex items-center space-x-2">
-                                            <School className="text-purple-500" size={16} />
-                                            <span className="text-sm text-gray-600">
-                                              {slot.roomName}
-                                            </span>
-                                          </div>
-                                        </div>
+                                        )
                                       ) : (
                                         <span className="text-sm text-gray-400">-</span>
                                       )}

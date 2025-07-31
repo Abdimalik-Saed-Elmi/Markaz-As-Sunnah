@@ -41,7 +41,8 @@ export type FeeColumn = {
     name: string;
   };
   academicPeriod: {
-    name: string;
+      academicYear: string;
+      term: string;
   };
   amount: number;
   status: "PAID" | "UNPAID" | "PARTIAL";
@@ -101,7 +102,7 @@ export const columns: ColumnDef<FeeColumn>[] = [
     accessorKey: "academicPeriod.name",
     header: "Academic Period",
     cell: ({ row }) => {
-      return <div>{row.original.academicPeriod.name}</div>;
+      return <div>{row.original.academicPeriod.academicYear} {row.original.academicPeriod.term}</div>;
     },
   },
   {

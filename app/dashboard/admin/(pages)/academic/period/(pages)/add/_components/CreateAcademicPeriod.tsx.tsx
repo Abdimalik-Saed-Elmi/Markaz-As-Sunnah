@@ -40,12 +40,11 @@ import {
 
 // Define the validation schema for academic period form
 const academicPeriodSchema = z.object({
-  name: z.string().min(1, "Name is required"),
   academicYear: z.string().min(1, "Academic Year is required"),
   term: z.string().min(1, "Term is required"),
   startDate: z.date().optional().nullable(),
   endDate: z.date().optional().nullable(),
-  status: z.string().default("active"),
+  status: z.string().default("ACTIVE"),
 });
 
 // Define the form input type based on the schema
@@ -59,12 +58,11 @@ const PeriodRegisterForm = ({ period }: { period?: any }) => {
   const form = useForm<FormValues>({
     resolver: zodResolver(academicPeriodSchema),
     defaultValues: {
-      name: period?.name || "",
       academicYear: period?.academicYear || "",
       term: period?.term || "",
       startDate: period?.startDate ? new Date(period.startDate) : null,
       endDate: period?.endDate ? new Date(period.endDate) : null,
-      status: period?.status || "active",
+      status: period?.status || "ACTIVE",
     },
   });
 
@@ -128,28 +126,6 @@ const PeriodRegisterForm = ({ period }: { period?: any }) => {
                     </div>
                     Academic Period Details
                   </h3>
-
-                  <div className="grid gap-6 sm:grid-cols-1">
-                    <FormField
-                      control={form.control}
-                      name="name"
-                      render={({ field }) => (
-                        <FormItem className="transition-all duration-300 ease-in-out transform hover:scale-[1.02] group">
-                          <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200">
-                            Name
-                          </FormLabel>
-                          <FormControl>
-                            <Input
-                              {...field}
-                              placeholder="e.g., 2023-2024 First Term"
-                              className="focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 rounded-lg shadow-sm h-12 text-lg"
-                            />
-                          </FormControl>
-                          <FormMessage className="text-red-500" />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
 
                   <div className="grid gap-6 sm:grid-cols-2 mt-6">
                     <FormField
@@ -302,10 +278,10 @@ const PeriodRegisterForm = ({ period }: { period?: any }) => {
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              <SelectItem value="active">Active</SelectItem>
-                              <SelectItem value="upcoming">Upcoming</SelectItem>
-                              <SelectItem value="completed">Completed</SelectItem>
-                              <SelectItem value="archived">Archived</SelectItem>
+                              <SelectItem value="ACTIVE">Active</SelectItem>
+                              <SelectItem value="UPCOMING">Upcoming</SelectItem>
+                              <SelectItem value="COMPLETED">Completed</SelectItem>
+                              <SelectItem value="ARCHIVED">Archived</SelectItem>
                             </SelectContent>
                           </Select>
                           <FormMessage className="text-red-500" />

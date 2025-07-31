@@ -1,6 +1,54 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { assignFeeSchema } from '@/app/validationSchema/feeSchema';
+import { z } from 'zod';
 import prisma from '@/prisma/client';
+
+// Professional assignment schema for updates
+const updateAssignFeeSchema = z.object({
+  studentId: z.string().min(1, "Student is required"),
+  amount: z.coerce.number().min(0, "Amount must be a positive number").max(1000000, "Amount too large"),
+  feeType: z.enum(["TUITION", "SCHOLARSHIP", "DISCOUNT", "SPECIAL_FEE"]).default("TUITION"),
+  description: z.string().optional(),
+  effectiveFrom: z.string().or(z.date()),
+  effectiveTo: z.string().or(z.date()).optional().nullable(),
+  isActive: z.boolean().default(true),
+  academicPeriodId: z.string().min(1, "Academic period is required"),
+});
+
+// GET endpoint to retrieve a specific student fee assignment
+export async function GET(
+    _req: NextRequest,
+    { params }: { params: Promise<{ id: string }> }
+) {
+    try {
+        const {id} = await params;
+        
+        const feeAssignment = await prisma.studentFee.findUnique({
+            where: { id },
+            include: {
+                student: true,
+                academicPeriod: true,
+            }
+        });
+        
+        if (!feeAssignment) {
+            return NextResponse.json(
+                { error: 'Fee assignment not found' },
+                { status: 404 }
+            );
+        }
+        
+        return NextResponse.json({
+            success: true,
+            data: feeAssignment
+        });
+    } catch (error) {
+        console.error('Error fetching fee assignment:', error);
+        return NextResponse.json(
+            { error: error instanceof Error ? error.message : "Failed to fetch fee assignment" },
+            { status: 500 }
+        );
+    }
+}
 
 // PATCH endpoint to update a specific student fee assignment
 export async function PATCH(
@@ -10,35 +58,43 @@ export async function PATCH(
     try {
         const {id} = await params;
         const body = await req.json();
-        const parsed = assignFeeSchema.safeParse(body);
+        const parsed = updateAssignFeeSchema.safeParse(body);
         
         if (!parsed.success) {
             return NextResponse.json({ error: parsed.error.errors }, { status: 400 });
         }
         
-        const { studentId, amount, term, effectiveFrom, effectiveTo } = parsed.data;
+        const { studentId, amount, feeType, description, effectiveFrom, effectiveTo, isActive, academicPeriodId } = parsed.data;
         
         // Update the specific student fee record
         const updatedFee = await prisma.studentFee.update({
             where: { id },
             data: {
+                studentId,
                 amount,
-                term,
+                feeType,
+                description,
                 effectiveFrom: new Date(effectiveFrom),
-                effectiveTo: effectiveTo ? new Date(effectiveTo) : null
+                effectiveTo: effectiveTo ? new Date(effectiveTo) : null,
+                isActive,
+                academicPeriodId,
+                updatedAt: new Date(),
+            },
+            include: {
+                student: true,
+                academicPeriod: true,
             }
         });
         
-        // Update Student.feeAmount to match the updated amount
-        await prisma.student.update({
-            where: { id: studentId },
-            data: { feeAmount: amount },
+        return NextResponse.json({
+            success: true,
+            data: updatedFee,
+            message: "Fee assignment updated successfully"
         });
-        
-        return NextResponse.json(updatedFee);
     } catch (error) {
+        console.error('Error updating fee assignment:', error);
         return NextResponse.json(
-            { error: error instanceof Error ? error.message : error },
+            { error: error instanceof Error ? error.message : "Failed to update fee assignment" },
             { status: 500 }
         );
     }
@@ -52,14 +108,18 @@ export async function DELETE(
     try {
         const {id} = await params;
         
-        // Get the fee record first to know the student ID
+        // Get the fee record first to verify it exists
         const feeRecord = await prisma.studentFee.findUnique({
-            where: { id }
+            where: { id },
+            include: {
+                student: true,
+                academicPeriod: true,
+            }
         });
         
         if (!feeRecord) {
             return NextResponse.json(
-                { error: 'Fee record not found' },
+                { error: 'Fee assignment not found' },
                 { status: 404 }
             );
         }
@@ -69,27 +129,14 @@ export async function DELETE(
             where: { id }
         });
         
-        // Find if student has other fee records to determine new feeAmount
-        const latestFee = await prisma.studentFee.findFirst({
-            where: { 
-                studentId: feeRecord.studentId,
-                effectiveTo: {
-                    gte: new Date()
-                }
-            },
-            orderBy: { effectiveFrom: 'desc' }
+        return NextResponse.json({ 
+            success: true,
+            message: 'Fee assignment deleted successfully' 
         });
-        
-        // Update student's fee amount to the latest active fee or 0 if none exists
-        await prisma.student.update({
-            where: { id: feeRecord.studentId },
-            data: { feeAmount: latestFee ? latestFee.amount : 0 }
-        });
-        
-        return NextResponse.json({ message: 'Fee record deleted successfully' });
     } catch (error) {
+        console.error('Error deleting fee assignment:', error);
         return NextResponse.json(
-            { error: error instanceof Error ? error.message : error },
+            { error: error instanceof Error ? error.message : "Failed to delete fee assignment" },
             { status: 500 }
         );
     }

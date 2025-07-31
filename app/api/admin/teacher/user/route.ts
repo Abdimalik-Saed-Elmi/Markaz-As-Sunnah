@@ -14,13 +14,13 @@ export async function POST(request: NextRequest) {
     }
 
 
-    // Check if a user with the same email or studentId already exists
-    if (body.studentId) {
-      const existingStudentId = await prisma.user.findFirst({
-      where: { studentId: body.studentId }
+    // Check if a user with the same email or teacherId already exists
+    if (body.teacherId) {
+      const existingTeacherId = await prisma.user.findFirst({
+      where: { teacherId: body.teacherId }
       });
       
-      if (existingStudentId) {
+      if (existingTeacherId) {
       return NextResponse.json(
         { error: "This Student already exists" },
         { status: 409 }
@@ -49,7 +49,7 @@ export async function POST(request: NextRequest) {
         password: hashedPassword,
         role: body.role,
         image: body.image,
-        studentId: body.studentId,
+        teacherId: body.teacherId,
       },
     });
 
@@ -66,7 +66,14 @@ export async function POST(request: NextRequest) {
 // GET: Fetch all users remains unchanged
 export async function GET(request: NextRequest) {
   try {
-    const users = await prisma.user.findMany();
+    const users = await prisma.user.findMany({
+      where: {
+        role: "teacher"
+      },
+      include: {
+        teacher: true
+      }
+    });
 
     return NextResponse.json(users, { status: 200 });
   } catch (error) {

@@ -43,7 +43,7 @@ interface Classroom {
   grade: Grade;
   AcademicPeriod: {
     id: string;
-    name: string;
+    term: string;
     academicYear: string;
     createdAt: Date | string;
     updatedAt: Date | string;
@@ -126,7 +126,7 @@ export const columns: ColumnDef<Classroom>[] = [
               variant="outline" 
               className="bg-amber-50 text-amber-700 hover:bg-amber-100 border-amber-200"
             >
-              {row.original.AcademicPeriod?.name || "N/A"}
+              {row.original.AcademicPeriod?.academicYear} ({row.original.AcademicPeriod?.term})
             </Badge>
           </div>
           <div className="flex items-center text-xs text-muted-foreground ml-6 mt-1">

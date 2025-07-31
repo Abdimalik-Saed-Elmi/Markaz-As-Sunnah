@@ -59,7 +59,7 @@ const AcademicPeriodIdSelect = ({ control }: AcademicPeriodIdSelectProps) => {
                             {
                                 academicPeriod?.map(academicPeriod => (
                                     <SelectItem key={academicPeriod.id} value={academicPeriod.id}>
-                                        {academicPeriod.name} ({academicPeriod.academicYear})
+                                        {academicPeriod.academicYear} ({academicPeriod.term})
                                     </SelectItem>
                                 ))
                             }

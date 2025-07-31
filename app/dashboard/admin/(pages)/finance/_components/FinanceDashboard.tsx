@@ -35,19 +35,20 @@ export default function FinanceDashboard() {
       format: true,
     },
     {
+      title: "Sponsor Payments",
+      value: summary?.sponsorPayments?.total?.amount || 0,
+      description: `${summary?.sponsorPayments?.total?.count || 0} payments received`,
+      icon: <Users className="h-6 w-6 text-green-600" />,
+      change: "+12.5%",
+      format: true,
+    },
+    {
       title: "Outstanding Fees",
       value: summary?.fees?.unpaid?.amount || 0,
       description: `${summary?.fees?.unpaid?.count || 0} unpaid fees`,
       icon: <CreditCard className="h-6 w-6 text-amber-600" />,
       change: "-0.8%",
       format: true,
-    },
-    {
-      title: "Active Invoices",
-      value: summary?.invoices?.total?.count || 0,
-      description: `${summary?.invoices?.overdue?.count || 0} overdue`,
-      icon: <FileBarChart className="h-6 w-6 text-purple-600" />,
-      format: false,
     },
   ];
 
@@ -63,6 +64,12 @@ export default function FinanceDashboard() {
             <Button variant="default" className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700">
               <DollarSign className="mr-2 h-4 w-4" />
               Assign Fees
+            </Button>
+          </Link>
+          <Link href="/dashboard/admin/finance/sponsor-payments/add">
+            <Button variant="default" className="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700">
+              <Users className="mr-2 h-4 w-4" />
+              Record Sponsor Payment
             </Button>
           </Link>
           <Link href="/dashboard/admin/finance/reports">
@@ -133,7 +140,7 @@ export default function FinanceDashboard() {
       </div>
 
       {/* Quick Links */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <Link href="/dashboard/admin/finance/fee">
           <div className="bg-white p-6 rounded-xl shadow-md hover:shadow-lg transition-all duration-300 flex items-center space-x-4 border-l-4 border-blue-500">
             <div className="bg-blue-50 p-3 rounded-full">
@@ -142,6 +149,18 @@ export default function FinanceDashboard() {
             <div>
               <h3 className="font-semibold text-gray-700">Fee Management</h3>
               <p className="text-sm text-gray-500">Manage student fees</p>
+            </div>
+          </div>
+        </Link>
+        
+        <Link href="/dashboard/admin/finance/sponsor-payments">
+          <div className="bg-white p-6 rounded-xl shadow-md hover:shadow-lg transition-all duration-300 flex items-center space-x-4 border-l-4 border-green-500">
+            <div className="bg-green-50 p-3 rounded-full">
+              <Users className="h-6 w-6 text-green-600" />
+            </div>
+            <div>
+              <h3 className="font-semibold text-gray-700">Sponsor Payments</h3>
+              <p className="text-sm text-gray-500">Track sponsor payments</p>
             </div>
           </div>
         </Link>

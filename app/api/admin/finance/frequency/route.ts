@@ -9,12 +9,13 @@ export async function POST(req: NextRequest) {
     if (!parsed.success) {
       return NextResponse.json({ error: parsed.error.errors }, { status: 400 });
     }
-    const { studentId, amount, term, effectiveFrom, effectiveTo } = parsed.data;
+    const { studentId, amount, academicPeriodId, effectiveFrom, effectiveTo, feeType } = parsed.data;
     const studentFee = await prisma.studentFee.upsert({
       where: {
-        studentId_term_effectiveFrom: {
+        studentId_feeType_academicPeriodId_effectiveFrom: {
           studentId,
-          term,
+          feeType,
+          academicPeriodId,
           effectiveFrom: new Date(effectiveFrom),
         },
       },
@@ -24,11 +25,13 @@ export async function POST(req: NextRequest) {
       },
       create: {
         studentId,
+        feeType,
         amount,
-        term,
+        academicPeriodId,
         effectiveFrom: new Date(effectiveFrom),
         effectiveTo: effectiveTo ? new Date(effectiveTo) : undefined,
       },
+      
     });
 
     // Update Student.feeAmount to match the assigned amount

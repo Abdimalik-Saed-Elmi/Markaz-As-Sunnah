@@ -9,27 +9,38 @@ export async function POST(req: NextRequest) {
     if (!parsed.success) {
       return NextResponse.json({ error: parsed.error.errors }, { status: 400 });
     }
-    const { studentId, amount, term, effectiveFrom, effectiveTo } = parsed.data;
-    const studentFee = await prisma.studentFee.upsert({
+    const { studentId, amount, academicPeriodId, effectiveFrom, effectiveTo } = parsed.data;
+    
+    // Find the existing fee by studentId and effectiveFrom
+    const existingFee = await prisma.studentFee.findFirst({
       where: {
-        studentId_term_effectiveFrom: {
-          studentId,
-          term,
-          effectiveFrom: new Date(effectiveFrom),
-        },
-      },
-      update: {
-        amount,
-        effectiveTo: effectiveTo ? new Date(effectiveTo) : undefined,
-      },
-      create: {
-        studentId,
-        amount,
-        term,
+        studentId: studentId,
         effectiveFrom: new Date(effectiveFrom),
-        effectiveTo: effectiveTo ? new Date(effectiveTo) : undefined,
-      },
+      }
     });
+    
+    let studentFee;
+    if (existingFee) {
+      // Update existing record
+      studentFee = await prisma.studentFee.update({
+        where: { id: existingFee.id },
+        data: {
+          amount,
+          effectiveTo: effectiveTo ? new Date(effectiveTo) : undefined,
+        }
+      });
+    } else {
+      // Create new record
+      studentFee = await prisma.studentFee.create({
+        data: {
+          studentId,
+          amount,
+          academicPeriodId,
+          effectiveFrom: new Date(effectiveFrom),
+          effectiveTo: effectiveTo ? new Date(effectiveTo) : undefined,
+        }
+      });
+    }
 
     // Update Student.feeAmount to match the assigned amount
     await prisma.student.update({
