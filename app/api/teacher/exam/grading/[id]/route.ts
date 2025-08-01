@@ -1,0 +1,92 @@
+import { NextRequest, NextResponse } from "next/server";
+import prisma from "@/prisma/client";
+import { getServerSession } from "next-auth";
+import AuthOptions from "@/app/api/auth/[...nextauth]/AuthOptions";
+import { z } from "zod";
+
+const updateGradeSchema = z.object({
+  score: z.number().min(0).max(100),
+  comments: z.string().optional(),
+});
+
+export async function PATCH(
+  request: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const session = await getServerSession(AuthOptions);
+    
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    // Get teacher ID from user
+    const teacher = await prisma.teacher.findFirst({
+      where: {
+        user: {
+          id: session.user.id
+        }
+      }
+    });
+
+    if (!teacher) {
+      return NextResponse.json({ error: "Teacher not found" }, { status: 404 });
+    }
+
+    const body = await request.json();
+    const validation = updateGradeSchema.safeParse(body);
+
+    if (!validation.success) {
+      return NextResponse.json(
+        { error: "Invalid data", details: validation.error.errors },
+        { status: 400 }
+      );
+    }
+
+    // Verify the exam result belongs to a teacher's exam
+    const examResult = await prisma.examResult.findFirst({
+      where: {
+        id: params.id,
+        examSubject: {
+          examClassroom: {
+            classroom: {
+              classroomSubjects: {
+                some: {
+                  teacherId: teacher.id
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+
+    if (!examResult) {
+      return NextResponse.json({ error: "Exam result not found" }, { status: 404 });
+    }
+
+    // Update the exam result
+    const updatedResult = await prisma.examResult.update({
+      where: {
+        id: params.id
+      },
+      data: {
+        score: validation.data.score,
+        remarks: validation.data.comments,
+        updatedAt: new Date()
+      }
+    });
+
+    return NextResponse.json({
+      message: "Grade updated successfully",
+      examResult: updatedResult
+    });
+
+  } catch (error) {
+    console.error("Error updating exam grade:", error);
+    return NextResponse.json(
+      { error: "Internal server error" },
+      { status: 500 }
+    );
+  }
+} 

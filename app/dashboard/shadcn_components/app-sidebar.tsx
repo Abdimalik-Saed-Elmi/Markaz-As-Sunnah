@@ -181,7 +181,7 @@ const teacherNav: NavigationItem[] = [
     url: "/dashboard/teacher/exam",
     icon: ClipboardList,
     items: [
-      { title: "Create Exams", url: "/dashboard/teacher/exam/create" },
+      { title: "My Exams", url: "/dashboard/teacher/exam" },
       { title: "Grade Exams", url: "/dashboard/teacher/exam/grading" },
     ],
   },

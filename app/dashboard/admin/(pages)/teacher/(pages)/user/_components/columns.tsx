@@ -45,8 +45,16 @@ interface User {
 // Helper function for safe date formatting
 const formatDate = (dateString: string | null | undefined) => {
   if (!dateString) return "N/A";
+  
   try {
-    return format(new Date(dateString), "MMM d, yyyy");
+    const date = new Date(dateString);
+    
+    // Check if the date is valid
+    if (isNaN(date.getTime())) {
+      return "Invalid date";
+    }
+    
+    return format(date, "MMM d, yyyy");
   } catch (error) {
     return "Invalid date";
   }
@@ -65,21 +73,21 @@ export const columns: ColumnDef<User>[] = [
           <Avatar className="h-10 w-10 border-2 border-blue-100 ring-2 ring-blue-50 shadow-sm">
             <AvatarImage src={row.original.image || undefined} />
             <AvatarFallback className="bg-gradient-to-br from-blue-50 to-indigo-50 text-blue-600 font-medium">
-              {teacher.firstName.charAt(0)}{teacher.lastName.charAt(0)}
+              {teacher.firstName?.charAt(0) || ''}{teacher.lastName?.charAt(0) || ''}
             </AvatarFallback>
           </Avatar>
           <div className="space-y-1">
             <div className="flex items-center space-x-2">
-              <p className="font-medium text-sm text-gray-800">{teacher.firstName} {teacher.lastName}</p>
+              <p className="font-medium text-sm text-gray-800">{teacher.firstName || ''} {teacher.lastName || ''}</p>
               <Badge variant="outline" className="text-xs font-normal bg-blue-50/50 text-blue-600 border-blue-200">
-                ID: {teacher.id.substring(0, 8)}
+                ID: {teacher.id?.substring(0, 8) || 'N/A'}
               </Badge>
             </div>
             <div className="flex items-center text-xs text-muted-foreground">
               <UserCircle className="h-3 w-3 mr-1" />
-              <span className="capitalize">{row.original.role}</span>
+              <span className="capitalize">{row.original.role || 'Unknown'}</span>
               <span className="mx-1.5 text-gray-300">•</span>
-              <span className="capitalize text-emerald-600 font-medium">{teacher.employmentType}</span>
+                              <span className="capitalize text-emerald-600 font-medium">{teacher.employmentType || 'N/A'}</span>
             </div>
           </div>
         </div>
@@ -139,7 +147,7 @@ export const columns: ColumnDef<User>[] = [
         </div>
         <div className="flex flex-wrap gap-1.5">
           <Badge variant="outline" className="bg-purple-50/50 text-purple-600 border-purple-200">
-            {row.original.role.charAt(0).toUpperCase() + row.original.role.slice(1)}
+            {row.original.role ? (row.original.role.charAt(0).toUpperCase() + row.original.role.slice(1)) : 'Unknown'}
           </Badge>
           <Badge variant="outline" className="bg-blue-50/50 text-blue-600 border-blue-200">
             Joined: {formatDate(row.original.createdAt)}
@@ -173,7 +181,7 @@ export const columns: ColumnDef<User>[] = [
             <div className="p-1.5 rounded-full bg-purple-50 mr-2">
               <UserCircle className="h-3.5 w-3.5 text-purple-600" />
             </div>
-            <span className="text-sm text-gray-600">{teacher.gender}</span>
+            <span className="text-sm text-gray-600">{teacher.gender || 'N/A'}</span>
           </div>
           <div className="flex items-center">
             <div className="p-1.5 rounded-full bg-amber-50 mr-2">

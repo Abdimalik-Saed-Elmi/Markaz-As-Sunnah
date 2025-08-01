@@ -5,47 +5,52 @@ const prisma = new PrismaClient();
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: Promise<{ classroomId: string }> }
+  { params }: { params: Promise<{ examId: string; classroomId: string }> }
 ) {
   try {
-    const { classroomId } = await params;
+    const { examId, classroomId } = await params;
 
-    // Get the classroom with its subjects
-    const classroom = await prisma.classroom.findUnique({
+    // Get the exam classroom and its exam subjects
+    const examClassroom = await prisma.examClassroom.findFirst({
       where: {
-        id: classroomId,
+        examId,
+        classroomId,
       },
       include: {
-        classroomSubjects: {
-          where: {
-            status: "ACTIVE",
-          },
+        subjects: {
           include: {
-            subject: true,
+            classroomSubject: {
+              include: {
+                subject: true,
+              },
+            },
           },
         },
       },
     });
 
-    if (!classroom) {
+    if (!examClassroom) {
       return NextResponse.json(
-        { error: "Classroom not found" },
+        { error: "Exam classroom not found" },
         { status: 404 }
       );
     }
 
-    // Extract and format the subjects
-    const subjects = classroom.classroomSubjects.map(cs => ({
-      id: cs.subject.id,
-      subjectName: cs.subject.subjectName,
-      subjectCode: cs.subject.subjectCode,
+    // Extract and format the exam subjects
+    const examSubjects = examClassroom.subjects.map(examSubject => ({
+      id: examSubject.id, // This is the ExamSubject ID (not the Subject ID)
+      subjectId: examSubject.classroomSubject.subject.id, // The actual Subject ID
+      subjectName: examSubject.classroomSubject.subject.subjectName,
+      subjectCode: examSubject.classroomSubject.subject.subjectCode,
+      maxScore: examSubject.maxScore,
+      passingScore: examSubject.passingScore,
     }));
 
-    return NextResponse.json(subjects);
+    return NextResponse.json(examSubjects);
   } catch (error) {
-    console.error("Error fetching classroom subjects:", error);
+    console.error("Error fetching exam subjects:", error);
     return NextResponse.json(
-      { error: "Failed to fetch classroom subjects" },
+      { error: "Failed to fetch exam subjects" },
       { status: 500 }
     );
   } finally {

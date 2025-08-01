@@ -24,6 +24,21 @@ export default function List() {
     return <div>Error loading data</div>;
   }
   console.log('data', data);
+  
+  // Debug: Check for invalid dates in the data
+  if (data && Array.isArray(data)) {
+    data.forEach((user, index) => {
+      if (user.teacher) {
+        const teacher = user.teacher;
+        if (teacher.dateOfBirth && isNaN(new Date(teacher.dateOfBirth).getTime())) {
+          console.warn(`Invalid dateOfBirth at index ${index}:`, teacher.dateOfBirth);
+        }
+        if (teacher.hireDate && isNaN(new Date(teacher.hireDate).getTime())) {
+          console.warn(`Invalid hireDate at index ${index}:`, teacher.hireDate);
+        }
+      }
+    });
+  }
 
   return (
     <div className="my-4 space-y-4 sm:p-6 lg:p-2">
@@ -36,7 +51,7 @@ export default function List() {
         </div>
       </div>
 
-      <DataTable columns={columns} data={data} search={'name'} />
+      <DataTable columns={columns} data={data || []} search={'name'} />
     </div>
   );
 }

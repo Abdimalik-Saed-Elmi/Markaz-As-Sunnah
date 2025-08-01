@@ -8,6 +8,7 @@ export async function GET(request: Request) {
     const exams = await prisma.exam.findMany({
       include: {
         examType: true,
+        AcademicPeriod: true,
       },
       orderBy: {
         startDate: 'desc',

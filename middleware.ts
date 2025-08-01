@@ -29,12 +29,7 @@ export default withAuth(
     if (token) {
       const userRole = (token.user as User).role;
 
-      // Super Admin
-      if (userRole === "superAdmin") {
-        return NextResponse.next();
-      }
-
-      // Admin
+      // Admin - has access to everything
       if (userRole === "admin") {
         if (pathname.includes("/deleted")) {
           return NextResponse.redirect(new URL("/dashboard/admin", request.url));
@@ -42,52 +37,66 @@ export default withAuth(
         return NextResponse.next();
       }
 
-      // Finance Manager
-      if (userRole === "finance_manager") {
+      // Teacher - limited access to teacher-specific features
+      if (userRole === "teacher") {
         const allowedPaths = [
-          "/dashboard/admin/payments",
-          "/dashboard/admin/payments/add",
-          "/dashboard/admin/finance-manager/expenses",
-          "/dashboard/admin/finance-manager/expenses/add",
+          "/dashboard/teacher",
+          "/dashboard/teacher/attendance",
+          "/dashboard/teacher/students",
+          "/dashboard/teacher/progress",
+          "/dashboard/teacher/exams",
         ];
 
-        if (pathname.startsWith("/dashboard/admin/payments/edit/") || pathname.startsWith("/dashboard/admin/finance-manager/expenses/edit/")) {
-          // Allow access to /edit/[id] for payments and expenses
+        if (pathname.startsWith("/dashboard/teacher")) {
           return NextResponse.next();
         }
 
-        if (!allowedPaths.includes(pathname)) {
-          return NextResponse.redirect(new URL("/dashboard/admin/payments", request.url));
-        }
-
-        return NextResponse.next();
+        return NextResponse.redirect(new URL("/dashboard/teacher", request.url));
       }
 
-      // Employee
-      if (userRole === "employee") {
+      // Financier - access to financial features
+      if (userRole === "financier") {
         const allowedPaths = [
-          "/dashboard/admin/invoices",
-          "/dashboard/admin/invoices/add",
-          "/dashboard/admin/invoices/edit",
-          "/dashboard/admin/invoices/view",
-          "/dashboard/admin/reports/vendor-report",
-          "/dashboard/admin/voyages",
-          "/dashboard/admin/voyages/add"
+          "/dashboard/admin/finance",
+          "/dashboard/admin/finance/fees",
+          "/dashboard/admin/finance/payments",
+          "/dashboard/admin/finance/sponsor-payments",
+          "/dashboard/admin/finance/invoices",
+          "/dashboard/admin/finance/discounts",
         ];
-        
-        if (
-          pathname.startsWith("/dashboard/admin/invoices/edit/") ||
-          pathname.startsWith("/dashboard/admin/voyages/edit/") ||
-          pathname.startsWith("/dashboard/admin/invoices/view/") 
-        ) {
-          // Allow access to /edit/[id] for invoices
+
+        if (pathname.startsWith("/dashboard/admin/finance")) {
           return NextResponse.next();
         }
 
-        if (!allowedPaths.includes(pathname)) {
-          return NextResponse.redirect(new URL("/dashboard/admin/invoices", request.url));
+        return NextResponse.redirect(new URL("/dashboard/admin/finance", request.url));
+      }
+
+      // Student - limited access to student-specific features
+      if (userRole === "student") {
+        if (pathname.startsWith("/dashboard/student")) {
+          return NextResponse.next();
         }
-        return NextResponse.next();
+
+        return NextResponse.redirect(new URL("/dashboard/student", request.url));
+      }
+
+      // Parent - limited access to parent-specific features
+      if (userRole === "parent") {
+        if (pathname.startsWith("/dashboard/parent")) {
+          return NextResponse.next();
+        }
+
+        return NextResponse.redirect(new URL("/dashboard/parent", request.url));
+      }
+
+      // Sponsor - limited access to sponsor-specific features
+      if (userRole === "sponsor") {
+        if (pathname.startsWith("/dashboard/sponsor")) {
+          return NextResponse.next();
+        }
+
+        return NextResponse.redirect(new URL("/dashboard/sponsor", request.url));
       }
     }
 
