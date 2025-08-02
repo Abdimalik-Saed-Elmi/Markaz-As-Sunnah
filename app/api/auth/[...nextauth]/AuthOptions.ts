@@ -17,7 +17,7 @@ export const AuthOptions: NextAuthOptions = {
       authorize: async (credentials, req) => {
         if (!credentials) return null;
 
-        // Input validation
+        // Input validation 
         const schema = z.object({
           email: z.string().email(),
           password: z.string().min(3),
@@ -82,7 +82,7 @@ export const AuthOptions: NextAuthOptions = {
 
         // Return a User object with non-nullable fields
         // Ensure role is one of the allowed values
-        const role = user.role as "admin" | "superAdmin" | "employee" | "finance_manager";
+        const role = user.role as "admin" | "superAdmin" | "employee" | "finance_manager" | "student" | "parent";
         return {
           id: user.id,
           email: user.email!, // Ensure email is non-null
@@ -104,7 +104,7 @@ export const AuthOptions: NextAuthOptions = {
     },
     session: async ({ session, token }) => {
       if (token.user) {
-        session.user = token.user as { id: string; email: string; role: "superAdmin" | "admin" | "employee" | "finance_manager" };
+        session.user = token.user as { id: string; email: string; role: "superAdmin" | "admin" | "employee" | "finance_manager" | "student" };
       }
       return session;
     },

@@ -55,7 +55,7 @@ export const columns: ColumnDef<User>[] = [
           <Avatar className="h-9 w-9 border-2 border-blue-100">
             <AvatarImage src={row.original.image || undefined} />
             <AvatarFallback className="bg-gradient-to-br from-blue-50 to-indigo-50 text-blue-600">
-              {student.firstName.charAt(0)}{student.lastName.charAt(0)}
+            {student.firstName?.charAt(0) || ''}{student.lastName?.charAt(0) || ''}
             </AvatarFallback>
           </Avatar>
           <div className="space-y-1">
