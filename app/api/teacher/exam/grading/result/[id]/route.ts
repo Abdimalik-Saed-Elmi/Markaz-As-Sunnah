@@ -11,11 +11,11 @@ const updateGradeSchema = z.object({
 
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getServerSession(AuthOptions);
-    
+    const { id } = await params;
     if (!session?.user?.id) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
@@ -43,7 +43,7 @@ export async function PATCH(
     // Verify the exam result belongs to a teacher's exam
     const examResult = await prisma.examResult.findFirst({
       where: {
-        id: params.id,
+        id: id,
         examSubject: {
           examClassroom: {
             classroom: {
@@ -65,7 +65,7 @@ export async function PATCH(
     // Update the exam result
     const updatedResult = await prisma.examResult.update({
       where: {
-        id: params.id
+        id: id
       },
       data: {
         score: validation.data.score,
