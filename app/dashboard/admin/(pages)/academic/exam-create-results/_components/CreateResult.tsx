@@ -586,37 +586,38 @@ export default function CreateExamResult() {
                                               </div>
                                           </div>
                                       ) : (classroomData?.students?.length || 0) > 0 ? (
-                                         <div className="overflow-x-auto">
-                                             <Table>
-                                                 <TableHeader className="bg-slate-50">
-                                                     <TableRow>
-                                                         <TableHead className="w-[200px] min-w-[200px] sticky left-0 bg-slate-50 z-10">
-                                                             Student
-                                                         </TableHead>
-                                                                                                                   {classroomData?.subjects?.map((subject: ExamSubject) => (
-                                                              <TableHead key={subject.id} className="w-[120px] min-w-[120px] text-center">
-                                                                  <div className="text-xs font-medium">
-                                                                      <div>{subject.subjectName}</div>
-                                                                      <div className="text-gray-500">({subject.subjectCode})</div>
-                                                                  </div>
-                                                              </TableHead>
-                                                          ))}
-                                                     </TableRow>
-                                                 </TableHeader>
-                                                                                                   <TableBody>
-                                                      {classroomData?.students?.map((student: Student, studentIndex: number) => (
-                                                          <TableRow key={student.id} className="hover:bg-slate-50">
-                                                              <TableCell className="sticky left-0 bg-white z-10">
-                                                                  <div className="flex items-center space-x-3">
-                                                                      <div className="h-8 w-8 rounded-full bg-blue-100 flex items-center justify-center">
-                                                                          <User className="h-4 w-4 text-blue-600" />
+                                         <div className="overflow-x-auto" style={{ maxWidth: 'calc(100vw - 300px)' }}>
+                                             <div className="min-w-max">
+                                                 <Table>
+                                                     <TableHeader className="bg-slate-50">
+                                                         <TableRow>
+                                                             <TableHead className="w-[200px] min-w-[200px] sticky left-0 bg-slate-50 z-20 shadow-sm">
+                                                                 Student
+                                                             </TableHead>
+                                                                                                                       {classroomData?.subjects?.map((subject: ExamSubject) => (
+                                                                  <TableHead key={subject.id} className="w-[120px] min-w-[120px] text-center">
+                                                                      <div className="text-xs font-medium">
+                                                                          <div>{subject.subjectName}</div>
+                                                                          <div className="text-gray-500">({subject.subjectCode})</div>
                                                                       </div>
-                                                                      <div>
-                                                                          <div className="font-medium text-sm">{`${student.firstName} ${student.lastName}`}</div>
-                                                                          <div className="text-xs text-gray-500">ID: {student.studentId || ''}</div>
+                                                                  </TableHead>
+                                                              ))}
+                                                         </TableRow>
+                                                     </TableHeader>
+                                                                                                       <TableBody>
+                                                          {classroomData?.students?.map((student: Student, studentIndex: number) => (
+                                                              <TableRow key={student.id} className="hover:bg-slate-50">
+                                                                  <TableCell className="sticky left-0 bg-white z-20 shadow-sm">
+                                                                      <div className="flex items-center space-x-3">
+                                                                          <div className="h-8 w-8 rounded-full bg-blue-100 flex items-center justify-center">
+                                                                              <User className="h-4 w-4 text-blue-600" />
+                                                                          </div>
+                                                                          <div>
+                                                                              <div className="font-medium text-sm">{`${student.firstName} ${student.lastName}`}</div>
+                                                                              <div className="text-xs text-gray-500">ID: {student.studentId || ''}</div>
+                                                                          </div>
                                                                       </div>
-                                                                  </div>
-                                                              </TableCell>
+                                                                  </TableCell>
                                                                                                                              {classroomData?.subjects?.map((subject: ExamSubject) => {
                                                                    // Find the corresponding grade data
                                                                    const studentGrade = studentGrades.find(sg => sg.studentId === student.id);
@@ -658,6 +659,7 @@ export default function CreateExamResult() {
                                                      ))}
                                                  </TableBody>
                                              </Table>
+                                             </div>
                                          </div>
                                                                            ) : (
                                           <div className="p-8 text-center">

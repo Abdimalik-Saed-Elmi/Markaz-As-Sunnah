@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import { useQuery, useMutation } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -21,13 +21,44 @@ import {
   XCircle,
   Plus,
   Save,
-  AlertCircle
+  AlertCircle,
+  Award,
+  FileText,
+  School,
+  User,
+  PenTool,
+  Loader2
 } from 'lucide-react';
 import Link from 'next/link';
 import axios from 'axios';
 import { API } from '@/lib/config';
 import Loading from '@/app/loading';
 import { toast } from 'sonner';
+import { motion, AnimatePresence } from "framer-motion";
+import {
+    Command,
+    CommandEmpty,
+    CommandGroup,
+    CommandInput,
+    CommandItem,
+    CommandList,
+} from "@/components/ui/command";
+import {
+    Popover,
+    PopoverContent,
+    PopoverTrigger,
+} from "@/components/ui/popover";
+import { Check, ChevronsUpDown } from "lucide-react";
+import { cn } from "@/lib/utils";
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from "@/components/ui/table";
+import { Label } from "@/components/ui/label";
 
 interface ExamSubject {
   id: string;
@@ -91,13 +122,19 @@ interface GradingData {
 }
 
 const ExamGrading = () => {
+  const queryClient = useQueryClient();
   const [selectedExam, setSelectedExam] = useState<string>('');
   const [selectedExamSubject, setSelectedExamSubject] = useState<string>('');
+  const [selectedClassroom, setSelectedClassroom] = useState<string>('');
+  const [studentGrades, setStudentGrades] = useState<any[]>([]);
   const [gradingData, setGradingData] = useState<GradingData | null>(null);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [classroomOpen, setClassroomOpen] = useState(false);
+  const [examOpen, setExamOpen] = useState(false);
+  const [savingGrades, setSavingGrades] = useState(false);
 
   // Fetch teacher's exams
-  const { data: teacherExams, isLoading: examsLoading } = useQuery({
+  const { data: teacherExams = [], isLoading: examsLoading } = useQuery({
     queryKey: ['teacher-exams'],
     queryFn: async (): Promise<TeacherExam[]> => {
       const response = await axios.get(`${API}/teacher/exam/grading/exams`);
@@ -151,7 +188,7 @@ const ExamGrading = () => {
   // Auto-select exam subject if only one is available
   useEffect(() => {
     if (selectedExam && teacherExams) {
-      const selectedExamData = teacherExams.find(e => e.id === selectedExam);
+      const selectedExamData = teacherExams.find((e: TeacherExam) => e.id === selectedExam);
       if (selectedExamData && selectedExamData.subjects.length === 1) {
         setSelectedExamSubject(selectedExamData.subjects[0].id);
       } else {
@@ -164,10 +201,10 @@ const ExamGrading = () => {
   const handleScoreChange = (examResultId: string, score: number) => {
     if (!gradingData) return;
 
-    setGradingData(prev => {
+    setGradingData((prev: GradingData | null) => {
       if (!prev) return prev;
       
-      const updatedStudents = prev.students.map(student => 
+      const updatedStudents = prev.students.map((student: ExamResult) => 
         student.id === examResultId 
           ? { ...student, score: score > prev.maxScore ? prev.maxScore : score < 0 ? 0 : score }
           : student
@@ -185,10 +222,10 @@ const ExamGrading = () => {
   const handleCommentsChange = (examResultId: string, comments: string) => {
     if (!gradingData) return;
 
-    setGradingData(prev => {
+    setGradingData((prev: GradingData | null) => {
       if (!prev) return prev;
       
-      const updatedStudents = prev.students.map(student => 
+      const updatedStudents = prev.students.map((student: ExamResult) => 
         student.id === examResultId 
           ? { ...student, comments }
           : student
@@ -207,8 +244,8 @@ const ExamGrading = () => {
     if (!gradingData) return;
 
     const gradesToSave = gradingData.students
-      .filter(student => student.score > 0)
-      .map(student => ({
+      .filter((student: ExamResult) => student.score > 0)
+      .map((student: ExamResult) => ({
         examResultId: student.id,
         score: student.score,
         comments: student.comments || undefined
@@ -226,52 +263,46 @@ const ExamGrading = () => {
     return <Loading />;
   }
 
-  const selectedExamData = teacherExams?.find(e => e.id === selectedExam);
-  const selectedExamSubjectData = selectedExamData?.subjects.find(s => s.id === selectedExamSubject);
+  const selectedExamData = teacherExams?.find((e: TeacherExam) => e.id === selectedExam);
+  const selectedExamSubjectData = selectedExamData?.subjects.find((s: ExamSubject) => s.id === selectedExamSubject);
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900">Exam Grading</h1>
-          <p className="text-gray-600 mt-1">Grade student exams by selecting an exam and subject.</p>
+    <motion.div 
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      className="container mx-auto py-6"
+    >
+      <Card className="shadow-lg border-t-4 border-t-green-500 overflow-hidden">
+        <CardHeader className="bg-gradient-to-r from-slate-50 to-green-50 border-b">
+          <div className="flex items-center gap-2">
+            <Award className="h-6 w-6 text-green-500" />
+            <CardTitle className="text-2xl font-bold bg-gradient-to-r from-green-700 to-emerald-700 bg-clip-text text-transparent">
+              Teacher Exam Grading
+            </CardTitle>
         </div>
-        <div className="flex gap-3">
-          {hasUnsavedChanges && (
-            <Badge variant="destructive" className="flex items-center gap-1">
-              <AlertCircle className="h-3 w-3" />
-              Unsaved Changes
-            </Badge>
-          )}
-          <Button 
-            onClick={handleSaveGrades}
-            disabled={!hasUnsavedChanges || saveGradesMutation.isPending}
-          >
-            <Save className="h-4 w-4 mr-2" />
-            {saveGradesMutation.isPending ? 'Saving...' : 'Save Grades'}
-          </Button>
-        </div>
-      </div>
-
-      {/* Exam and Subject Selection */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Select Exam and Subject</CardTitle>
-          <CardDescription>
-            Choose the exam and subject you want to grade
-          </CardDescription>
+          <CardDescription className="text-slate-600">Grade your students for assigned exams</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Exam</label>
+        
+        <CardContent className="pt-8 pb-6 px-6">
+          <div className="space-y-8">
+            {/* Selections Section */}
+            <motion.div 
+              initial={{ y: 20, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              transition={{ duration: 0.3 }}
+              className="grid md:grid-cols-2 gap-6"
+            >
+              <div className="space-y-3">
+                <Label className="flex items-center gap-2 text-green-700">
+                  <FileText className="h-4 w-4" />
+                  Exam
+                </Label>
               <Select value={selectedExam} onValueChange={setSelectedExam}>
-                <SelectTrigger>
+                  <SelectTrigger className="w-full h-11 bg-white transition-all hover:border-green-400 focus:ring-green-500">
                   <SelectValue placeholder="Select an exam" />
                 </SelectTrigger>
                 <SelectContent>
-                  {teacherExams?.map((exam) => (
+                  {teacherExams?.map((exam: TeacherExam) => (
                     <SelectItem key={exam.id} value={exam.id}>
                       {exam.name} - {exam.examType} ({exam.academicPeriod} {exam.term})
                     </SelectItem>
@@ -280,14 +311,17 @@ const ExamGrading = () => {
               </Select>
             </div>
 
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Subject</label>
+              <div className="space-y-3">
+                <Label className="flex items-center gap-2 text-green-700">
+                  <BookOpen className="h-4 w-4" />
+                  Subject
+                </Label>
               <Select 
                 value={selectedExamSubject} 
                 onValueChange={setSelectedExamSubject}
                 disabled={!selectedExam || (selectedExamData?.subjects.length || 0) === 0}
               >
-                <SelectTrigger>
+                  <SelectTrigger className="w-full h-11 bg-white transition-all hover:border-green-400 focus:ring-green-500">
                   <SelectValue placeholder={
                     !selectedExam 
                       ? "Select an exam first" 
@@ -297,77 +331,160 @@ const ExamGrading = () => {
                   } />
                 </SelectTrigger>
                 <SelectContent>
-                  {selectedExamData?.subjects.map((subject) => (
+                  {selectedExamData?.subjects.map((subject: ExamSubject) => (
                     <SelectItem key={subject.id} value={subject.id}>
                       {subject.subjectName} ({subject.subjectCode}) - {subject.className} {subject.gradeName}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
+              </div>
+            </motion.div>
+
+            {/* Summary */}
+            <AnimatePresence>
+              {selectedExam && selectedExamSubject && gradingData && (
+                <motion.div 
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -20 }}
+                  transition={{ duration: 0.4 }}
+                  className="bg-gradient-to-r from-green-50 to-emerald-50 p-5 rounded-xl border border-green-100 shadow-sm"
+                >
+                  <div className="grid md:grid-cols-4 gap-6">
+                    <div className="flex items-center space-x-3">
+                      <div className="p-2.5 rounded-full bg-green-100 text-green-700">
+                        <FileText className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <p className="text-xs text-green-600 font-medium uppercase tracking-wider">Exam</p>
+                        <p className="text-sm font-semibold text-slate-700">{gradingData.examName}</p>
             </div>
           </div>
-        </CardContent>
-      </Card>
-
-      {/* Grading Table */}
-      {selectedExam && selectedExamSubject && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
+                    <div className="flex items-center space-x-3">
+                      <div className="p-2.5 rounded-full bg-emerald-100 text-emerald-700">
               <BookOpen className="h-5 w-5" />
-              {gradingData?.examName || 'Loading...'} - {selectedExamSubjectData?.subjectName}
-            </CardTitle>
-            <CardDescription>
-              {gradingData && (
-                <div className="space-y-1">
-                  <p>Grade students for {gradingData.subjectName} ({gradingData.maxScore} points max)</p>
-                  <p className="text-sm text-gray-500">
-                    {gradingData.className} {gradingData.gradeName} • {gradingData.examType} • {gradingData.academicPeriod} {gradingData.term}
-                  </p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-emerald-600 font-medium uppercase tracking-wider">Subject</p>
+                        <p className="text-sm font-semibold text-slate-700">{gradingData.subjectName}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center space-x-3">
+                      <div className="p-2.5 rounded-full bg-teal-100 text-teal-700">
+                        <School className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <p className="text-xs text-teal-600 font-medium uppercase tracking-wider">Class</p>
+                        <p className="text-sm font-semibold text-slate-700">{gradingData.className} {gradingData.gradeName}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center space-x-3">
+                      <div className="p-2.5 rounded-full bg-cyan-100 text-cyan-700">
+                        <User className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <p className="text-xs text-cyan-600 font-medium uppercase tracking-wider">Students</p>
+                        <p className="text-sm font-semibold text-slate-700">{gradingData.students?.length || 0}</p>
+                      </div>
+                    </div>
                 </div>
+                </motion.div>
               )}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
+            </AnimatePresence>
+
+            {/* Save Button */}
+            {hasUnsavedChanges && (
+              <motion.div 
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="flex justify-end"
+              >
+                <Button 
+                  onClick={handleSaveGrades}
+                  disabled={saveGradesMutation.isPending}
+                  className="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white shadow-md hover:shadow-lg transition-all px-6"
+                >
+                  {saveGradesMutation.isPending ? (
+                    <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Saving Grades...</>
+                  ) : (
+                    <><Save className="mr-2 h-4 w-4" /> Save All Grades</>
+                  )}
+                </Button>
+              </motion.div>
+            )}
+
+            {/* Grading Table */}
+            <AnimatePresence>
+              {selectedExam && selectedExamSubject && (
+                <motion.div 
+                  initial={{ opacity: 0, y: 30 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: 30 }}
+                  transition={{ duration: 0.4, delay: 0.1 }}
+                  className="rounded-xl border shadow-sm overflow-hidden"
+                >
+                  <div className="bg-gradient-to-r from-slate-100 to-slate-50 py-3 px-4 border-b">
+                    <div className="flex items-center gap-2">
+                      <BookOpen className="h-5 w-5 text-green-600" />
+                      <h3 className="font-medium text-slate-800">Student Grades</h3>
+                    </div>
+                  </div>
+                  
             {examLoading ? (
-              <Loading />
+                    <div className="p-8 text-center">
+                      <div className="flex items-center justify-center space-x-2">
+                        <Loader2 className="h-6 w-6 animate-spin text-green-600" />
+                        <span className="text-slate-600">Loading students and grades...</span>
+                      </div>
+                    </div>
             ) : gradingData && gradingData.students.length > 0 ? (
+                     <div className="overflow-x-auto" style={{ maxWidth: 'calc(100vw - 300px)' }}>
+                       <div className="min-w-max">
               <DataTable 
                 columns={columns(gradingData.maxScore, handleScoreChange, handleCommentsChange)} 
                 data={gradingData.students} 
                 search="studentName"
               />
-            ) : (
-              <div className="text-center py-8">
-                <Users className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                <h3 className="text-lg font-medium text-gray-900 mb-2">No students found</h3>
-                <p className="text-gray-600">No students are enrolled in this class for this subject.</p>
+                       </div>
+                     </div>
+                  ) : (
+                    <div className="p-8 text-center">
+                      <div className="flex items-center justify-center space-x-2">
+                        <AlertCircle className="h-6 w-6 text-orange-500" />
+                        <span className="text-slate-600">
+                          {gradingData ? "No students found in this class for this subject" : "Select an exam and subject to view students"}
+                        </span>
+                      </div>
               </div>
             )}
-          </CardContent>
-        </Card>
+                </motion.div>
       )}
+            </AnimatePresence>
 
       {/* Instructions */}
       {!selectedExam && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <AlertCircle className="h-5 w-5 text-blue-600" />
-              Getting Started
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3 text-sm text-gray-600">
+              <motion.div 
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="bg-gradient-to-r from-blue-50 to-indigo-50 p-6 rounded-xl border border-blue-100"
+              >
+                <div className="flex items-center gap-3 mb-4">
+                  <AlertCircle className="h-6 w-6 text-blue-600" />
+                  <h3 className="text-lg font-semibold text-blue-900">Getting Started</h3>
+                </div>
+                <div className="space-y-3 text-sm text-blue-800">
               <p>1. Select an exam from the dropdown above</p>
-              <p>2. Choose the subject you want to grade (will auto-select if only one subject)</p>
+                  <p>2. Choose the subject you want to grade</p>
               <p>3. Enter scores and comments for each student</p>
               <p>4. Click "Save Grades" when finished</p>
+                </div>
+              </motion.div>
+            )}
             </div>
           </CardContent>
         </Card>
-      )}
-    </div>
+    </motion.div>
   );
 };
 

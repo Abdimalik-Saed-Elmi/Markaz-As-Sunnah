@@ -1,5 +1,5 @@
 import React from "react";
-import Dashboard from "./_components/Dashboard";
+import Dashboard from "./_components/DashboardNew";
 
 const AdminDashboard = async () => {
   return <Dashboard />;

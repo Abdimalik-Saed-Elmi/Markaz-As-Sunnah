@@ -10,7 +10,6 @@ import {
   DollarSign, 
   GraduationCap, 
   BookOpen, 
-  Settings,
   TrendingUp,
   FileText,
   Calendar,
@@ -21,14 +20,11 @@ import {
   Clock,
   CheckCircle,
   AlertCircle,
-  XCircle,
+  Circle,
   Eye,
   Download,
   Filter,
-  Folder,
-  Circle,
-  CreditCard,
-  ArrowRightLeft
+  Folder
 } from "lucide-react";
 import Link from "next/link";
 
@@ -75,28 +71,12 @@ const reportCategories: ReportCategory[] = [
         icon: BarChart3,
       },
       {
-        id: "subject-performance",
-        title: "Subject Performance Report",
-        description: "Subject-wise performance analysis",
-        url: "/dashboard/admin/reports/academic/subject-performance",
-        priority: "medium",
-        icon: BookOpen,
-      },
-      {
         id: "exam-results",
         title: "Exam Results Report",
         description: "Detailed exam performance with statistics",
         url: "/dashboard/admin/reports/academic/exam-results",
         priority: "high",
         icon: FileText,
-      },
-      {
-        id: "progress-tracking",
-        title: "Progress Tracking Report",
-        description: "Quran memorization progress (Juz, Hizb, Surah)",
-        url: "/dashboard/admin/reports/academic/progress-tracking",
-        priority: "high",
-        icon: Target,
       },
       {
         id: "attendance",
@@ -113,14 +93,6 @@ const reportCategories: ReportCategory[] = [
         url: "/dashboard/admin/reports/academic/teacher-performance",
         priority: "medium",
         icon: Users,
-      },
-      {
-        id: "academic-period",
-        title: "Academic Period Report",
-        description: "Performance trends across academic periods",
-        url: "/dashboard/admin/reports/academic/academic-period",
-        priority: "medium",
-        icon: Clock,
       },
     ],
   },
@@ -171,14 +143,6 @@ const reportCategories: ReportCategory[] = [
         priority: "high",
         icon: PieChart,
       },
-      {
-        id: "payment-method",
-        title: "Payment Method Report",
-        description: "Analysis of payment methods used",
-        url: "/dashboard/admin/reports/financial/payment-method",
-        priority: "medium",
-        icon: BarChart3, // Assuming BarChart3 is the correct icon for payment method
-      },
     ],
   },
   {
@@ -219,129 +183,6 @@ const reportCategories: ReportCategory[] = [
         url: "/dashboard/admin/reports/student-management/parent-info",
         priority: "medium",
         icon: Users,
-      },
-      {
-        id: "student-transfer",
-        title: "Student Transfer Report",
-        description: "Students who changed classes or left",
-        url: "/dashboard/admin/reports/student-management/transfer",
-        priority: "low",
-        icon: BarChart3, // Assuming BarChart3 is the correct icon for transfer
-      },
-    ],
-  },
-  {
-    id: "class-subject",
-    title: "Class & Subject Reports",
-    description: "Class capacity, subject enrollment, and scheduling",
-    icon: BookOpen,
-    color: "bg-orange-500",
-    reports: [
-      {
-        id: "class-capacity",
-        title: "Class Capacity Report",
-        description: "Class sizes and capacity utilization",
-        url: "/dashboard/admin/reports/class-subject/capacity",
-        priority: "medium",
-        icon: BarChart3,
-      },
-      {
-        id: "subject-enrollment",
-        title: "Subject Enrollment Report",
-        description: "Popular subjects and enrollment trends",
-        url: "/dashboard/admin/reports/class-subject/subject-enrollment",
-        priority: "medium",
-        icon: TrendingUp,
-      },
-      {
-        id: "teacher-assignment",
-        title: "Teacher Assignment Report",
-        description: "Teacher workload and assignments",
-        url: "/dashboard/admin/reports/class-subject/teacher-assignment",
-        priority: "medium",
-        icon: Users,
-      },
-      {
-        id: "class-schedule",
-        title: "Class Schedule Report",
-        description: "Timetable and scheduling analysis",
-        url: "/dashboard/admin/reports/class-subject/schedule",
-        priority: "low",
-        icon: Calendar,
-      },
-    ],
-  },
-  {
-    id: "administrative",
-    title: "Administrative Reports",
-    description: "System usage, data export, and audit trails",
-    icon: Settings,
-    color: "bg-gray-500",
-    reports: [
-      {
-        id: "system-usage",
-        title: "System Usage Report",
-        description: "User activity and system utilization",
-        url: "/dashboard/admin/reports/administrative/system-usage",
-        priority: "low",
-        icon: Activity,
-      },
-      {
-        id: "data-export",
-        title: "Data Export Report",
-        description: "Export capabilities for external analysis",
-        url: "/dashboard/admin/reports/administrative/data-export",
-        priority: "low",
-        icon: Download,
-      },
-      {
-        id: "audit-trail",
-        title: "Audit Trail Report",
-        description: "System changes and user actions",
-        url: "/dashboard/admin/reports/administrative/audit-trail",
-        priority: "low",
-        icon: FileText,
-      },
-      {
-        id: "error-log",
-        title: "Error Log Report",
-        description: "System errors and technical issues",
-        url: "/dashboard/admin/reports/administrative/error-log",
-        priority: "low",
-        icon: AlertCircle,
-      },
-    ],
-  },
-  {
-    id: "specialized",
-    title: "Specialized Reports",
-    description: "Sponsor impact, attendance correlation, and financial aid",
-    icon: Target,
-    color: "bg-red-500",
-    reports: [
-      {
-        id: "sponsor-impact",
-        title: "Sponsor Impact Report",
-        description: "How sponsorships affect student outcomes",
-        url: "/dashboard/admin/reports/specialized/sponsor-impact",
-        priority: "low",
-        icon: TrendingUp,
-      },
-      {
-        id: "attendance-impact",
-        title: "Attendance Impact Report",
-        description: "Correlation between attendance and performance",
-        url: "/dashboard/admin/reports/specialized/attendance-impact",
-        priority: "low",
-        icon: BarChart3,
-      },
-      {
-        id: "financial-aid",
-        title: "Financial Aid Report",
-        description: "Scholarship and discount distribution",
-        url: "/dashboard/admin/reports/specialized/financial-aid",
-        priority: "low",
-        icon: Award,
       },
     ],
   },
@@ -385,7 +226,7 @@ export default function ReportsPage() {
         <div>
           <h1 className="text-3xl font-bold text-gray-900">Reports Dashboard</h1>
           <p className="text-gray-600 mt-2">
-            Comprehensive reporting system with {totalReports} reports across 6 categories
+            Comprehensive reporting system with {totalReports} reports across {reportCategories.length} categories
           </p>
         </div>
         <div className="flex gap-2">
