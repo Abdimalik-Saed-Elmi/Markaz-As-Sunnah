@@ -13,7 +13,6 @@ export async function PATCH(
   try {
     const body = await request.json();
     const { id } = await params;
-
     // Validate the body with the update schema
     const validation = updateClassroomSubjectSchema.safeParse({ ...body, id });
 
@@ -38,11 +37,12 @@ export async function PATCH(
       where: { id },
       data: {
         classroomId: body.classroomId,
-        subjectId: body.subjectId,
-        teacherId: body.teacherId,
-        schedule: body.schedule,
+        subjectId: body.assignments[0].subjectId,
+        teacherId: body.assignments[0].teacherId,
+        schedule: body.assignments[0].schedule,
       },
     });
+
 
     return NextResponse.json(updatedClassroomSubject, { status: 200 });
   } catch (error) {

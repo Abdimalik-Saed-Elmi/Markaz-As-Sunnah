@@ -190,6 +190,18 @@ export const columns: ColumnDef<StudentFeeColumn>[] = [
     },
   },
   {
+    accessorKey: "effectiveTo",
+    header: "Effective To",
+    cell: ({ row }) => {
+      const effectiveTo = row.getValue("effectiveTo") as string | null;
+      return (
+        <div className="text-sm text-gray-500">
+          {effectiveTo ? format(new Date(effectiveTo), "MMM d, yyyy") : "Ongoing"}
+        </div>
+      );
+    },
+  },
+  {
     accessorKey: "isActive",
     header: "Status",
     cell: ({ row }) => {

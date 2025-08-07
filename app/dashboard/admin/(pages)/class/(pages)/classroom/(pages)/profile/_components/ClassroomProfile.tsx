@@ -1,9 +1,10 @@
 'use client'
-import React from "react";
+import React, { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import Link from "next/link";
 
 const ClassroomProfile = ({ classroom }: { classroom: any }) => {
+    const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split("T")[0]);
     return (
         <div className="flex flex-col gap-6 p-6 bg-gray-50 rounded-lg shadow-lg">
             {/* Classroom Header Information */}
@@ -308,15 +309,14 @@ const ClassroomProfile = ({ classroom }: { classroom: any }) => {
                         <div className="flex items-center gap-3">
                             <input
                                 type="date"
-                                defaultValue={new Date().toISOString().split("T")[0]}
+                                value={selectedDate}
                                 className="px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
                                 onChange={(e) => {
-                                    // You would implement date filtering logic here
-                                    // This would be connected to state management
+                                    setSelectedDate(e.target.value);
                                 }}
                             />
                             <Link
-                                href={`/dashboard/admin/attendance/add/${classroom.id}`}
+                                href={`/dashboard/admin/student/attendance/add/${classroom.id}`}
                                 className="px-4 py-2 bg-amber-600 text-white rounded-md hover:bg-amber-700 transition-colors text-sm flex items-center gap-1"
                             >
                                 <svg
@@ -340,11 +340,11 @@ const ClassroomProfile = ({ classroom }: { classroom: any }) => {
                 <CardContent>
                     {classroom.Attendance && classroom.Attendance.length > 0 ? (
                         <div>
-                            {/* Today's attendance section */}
+                            {/* Selected date's attendance section */}
                             <div className="mb-6">
                                 <div className="border-l-4 border-amber-500 pl-3 mb-3">
                                     <h3 className="text-lg font-semibold text-gray-800">
-                                        Today's Attendance
+                                        Attendance for {new Date(selectedDate).toLocaleDateString()}
                                     </h3>
                                 </div>
                                 <div className="overflow-x-auto bg-gray-50 rounded-lg">
@@ -366,16 +366,14 @@ const ClassroomProfile = ({ classroom }: { classroom: any }) => {
                                             </tr>
                                         </thead>
                                         <tbody className="bg-white divide-y divide-gray-200">
-                                            {/* Filter to show only today's attendance */}
+                                            {/* Filter to show only selected date's attendance */}
                                             {classroom.Attendance.filter(
                                                 (record: any) =>
-                                                    new Date(record.date).toDateString() ===
-                                                    new Date().toDateString()
+                                                    new Date(record.date).toISOString().split("T")[0] === selectedDate
                                             ).length > 0 ? (
                                                 classroom.Attendance.filter(
                                                     (record: any) =>
-                                                        new Date(record.date).toDateString() ===
-                                                        new Date().toDateString()
+                                                        new Date(record.date).toISOString().split("T")[0] === selectedDate
                                                 ).map((record: any) => (
                                                     <tr key={record.id} className="hover:bg-gray-50">
                                                         <td className="px-4 py-3 whitespace-nowrap">
@@ -418,7 +416,7 @@ const ClassroomProfile = ({ classroom }: { classroom: any }) => {
                                                         colSpan={4}
                                                         className="px-4 py-8 text-center text-gray-500"
                                                     >
-                                                        No attendance records for today. Take attendance to
+                                                        No attendance records for {new Date(selectedDate).toLocaleDateString()}. Take attendance to
                                                         get started.
                                                     </td>
                                                 </tr>
@@ -441,7 +439,7 @@ const ClassroomProfile = ({ classroom }: { classroom: any }) => {
                                     </span>
                                 </div>
                                 <Link
-                                    href={`/dashboard/admin/attendance/report/${classroom.id}`}
+                                    href={`/dashboard/admin/student/attendance/report/${classroom.id}`}
                                     className="text-sm text-blue-600 hover:text-blue-800"
                                 >
                                     View Full Attendance Report →
@@ -467,7 +465,7 @@ const ClassroomProfile = ({ classroom }: { classroom: any }) => {
                                 No attendance records found for this classroom.
                             </p>
                             <Link
-                                href={`/dashboard/admin/attendance/add/${classroom.id}`}
+                                href={`/dashboard/admin/student/attendance/add/${classroom.id}`}
                                 className="mt-3 inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-amber-700 bg-amber-100 hover:bg-amber-200"
                             >
                                 Take First Attendance

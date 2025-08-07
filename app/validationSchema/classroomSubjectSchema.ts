@@ -5,7 +5,7 @@ const classroomSubjectBaseSchema = z.object({
     classroomId: z.string().min(1, "Classroom ID is required"),
     subjectId: z.string().min(1, "Subject ID is required"),
     teacherId: z.string().min(1, "Teacher ID is required"),
-    schedule: z.string().min(1, "Schedule is required"),
+    schedule: z.string().optional(), // Allow empty strings and optional schedule
 });
 
 // Schema for creating a new classroom subject

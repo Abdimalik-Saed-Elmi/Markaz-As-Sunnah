@@ -77,7 +77,6 @@ const adminNav: NavigationItem[] = [
     items: [
       { title: "Classrooms", url: "/dashboard/admin/class/classroom" },
       { title: "Grades", url: "/dashboard/admin/class/grade" },
-      { title: "Attendance", url: "/dashboard/admin/class/attendance" },
       { title: "Timetable", url: "/dashboard/admin/timetable" },
       { title: "Deactivate Classroom", url: "/dashboard/admin/class/classroom/deactivate-class" }
     ],
@@ -103,9 +102,6 @@ const adminNav: NavigationItem[] = [
       { title: "Create Results", url: "/dashboard/admin/academic/exam-create-results" },
       { title: "Manage Results", url: "/dashboard/admin/academic/exam-results" },
       { title: "Class Results", url: "/dashboard/admin/academic/exam-class-results" },
-      { title: "Result History", url: "/dashboard/admin/academic/exam-history" },
-      { title: "Exam Analytics", url: "/dashboard/admin/academic/exam-analytics" },
-      { title: "Exam Reports", url: "/dashboard/admin/academic/exam-reports" },
     ],
   },
   {

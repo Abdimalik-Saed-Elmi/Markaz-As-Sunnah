@@ -108,7 +108,7 @@ export async function POST(req: NextRequest) {
     });
 
   } catch (error) {
-    console.error('Error assigning student fee:', error);
+    console.error('Error assigning student fee:', error || 'Unknown error');
     return NextResponse.json(
       { error: error instanceof Error ? error.message : 'Internal server error' }, 
       { status: 500 }
@@ -201,7 +201,7 @@ export async function GET(req: NextRequest) {
     });
 
   } catch (error) {
-    console.error('Error fetching student fees:', error);
+    console.error('Error fetching student fees:', error || 'Unknown error');
     return NextResponse.json(
       { error: error instanceof Error ? error.message : 'Internal server error' }, 
       { status: 500 }
