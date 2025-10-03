@@ -32,7 +32,7 @@ export function TeamSwitcher({
     <>
       <div className="flex justify-center  py-2">
         <Image 
-          src="/logo.png" 
+          src="/logo2.png" 
           alt="School Management System Logo" 
           height={100} 
           width={100} 

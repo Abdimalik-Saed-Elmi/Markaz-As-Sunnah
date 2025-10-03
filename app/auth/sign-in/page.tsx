@@ -86,7 +86,7 @@ const SignInPage = () => {
           <Image 
         width={200}
         height={200}
-        src="/logo.png" 
+        src="/logo2.png" 
         alt="Logo" 
         className="h-36 w-auto drop-shadow-md"
           />

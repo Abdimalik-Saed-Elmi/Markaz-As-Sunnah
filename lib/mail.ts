@@ -11,7 +11,7 @@ const transporter = nodemailer.createTransport({
 
 export const sendResetPasswordEmail = async (email: string, token: string) => {
   const resetLink = `${process.env.NEXTAUTH_URL}/auth/reset-password?token=${token}`;
-  // const logoUrl = "https://yourdomain.com/logo.png"; // Replace with your actual logo URL
+  // const logoUrl = "https://yourdomain.com/logo2.png"; // Replace with your actual logo URL
 
   await transporter.sendMail({
     from: '"Mosab Gaafow" <devmuscab@gmail.com>',
@@ -39,7 +39,7 @@ export const sendResetPasswordEmail = async (email: string, token: string) => {
       </head>
       <body>
         <div class="container">
-          <img src="/logo.png" alt="Company Logo" class="logo">
+          <img src="/logo2.png" alt="Company Logo" class="logo">
           <h2>Password Reset Request</h2>
           <p>Hello,</p>
           <p>You requested to reset your password. Click the button below to proceed:</p>
