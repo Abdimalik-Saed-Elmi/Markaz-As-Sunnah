@@ -4,47 +4,50 @@ import {
   updateGradeSchema,
   gradeIdSchema,
 } from "@/app/validationSchema/gradeSchema";
+import { parseJsonBody, handlePrismaError, hasPayload } from "@/lib/apiHelpers";
 
 // PATCH: Update an existing grade
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const parsed = await parseJsonBody(request);
+  if ("response" in parsed) return parsed.response;
+  const body = parsed.body;
+
   try {
-    const body = await request.json();
     const { id } = await params;
 
-    // Validate the body with the update schema
     const validation = updateGradeSchema.safeParse({ ...body, id });
-
     if (!validation.success) {
       return NextResponse.json(validation.error.format(), { status: 400 });
     }
+    const { gradeName, unitId } = validation.data;
 
-    // Check if grade exists
     const existingGrade = await prisma.grade.findUnique({
       where: { id },
     });
-
     if (!existingGrade) {
       return NextResponse.json({ error: "Grade not found" }, { status: 404 });
     }
 
-    // Update the grade
     const updatedGrade = await prisma.grade.update({
       where: { id },
       data: {
-        gradeName: body.gradeName,
+        gradeName,
+        ...(unitId !== undefined && { unitId: unitId || null }),
       },
     });
 
+    if (!hasPayload(updatedGrade)) {
+      return NextResponse.json(
+        { error: "No data returned from server." },
+        { status: 500 }
+      );
+    }
     return NextResponse.json(updatedGrade, { status: 200 });
   } catch (error) {
-    console.error("Error updating grade:", error);
-    return NextResponse.json(
-      { error: "Failed to update grade" },
-      { status: 500 }
-    );
+    return handlePrismaError(error);
   }
 }
 
@@ -97,10 +100,6 @@ export async function DELETE(
       { status: 200 }
     );
   } catch (error) {
-    console.error("Error deleting grade:", error);
-    return NextResponse.json(
-      { error: "Failed to delete grade" },
-      { status: 500 }
-    );
+    return handlePrismaError(error);
   }
 }

@@ -4,14 +4,18 @@ import {
   updateSubjectSchema,
   subjectIdSchema,
 } from "@/app/validationSchema/subjectSchema";
+import { parseJsonBody, handlePrismaError, hasPayload } from "@/lib/apiHelpers";
 
 // PATCH: Update an existing subject
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const parsed = await parseJsonBody(request);
+  if ("response" in parsed) return parsed.response;
+  const body = parsed.body;
+
   try {
-    const body = await request.json();
     const { id } = await params;
 
     // Validate the body with the update schema
@@ -33,23 +37,21 @@ export async function PATCH(
       );
     }
 
-    // Update the subject
+    const { subjectName, subjectCode, curriculum } = validation.data;
     const updatedSubject = await prisma.subject.update({
       where: { id },
-      data: {
-        subjectName: body.subjectName,
-        subjectCode: body.subjectCode,
-        curriculum: body.curriculum,
-      },
+      data: { subjectName, subjectCode, curriculum },
     });
 
+    if (!hasPayload(updatedSubject)) {
+      return NextResponse.json(
+        { error: "No data returned from server." },
+        { status: 500 }
+      );
+    }
     return NextResponse.json(updatedSubject, { status: 200 });
   } catch (error) {
-    console.error("Error updating subject:", error);
-    return NextResponse.json(
-      { error: "Failed to update subject" },
-      { status: 500 }
-    );
+    return handlePrismaError(error);
   }
 }
 
@@ -117,10 +119,6 @@ export async function DELETE(
       { status: 200 }
     );
   } catch (error) {
-    console.error("Error deleting subject:", error);
-    return NextResponse.json(
-      { error: "Failed to delete subject" },
-      { status: 500 }
-    );
+    return handlePrismaError(error);
   }
 }

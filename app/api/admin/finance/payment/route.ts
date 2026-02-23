@@ -2,8 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/prisma/client";
 import { processPaymentSchema } from "@/app/validationSchema/financialSchema";
 import { generateReceiptNumber } from "@/lib/utils";
+import { alwaysFeesDisabledResponse } from "@/lib/systemSettings";
 
 export async function POST(request: NextRequest) {
+  const res = alwaysFeesDisabledResponse();
+  return NextResponse.json(res.json, { status: res.status });
   try {
     const body = await request.json();
     
@@ -11,20 +14,15 @@ export async function POST(request: NextRequest) {
     
     if (!validation.success) {
       return NextResponse.json(
-        { error: "Invalid data", issues: validation.error.issues },
+        { error: "Invalid data", issues: validation.error?.issues ?? [] },
         { status: 400 }
       );
     }
-    
-    const {
-      feeId,
-      amount,
-      paymentMethod,
-      receiptNumber,
-      referenceId,
-      paidDate,
-      createdById,
-    } = validation.data;
+
+    type PaymentBody = { feeId: string; amount: number; paymentMethod: "CASH" | "MOBILE_PAYMENT" | "BANK_TRANSFER" | "CHEQUE"; receiptNumber?: string; referenceId?: string; paidDate?: string | Date; createdById?: string };
+    const data = validation.success ? (validation.data as PaymentBody) : undefined;
+    if (!data) return NextResponse.json({ error: "Invalid data" }, { status: 400 });
+    const { feeId, amount, paymentMethod, receiptNumber, referenceId, paidDate, createdById } = data;
     
     // Find the fee record
     const fee = await prisma.fee.findUnique({
@@ -41,8 +39,7 @@ export async function POST(request: NextRequest) {
         { status: 404 }
       );
     }
-    
-    // Check if fee is already paid
+
     if (fee.status === "PAID") {
       return NextResponse.json(
         { error: "Fee is already fully paid" },
@@ -76,9 +73,9 @@ export async function POST(request: NextRequest) {
       },
     });
     
-    // If fee is part of an invoice, update the invoice too
-    if (fee.invoiceId) {
-      await updateInvoiceStatus(fee.invoiceId);
+    const invoiceId = fee.invoiceId;
+    if (invoiceId != null && invoiceId !== '') {
+      await updateInvoiceStatus(invoiceId);
     }
     
     // Create audit trail

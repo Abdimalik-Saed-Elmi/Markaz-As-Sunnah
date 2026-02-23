@@ -45,23 +45,26 @@ interface AttendanceStats {
   longestStreak: number;
 }
 
+const ALL_TIME_VALUE = "__all__";
+
 const StudentAttendance = () => {
-  const [selectedMonth, setSelectedMonth] = useState<string>('');
+  const [selectedMonth, setSelectedMonth] = useState<string>(ALL_TIME_VALUE);
   const [statusFilter, setStatusFilter] = useState<string>('all');
 
+  const monthParam = selectedMonth && selectedMonth !== ALL_TIME_VALUE ? selectedMonth : "";
   const { data: attendance, isLoading } = useQuery({
-    queryKey: ['student-attendance', selectedMonth],
+    queryKey: ['student-attendance', monthParam],
     queryFn: async (): Promise<AttendanceRecord[]> => {
-      const response = await axios.get(`${API}/student/attendance${selectedMonth ? `?month=${selectedMonth}` : ''}`);
+      const response = await axios.get(`${API}/student/attendance${monthParam ? `?month=${monthParam}` : ''}`);
       return response.data;
     },
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
 
   const { data: stats, isLoading: statsLoading } = useQuery({
-    queryKey: ['student-attendance-stats', selectedMonth],
+    queryKey: ['student-attendance-stats', monthParam],
     queryFn: async (): Promise<AttendanceStats> => {
-      const response = await axios.get(`${API}/student/attendance/stats${selectedMonth ? `?month=${selectedMonth}` : ''}`);
+      const response = await axios.get(`${API}/student/attendance/stats${monthParam ? `?month=${monthParam}` : ''}`);
       return response.data;
     },
     staleTime: 5 * 60 * 1000, // 5 minutes
@@ -104,8 +107,8 @@ const StudentAttendance = () => {
     });
   };
 
-  const getMonthOptions = () => {
-    const months = [];
+  const getMonthOptions = (): { value: string; label: string }[] => {
+    const months: { value: string; label: string }[] = [];
     const currentDate = new Date();
     for (let i = 0; i < 12; i++) {
       const date = new Date(currentDate.getFullYear(), currentDate.getMonth() - i, 1);
@@ -141,7 +144,7 @@ const StudentAttendance = () => {
                 <SelectValue placeholder="Select month" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">All Time</SelectItem>
+                <SelectItem value={ALL_TIME_VALUE}>All Time</SelectItem>
                 {monthOptions.map((month) => (
                   <SelectItem key={month.value} value={month.value}>
                     {month.label}

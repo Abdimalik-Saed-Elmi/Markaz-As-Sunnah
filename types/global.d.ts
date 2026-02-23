@@ -12,6 +12,7 @@ declare module "next-auth" {
       id: string;
       email: string;
       role: "superAdmin" | "admin" | "employee" | "finance_manager" | "student" | "parent";
+      branchId?: string | null;
     };
   }
 }

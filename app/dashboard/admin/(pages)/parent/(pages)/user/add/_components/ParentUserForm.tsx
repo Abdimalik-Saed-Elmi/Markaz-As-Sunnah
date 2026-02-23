@@ -38,12 +38,13 @@ const UserRegisterForm = ({ user }: { user?: User }) => {
 
   const isUpdate = !!user;
 
+  type FormRole = "admin" | "teacher" | "student" | "financier" | "parent" | "sponsor";
   const form = useForm<z.infer<typeof createUserSchema>>({
     resolver: zodResolver(createUserSchema),
     defaultValues: {
       parentId: user?.parentId || "",
       email: user?.email || "",
-      role: user?.role || "parent",
+      role: (user?.role === "branchAdmin" ? "admin" : (user?.role as FormRole | undefined)) || "parent",
       password: "",
     },
   });

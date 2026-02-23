@@ -17,6 +17,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ message: "Password has been reset successfully" });
   } catch (error) {
+    console.error("Error resetting password:", error);
     return NextResponse.json({ error: "Invalid or expired token" }, { status: 400 });
   }
 }

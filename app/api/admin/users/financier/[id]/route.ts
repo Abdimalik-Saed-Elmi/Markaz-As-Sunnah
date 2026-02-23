@@ -30,7 +30,7 @@ export async function PATCH(
     // Check if finance manager exists
     const existingFinancier = await prisma.financier.findUnique({
       where: { id },
-      include: { user: true }
+      include: { users: true }
     });
 
     if (!existingFinancier) {
@@ -46,7 +46,7 @@ export async function PATCH(
         where: { email: body.email }
       });
       
-      if (emailExists && emailExists.id !== existingFinancier.user?.id) {
+      if (emailExists && emailExists.id !== existingFinancier.users[0]?.id) {
         return NextResponse.json(
           { error: "Email already in use" },
           { status: 400 }
@@ -67,18 +67,18 @@ export async function PATCH(
       });
 
       // If there's an associated user and email changed, update the user record
-      if (existingFinancier.user && body.email && body.email !== existingFinancier.email) {
+      if (existingFinancier.users[0] && body.email && body.email !== existingFinancier.email) {
         await tx.user.update({
-          where: { financierId: id },
+          where: { id: existingFinancier.users[0].id },
           data: { email: body.email }
         });
       }
 
       // Update password if provided
-      if (existingFinancier.user && body.password) {
+      if (existingFinancier.users[0] && body.password) {
         const hashedPassword = await bcrypt.hash(body.password, 12);
         await tx.user.update({
-          where: { financierId: id },
+          where: { id: existingFinancier.users[0].id },
           data: { password: hashedPassword }
         });
       }
@@ -112,7 +112,7 @@ export async function DELETE(
     // Check if financier exists and include associated user
     const existingFinancier = await prisma.financier.findUnique({
       where: { id },
-      include: { user: true }
+      include: { users: true }
     });
 
     if (!existingFinancier) {
@@ -123,9 +123,9 @@ export async function DELETE(
     }
 
     // If user exists, delete both financier and user in a transaction
-    if (existingFinancier.user) {
+    if (existingFinancier.users[0]) {
       await prisma.$transaction([
-        prisma.user.delete({ where: { id: existingFinancier.user.id } }),
+        prisma.user.delete({ where: { id: existingFinancier.users[0].id } }),
         prisma.financier.delete({ where: { id } })
       ]);
     } else {

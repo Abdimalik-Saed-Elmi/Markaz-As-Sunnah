@@ -183,7 +183,7 @@ const StudentProfile = () => {
                     Active Student
                   </Badge>
                   <Badge variant="outline" className="border-[#dee2e6] text-[#333333]">
-                    {profile?.studentClassroom?.[0]?.classroom.grade.gradeName || 'No Grade'} Grade
+                    {profile?.studentClassroom?.[0]?.classroom.grade.gradeName || 'No Branch'} Branch
                   </Badge>
                 </div>
                 <div className="space-y-3 text-left">
@@ -341,7 +341,7 @@ const StudentProfile = () => {
                       <BookOpen className="w-4 h-4 text-[#28a745]" />
                     </div>
                     <div>
-                      <p className="text-sm font-medium text-[#333333]">Grade Level</p>
+                      <p className="text-sm font-medium text-[#333333]">Branch</p>
                       <p className="text-sm text-gray-600">{profile?.studentClassroom?.[0]?.classroom.grade.gradeName || 'Not assigned'}</p>
                     </div>
                   </div>

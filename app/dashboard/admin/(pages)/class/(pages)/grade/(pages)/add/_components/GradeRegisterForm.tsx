@@ -1,5 +1,4 @@
 "use client";
-import { z } from "zod";
 import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -29,21 +28,42 @@ import { Grade } from "@prisma/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { createGradeSchema } from "@/app/validationSchema/gradeSchema";
 import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
+import { parseApiError } from "@/lib/parseApiError";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
-// Define the form input type based on the grade schema
 type FormValues = {
   gradeName: string;
+  unitId?: string | null;
 };
 
-const GradeRegisterForm = ({ grade }: { grade?: Grade }) => {
+const GradeRegisterForm = ({ grade }: { grade?: Grade & { unitId?: string | null } }) => {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const queryClient = useQueryClient();
+
+  const { data: unitsData } = useQuery({
+    queryKey: ["institution-units"],
+    queryFn: async () => {
+      const res = await fetch(`${API}/admin/units`);
+      const json = await res.json();
+      if (!json.success) throw new Error(json.error || "Failed to fetch units");
+      return json.data as { id: string; name: string; unitType: string; order: number }[];
+    },
+  });
+  const units = unitsData ?? [];
 
   const form = useForm<FormValues>({
     resolver: zodResolver(createGradeSchema),
     defaultValues: {
       gradeName: grade?.gradeName || "",
+      unitId: grade?.unitId ?? null,
     },
   });
 
@@ -51,16 +71,17 @@ const GradeRegisterForm = ({ grade }: { grade?: Grade }) => {
     setLoading(true);
 
     try {
-      const response = grade
-        ? await axios.patch(`${API}/admin/class/grade/${grade.id}`, values)
-        : await axios.post(`${API}/admin/class/grade`, values);
+      const payload = { gradeName: values.gradeName, unitId: values.unitId || null };
+      const response = grade 
+        ? await axios.patch(`${API}/admin/class/grade/${grade.id}`, payload)
+        : await axios.post(`${API}/admin/class/grade`, payload);
       
       queryClient.invalidateQueries({ queryKey: ["grade"] });
-      toast.success(grade ? "Successfully updated grade" : "Successfully created grade");
+      router.refresh();
+      toast.success(grade ? "Successfully updated branch" : "Successfully created branch");
       router.push("/dashboard/admin/class/grade");
-    } catch (error: any) {
-      console.log("error occurred", error);
-      toast.error(error.response?.data?.error || "An error occurred while processing your request");
+    } catch (error: unknown) {
+      toast.error(parseApiError(error));
     } finally {
       setLoading(false);
     }
@@ -84,7 +105,7 @@ const GradeRegisterForm = ({ grade }: { grade?: Grade }) => {
           >
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
           </svg>
-          <span className="font-semibold">Back to grades</span>
+          <span className="font-semibold">Back to branches</span>
         </button>
 
         {!isUpdate && (
@@ -108,11 +129,11 @@ const GradeRegisterForm = ({ grade }: { grade?: Grade }) => {
               </svg>
             </div>
             <CardTitle className="text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-700">
-              {grade ? 'Edit Grade' : 'Create New Grade'}
+              {grade ? 'Edit Branch' : 'Create New Branch'}
             </CardTitle>
           </div>
           <CardDescription className="text-gray-600 mt-3 ml-14 text-lg">
-            {grade ? 'Update the details for this grade' : 'Add a new grade to your school system'}
+            {grade ? 'Update the details for this branch' : 'Add a new branch to your school system'}
           </CardDescription>
         </CardHeader>
 
@@ -127,7 +148,7 @@ const GradeRegisterForm = ({ grade }: { grade?: Grade }) => {
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
                       </svg>
                     </div>
-                    Grade Information
+                    Branch Information
                   </h3>
 
                   <div className="grid gap-6">
@@ -136,14 +157,42 @@ const GradeRegisterForm = ({ grade }: { grade?: Grade }) => {
                       name="gradeName"
                       render={({ field }) => (
                         <FormItem className="transition-all duration-300 ease-in-out transform hover:scale-[1.02] group">
-                          <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200">Grade Name</FormLabel>
+                          <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200">Branch Name</FormLabel>
                           <FormControl>
                             <Input
                               {...field}
-                              placeholder="Enter grade name (e.g., 'Form I', 'Grade 10')"
+                              placeholder="Enter branch name (e.g., 'Form I', 'Form 10')"
                               className="focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 rounded-lg shadow-sm h-12 text-lg"
                             />
                           </FormControl>
+                          <FormMessage className="text-red-500" />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="unitId"
+                      render={({ field }) => (
+                        <FormItem className="transition-all duration-300 ease-in-out transform hover:scale-[1.02] group">
+                          <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200">Institution Unit</FormLabel>
+                          <Select
+                            onValueChange={(v) => field.onChange(v === "none" ? null : v)}
+                            value={field.value === null || field.value === undefined ? "none" : field.value}
+                          >
+                            <FormControl>
+                              <SelectTrigger className="focus:ring-2 focus:ring-indigo-500 rounded-lg h-12 text-lg">
+                                <SelectValue placeholder="Select unit (QURAAN / SCHOOL / UNIVERSITY)" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="none">None</SelectItem>
+                              {units.map((u) => (
+                                <SelectItem key={u.id} value={u.id}>
+                                  {u.name} ({u.unitType})
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
                           <FormMessage className="text-red-500" />
                         </FormItem>
                       )}
@@ -161,21 +210,21 @@ const GradeRegisterForm = ({ grade }: { grade?: Grade }) => {
                   {loading ? (
                     <>
                       <Loader2 className="animate-spin h-5 w-5 mr-3" />
-                      {isUpdate ? "Updating Grade..." : "Creating Grade..."}
+                      {isUpdate ? "Updating Branch..." : "Creating Branch..."}
                     </>
                   ) : isUpdate ? (
                     <>
                       <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                       </svg>
-                      Update Grade
+                      Update Branch
                     </>
                   ) : (
                     <>
                       <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
                       </svg>
-                      Create Grade
+                      Create Branch
                     </>
                   )}
                 </Button>

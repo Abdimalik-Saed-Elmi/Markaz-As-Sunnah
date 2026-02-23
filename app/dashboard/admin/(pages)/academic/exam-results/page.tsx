@@ -335,7 +335,7 @@ export default function AdminExamResultsPage() {
     const doc = new jsPDF({ format: "a4", unit: "mm" }) as jsPDF & {
       lastAutoTable?: { finalY: number };
     };
-    
+
     // Set document properties
     doc.setProperties({
       title: `Exam Results - ${studentData.firstName} ${studentData.lastName}`,
@@ -345,15 +345,15 @@ export default function AdminExamResultsPage() {
 
     // Add background pattern
     addBackgroundPattern(doc);
-    
+
     // Load school logo
     const img = new Image();
-    img.src = "/logo.jpg";
+    img.src = "/logo.png";
 
     img.onload = function () {
       // Header section
       doc.addImage(img, "JPEG", 14, 15, 40, 20);
-      
+
       // Add professional divider line
       doc.setDrawColor(0, 123, 255);
       doc.setLineWidth(0.5);
@@ -364,12 +364,12 @@ export default function AdminExamResultsPage() {
       doc.setFontSize(24);
       doc.setTextColor(0, 62, 120);
       doc.text("EXAM RESULTS", 196, 25, { align: "right" });
-      
+
       doc.setFontSize(10);
       doc.setFont("helvetica", "normal");
       doc.setTextColor(70, 70, 70);
       doc.text(selectedExamData.name, 196, 32, { align: "right" });
-      
+
       // School details
       doc.setFont("helvetica", "bold");
       doc.setFontSize(12);
@@ -381,7 +381,7 @@ export default function AdminExamResultsPage() {
       doc.text("Quality Education", 14, 64);
       doc.text("Phone: +123 456 7890", 14, 70);
       doc.text("Email: info@school.com", 14, 76);
-      
+
       // Exam and student details section
       const rightColX = 120;
       doc.setFont("helvetica", "bold");
@@ -390,23 +390,23 @@ export default function AdminExamResultsPage() {
       doc.text("EXAM DATE:", rightColX, 58);
       doc.text("ACADEMIC YEAR:", rightColX, 64);
       doc.text("CLASS:", rightColX, 70);
-      
+
       doc.setFont("helvetica", "normal");
       doc.text(formatDate(new Date(results[0].submittedAt)), rightColX + 35, 58);
       doc.text(selectedExamData.academicYear, rightColX + 35, 64);
       doc.text(`${selectedClassroomData.grade.gradeName} - ${selectedClassroomData.className}`, rightColX + 35, 70);
-      
+
       // Student information section
       doc.setFontSize(12);
       doc.setTextColor(0, 62, 120);
       doc.setFont("helvetica", "bold");
       doc.text("STUDENT INFORMATION", 14, 95);
-      
+
       // Add subtle line below the title
       doc.setDrawColor(220, 220, 220);
       doc.setLineWidth(0.3);
       doc.line(14, 97, 196, 97);
-      
+
       autoTable(doc, {
         startY: 105,
         body: [
@@ -428,17 +428,17 @@ export default function AdminExamResultsPage() {
       doc.setTextColor(0, 62, 120);
       doc.setFont("helvetica", "bold");
       doc.text("PERFORMANCE SUMMARY", 14, 150);
-      
+
       // Add subtle line below the title
       doc.setDrawColor(220, 220, 220);
       doc.setLineWidth(0.3);
       doc.line(14, 152, 196, 152);
-      
+
       autoTable(doc, {
         startY: 160,
         head: [["Metric", "Value"]],
         body: [
-          ["Total Score", `${calculateTotalScore()}`], 
+          ["Total Score", `${calculateTotalScore()}`],
           ["Total Possible", `${calculateTotalMaxScore()}`],
           ["Percentage", `${calculatePercentage().toFixed(1)}%`],
           ["Average Score", `${calculateAverageScore().toFixed(1)}`],
@@ -473,12 +473,12 @@ export default function AdminExamResultsPage() {
       doc.setTextColor(0, 62, 120);
       doc.setFont("helvetica", "bold");
       doc.text("SUBJECT RESULTS", 14, resultsTableY);
-      
+
       // Add subtle line below the title
       doc.setDrawColor(220, 220, 220);
       doc.setLineWidth(0.3);
       doc.line(14, resultsTableY + 2, 196, resultsTableY + 2);
-      
+
       // Prepare results data for table
       const resultsData = results.map(result => [
         result.examSubject.classroomSubject.subject.subjectName,
@@ -521,11 +521,11 @@ export default function AdminExamResultsPage() {
           fillColor: [248, 248, 248],
         },
       });
-      
+
       // Footer with subtle design
       const pageHeight = doc.internal.pageSize.height;
       const footerY = (doc.lastAutoTable?.finalY || pageHeight - 60) + 15;
-      
+
       // Check if we need a new page for signature and footer
       if (footerY > pageHeight - 50) {
         doc.addPage();
@@ -533,29 +533,29 @@ export default function AdminExamResultsPage() {
         doc.setTextColor(100, 100, 100);
         doc.text("Continued from previous page", 105, 20, { align: "center" });
       }
-      
+
       // Add signature section
       const signatureY = Math.min(footerY, pageHeight - 60);
       doc.setDrawColor(200, 200, 200);
       doc.setLineWidth(0.5);
-      
+
       // Principal signature
       doc.line(30, signatureY + 20, 90, signatureY + 20);
       doc.setFontSize(10);
       doc.setTextColor(70, 70, 70);
       doc.text("Principal's Signature", 60, signatureY + 28, { align: "center" });
-      
+
       // School Stamp 
       doc.line(120, signatureY + 20, 180, signatureY + 20);
       doc.text("Stamp Coordinator", 150, signatureY + 28, { align: "center" });
-      
-      
-      
-      
+
+
+
+
       // Awesome footer with gradient and professional design
       const finalFooterY = pageHeight - 25;
       drawGradientRect(doc, 0, finalFooterY, 210, 10, [50, 50, 50, 0.8], [100, 100, 100, 0.8]);
-      
+
       doc.setFontSize(8);
       doc.setTextColor(255, 255, 255);
       doc.text(
@@ -564,7 +564,7 @@ export default function AdminExamResultsPage() {
       );
       doc.setTextColor(220, 220, 220);
       doc.text(`Generated: ${new Date().toLocaleString()} | Doc ID: SMS-${Math.random().toString(36).substring(2, 10).toUpperCase()}`, 196, pageHeight - 8, { align: "right" });
-      
+
       // Save the PDF
       const fileName = `exam_results_${studentData.firstName}_${studentData.lastName}_${new Date().toISOString().split('T')[0]}.pdf`;
       doc.save(fileName);
@@ -573,10 +573,10 @@ export default function AdminExamResultsPage() {
 
   // Helper functions
   function formatDate(date: Date): string {
-    return date.toLocaleDateString('en-US', { 
-      year: 'numeric', 
-      month: 'short', 
-      day: 'numeric' 
+    return date.toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric'
     });
   }
 
@@ -584,16 +584,16 @@ export default function AdminExamResultsPage() {
     // Add subtle background watermark/pattern
     doc.setFillColor(250, 250, 252);
     doc.rect(0, 0, 210, 297, "F");
-    
+
     doc.setFillColor(248, 249, 250);
-    
+
     // Create subtle diagonal pattern
     for (let i = 0; i < 15; i++) {
       for (let j = 0; j < 20; j++) {
         doc.circle(i * 20 - 10, j * 20 - 10, 0.5, "F");
       }
     }
-    
+
     // Add very faded watermark text
     doc.setTextColor(248, 248, 248);
     doc.setFontSize(70);
@@ -606,14 +606,14 @@ export default function AdminExamResultsPage() {
     // Simulate gradient by drawing multiple rectangles with color transition
     const steps = 20;
     const stepWidth = w / steps;
-    
+
     for (let i = 0; i < steps; i++) {
       const ratio = i / steps;
       const r = Math.floor(color1[0] + (color2[0] - color1[0]) * ratio);
       const g = Math.floor(color1[1] + (color2[1] - color1[1]) * ratio);
       const b = Math.floor(color1[2] + (color2[2] - color1[2]) * ratio);
       const a = color1[3] !== undefined ? color1[3] + ((color2[3] || 1) - (color1[3] || 1)) * ratio : 1;
-      
+
       doc.setFillColor(r, g, b);
       doc.rect(x + i * stepWidth, y, stepWidth + 0.5, h, 'F');
     }
@@ -623,15 +623,15 @@ export default function AdminExamResultsPage() {
     // Mock QR code for now
     doc.setFillColor(240, 240, 240);
     doc.rect(x, y, size, size, "F");
-    
+
     doc.setDrawColor(100, 100, 100);
     doc.setLineWidth(0.5);
     doc.rect(x, y, size, size, "S");
-    
+
     // Draw fake QR pattern
     const cellSize = size / 10;
     doc.setFillColor(50, 50, 50);
-    
+
     for (let i = 0; i < 10; i++) {
       for (let j = 0; j < 10; j++) {
         if (Math.random() > 0.6) {
@@ -647,26 +647,26 @@ export default function AdminExamResultsPage() {
     doc.setLineWidth(0.5);
     doc.circle(x, y, radius, "S");
     doc.circle(x, y, radius - 3, "S");
-    
+
     doc.setFontSize(5);
     doc.setTextColor(0, 62, 120);
-    
+
     // Draw text in a circle pattern
     const text = "• SCHOOL • MANAGEMENT • SYSTEM • OFFICIAL • SEAL •";
     const chars = text.split('');
     const angleStep = (2 * Math.PI) / chars.length;
-    
+
     for (let i = 0; i < chars.length; i++) {
       const angle = i * angleStep;
-      const charX = x + (radius - 1.5) * Math.cos(angle - Math.PI/2);
-      const charY = y + (radius - 1.5) * Math.sin(angle - Math.PI/2);
-      
-      doc.text(chars[i], charX, charY, { 
-        align: "center", 
-        angle: (angle * 180 / Math.PI) 
+      const charX = x + (radius - 1.5) * Math.cos(angle - Math.PI / 2);
+      const charY = y + (radius - 1.5) * Math.sin(angle - Math.PI / 2);
+
+      doc.text(chars[i], charX, charY, {
+        align: "center",
+        angle: (angle * 180 / Math.PI)
       });
     }
-    
+
     // Draw school initials in center
     doc.setFontSize(10);
     doc.setFont("helvetica", "bold");
@@ -1084,7 +1084,7 @@ export default function AdminExamResultsPage() {
                   </CardContent>
                 </Card>
               </div>
-              
+
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -1125,7 +1125,7 @@ export default function AdminExamResultsPage() {
                   ))}
                 </TableBody>
               </Table>
-              
+
               <div className="flex justify-end">
                 <Button variant="outline" onClick={generateExamResultsPDF}>
                   <Download className="mr-2 h-4 w-4" />

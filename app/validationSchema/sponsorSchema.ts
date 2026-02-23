@@ -9,7 +9,7 @@ export const sponsorSchema = z.object({
   address: z.string().optional(),
   organization: z.string().optional(),
   sponsorType: z.enum(["INDIVIDUAL", "ORGANIZATION", "GOVERNMENT", "RELIGIOUS"]).default("INDIVIDUAL"),
-  maxStudents: z.number().min(1).max(100).optional(),
+  maxStudents: z.number().min(0).max(100).optional(),
   monthlyBudget: z.number().min(0).optional(),
   totalBudget: z.number().min(0).optional(),
   notes: z.string().optional(),

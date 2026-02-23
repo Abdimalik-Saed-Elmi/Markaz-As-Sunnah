@@ -19,6 +19,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { ArrowLeft, Save, Users, Calendar, DollarSign, User, Building2 } from "lucide-react";
 import Link from "next/link";
 import { format } from "date-fns";
+import { parseApiError } from "@/lib/parseApiError";
 
 export default function AssignStudentToSponsorPage() {
   const router = useRouter();
@@ -67,14 +68,15 @@ console.log('studentsData', studentsData)
       const response = await axios.post(`${API}/admin/sponsor/assign`, data);
       return response.data;
     },
-    onSuccess: (data) => {
-      toast.success("Student assigned to sponsor successfully!");
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["sponsor-assignments"] });
       queryClient.invalidateQueries({ queryKey: ["sponsors"] });
+      router.refresh();
+      toast.success("Student assigned to sponsor successfully!");
       router.push("/dashboard/admin/sponsor/assignments");
     },
-    onError: (error: any) => {
-      toast.error(error.response?.data?.error || "Failed to assign student to sponsor");
+    onError: (error: unknown) => {
+      toast.error(parseApiError(error));
     },
   });
 
@@ -366,9 +368,6 @@ console.log('studentsData', studentsData)
                 <div className="text-sm">
                   <div><strong>Type:</strong> {selectedSponsor.sponsorType}</div>
                   <div><strong>Status:</strong> {selectedSponsor.status}</div>
-                  {selectedSponsor.maxStudents && (
-                    <div><strong>Max Students:</strong> {selectedSponsor.maxStudents}</div>
-                  )}
                   {selectedSponsor.monthlyBudget && (
                     <div><strong>Monthly Budget:</strong> ${selectedSponsor.monthlyBudget}</div>
                   )}

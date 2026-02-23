@@ -33,16 +33,16 @@ const GradeIdSelect = ({ control }: GradeIdSelectProps) => {
     if (isLoading) {
         return (
             <FormItem>
-                <FormLabel>Choose Grade</FormLabel>
+                <FormLabel>Choose Branch</FormLabel>
                 <Select>
                     <SelectTrigger>
-                        <SelectValue placeholder="Loading grade..." />
+                        <SelectValue placeholder="Loading branch..." />
                     </SelectTrigger>
                 </Select>
             </FormItem>
         );
     }
-    if (isError) return <p>Failed to load grade.</p>;
+    if (isError) return <p>Failed to load branch.</p>;
 
     return (
         <Controller
@@ -50,10 +50,10 @@ const GradeIdSelect = ({ control }: GradeIdSelectProps) => {
             name='gradeId'
             render={({ field }) => (
                 <FormItem className="transition-all duration-300 ease-in-out transform hover:scale-[1.02] group">
-                    <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200">Grade</FormLabel>
+                    <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200">Branch</FormLabel>
                     <Select value={field.value} onValueChange={field.onChange}>
                         <SelectTrigger>
-                            <SelectValue placeholder="Choose grade" />
+                            <SelectValue placeholder="Choose branch" />
                         </SelectTrigger>
                         <SelectContent>
                             {

@@ -30,7 +30,7 @@ export async function PATCH(
     // Check if admin exists
     const existingAdmin = await prisma.admin.findUnique({
       where: { id },
-      include: { user: true }
+      include: { users: true }
     });
 
     if (!existingAdmin) {
@@ -53,18 +53,18 @@ export async function PATCH(
       });
 
       // If there's an associated user and email changed, update the user record
-      if (existingAdmin.user && body.email && body.email !== existingAdmin.email) {
+      if (existingAdmin.users[0] && body.email && body.email !== existingAdmin.email) {
         await tx.user.update({
-          where: { adminId: id },
+          where: { id: existingAdmin.users[0].id },
           data: { email: body.email }
         });
       }
 
       // Update password if provided
-      if (existingAdmin.user && body.password) {
+      if (existingAdmin.users[0] && body.password) {
         const hashedPassword = await bcrypt.hash(body.password, 12);
         await tx.user.update({
-          where: { adminId: id },
+          where: { id: existingAdmin.users[0].id },
           data: { password: hashedPassword }
         });
       }
@@ -99,7 +99,7 @@ export async function DELETE(
     // Check if admin exists and include associated user
     const existingAdmin = await prisma.admin.findUnique({
       where: { id },
-      include: { user: true }
+      include: { users: true }
     });
 
     if (!existingAdmin) {
@@ -110,9 +110,9 @@ export async function DELETE(
     }
 
     // Delete both admin and user in a transaction if user exists
-    if (existingAdmin.user) {
+    if (existingAdmin.users[0]) {
       await prisma.$transaction([
-        prisma.user.delete({ where: { id: existingAdmin.user.id } }),
+        prisma.user.delete({ where: { id: existingAdmin.users[0].id } }),
         prisma.admin.delete({ where: { id } })
       ]);
     } else {

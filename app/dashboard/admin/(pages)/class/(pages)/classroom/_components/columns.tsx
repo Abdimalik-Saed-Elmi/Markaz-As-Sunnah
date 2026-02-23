@@ -94,7 +94,7 @@ export const columns: ColumnDef<Classroom>[] = [
   },
   {
     accessorKey: "grade",
-    header: "Grade",
+    header: "Branch",
     cell: ({ row }) => (
       <div className="flex items-center">
         <div className="w-full">

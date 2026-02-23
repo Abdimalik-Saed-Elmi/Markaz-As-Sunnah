@@ -1,15 +1,26 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { assignFeeSchema } from '@/app/validationSchema/feeSchema';
 import prisma from '@/prisma/client';
+import { alwaysFeesDisabledResponse } from "@/lib/systemSettings";
 
 export async function POST(req: NextRequest) {
+  const res = alwaysFeesDisabledResponse();
+  return NextResponse.json(res.json, { status: res.status });
   try {
     const body = await req.json();
     const parsed = assignFeeSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ error: parsed.error.errors }, { status: 400 });
+      return NextResponse.json(
+        { error: parsed.error?.errors ?? "Validation failed" },
+        { status: 400 }
+      );
     }
-    const { studentId, amount, academicPeriodId, effectiveFrom, effectiveTo, feeType } = parsed.data;
+    const data = parsed.success ? parsed.data : undefined;
+    if (!data) {
+      return NextResponse.json({ error: "Invalid data" }, { status: 400 });
+    }
+    const { studentId, amount, academicPeriodId, effectiveFrom, effectiveTo, feeType } = data as z.infer<typeof assignFeeSchema>;
     const studentFee = await prisma.studentFee.upsert({
       where: {
         studentId_feeType_academicPeriodId_effectiveFrom: {
@@ -41,7 +52,8 @@ export async function POST(req: NextRequest) {
     });
 
     return NextResponse.json(studentFee);
-  } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : error }, { status: 500 });
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : String(error);
+    return NextResponse.json({ error: msg }, { status: 500 });
   }
 }

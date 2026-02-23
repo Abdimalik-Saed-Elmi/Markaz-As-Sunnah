@@ -18,6 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { ArrowLeft, Save, User, Building2 } from "lucide-react";
 import Link from "next/link";
+import { parseApiError } from "@/lib/parseApiError";
 
 export default function AddSponsorPage() {
   const router = useRouter();
@@ -34,9 +35,9 @@ export default function AddSponsorPage() {
       address: "",
       organization: "",
       sponsorType: "INDIVIDUAL",
-      maxStudents: undefined,
-      monthlyBudget: undefined,
-      totalBudget: undefined,
+      maxStudents: 0,
+      monthlyBudget: 0,
+      totalBudget: 0,
       notes: "",
       status: "ACTIVE",
     },
@@ -44,7 +45,8 @@ export default function AddSponsorPage() {
 
   const createSponsorMutation = useMutation({
     mutationFn: async (data: z.infer<typeof sponsorSchema>) => {
-      const response = await axios.post(`${API}/admin/sponsor`, data);
+      const payload = { ...data, maxStudents: data.maxStudents ?? 0 };
+      const response = await axios.post(`${API}/admin/sponsor`, payload);
       return response.data;
     },
     onSuccess: (data) => {
@@ -52,8 +54,8 @@ export default function AddSponsorPage() {
       queryClient.invalidateQueries({ queryKey: ["sponsors"] });
       router.push("/dashboard/admin/sponsor");
     },
-    onError: (error: any) => {
-      toast.error(error.response?.data?.error || "Failed to create sponsor");
+    onError: (error: unknown) => {
+      toast.error(parseApiError(error));
     },
   });
 
@@ -176,7 +178,7 @@ export default function AddSponsorPage() {
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Sponsor Type</FormLabel>
-                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <Select onValueChange={field.onChange} value={field.value ?? "INDIVIDUAL"}>
                             <FormControl>
                               <SelectTrigger>
                                 <SelectValue placeholder="Select sponsor type" />
@@ -208,26 +210,8 @@ export default function AddSponsorPage() {
                     />
                   </div>
 
-                  {/* Budget and Limits */}
+                  {/* Budget */}
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <FormField
-                      control={form.control}
-                      name="maxStudents"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Max Students</FormLabel>
-                          <FormControl>
-                            <Input
-                              type="number"
-                              placeholder="0"
-                              {...field}
-                              onChange={(e) => field.onChange(e.target.value ? parseInt(e.target.value) : undefined)}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
                     <FormField
                       control={form.control}
                       name="monthlyBudget"
@@ -238,9 +222,10 @@ export default function AddSponsorPage() {
                             <Input
                               type="number"
                               step="0.01"
+                              min={0}
                               placeholder="0.00"
-                              {...field}
-                              onChange={(e) => field.onChange(e.target.value ? parseFloat(e.target.value) : undefined)}
+                              value={field.value ?? 0}
+                              onChange={(e) => field.onChange(e.target.value === "" ? 0 : parseFloat(e.target.value))}
                             />
                           </FormControl>
                           <FormMessage />
@@ -257,9 +242,33 @@ export default function AddSponsorPage() {
                             <Input
                               type="number"
                               step="0.01"
+                              min={0}
                               placeholder="0.00"
-                              {...field}
-                              onChange={(e) => field.onChange(e.target.value ? parseFloat(e.target.value) : undefined)}
+                              value={field.value ?? 0}
+                              onChange={(e) => field.onChange(e.target.value === "" ? 0 : parseFloat(e.target.value))}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="maxStudents"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Max Students</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              min={0}
+                              max={100}
+                              placeholder="0"
+                              value={field.value ?? 0}
+                              onChange={(e) => {
+                                const v = e.target.value;
+                                field.onChange(v === "" ? 0 : parseInt(v, 10) || 0);
+                              }}
                             />
                           </FormControl>
                           <FormMessage />
@@ -288,7 +297,7 @@ export default function AddSponsorPage() {
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Status</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <Select onValueChange={field.onChange} value={field.value ?? "ACTIVE"}>
                           <FormControl>
                             <SelectTrigger>
                               <SelectValue placeholder="Select status" />

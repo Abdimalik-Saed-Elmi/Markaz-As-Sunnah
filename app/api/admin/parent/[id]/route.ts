@@ -4,14 +4,18 @@ import {
   updateParentSchema,
   parentIdSchema,
 } from "@/app/validationSchema/parentSchema";
+import { parseJsonBody, handlePrismaError, hasPayload } from "@/lib/apiHelpers";
 
 // PATCH: Update an existing parent
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const parsed = await parseJsonBody(request);
+  if ("response" in parsed) return parsed.response;
+  const body = parsed.body;
+
   try {
-    const body = await request.json();
     const { id } = await params;
 
     // Validate the body with the update schema
@@ -30,25 +34,27 @@ export async function PATCH(
       return NextResponse.json({ error: "Parent not found" }, { status: 404 });
     }
 
-    // Update the parent
+    const d = validation.data;
     const updatedParent = await prisma.parent.update({
       where: { id },
       data: {
-        firstName: body.firstName,
-        lastName: body.lastName,
-        phone: body.phone,
-        email: body.email || null,
-        occupation: body.occupation || null,
+        firstName: d.firstName,
+        lastName: d.lastName,
+        phone: d.phone,
+        email: (d.email && d.email.trim()) ? d.email : null,
+        occupation: d.occupation ?? null,
       },
     });
 
+    if (!hasPayload(updatedParent)) {
+      return NextResponse.json(
+        { error: "No data returned from server." },
+        { status: 500 }
+      );
+    }
     return NextResponse.json(updatedParent, { status: 200 });
   } catch (error) {
-    console.error("Error updating parent:", error);
-    return NextResponse.json(
-      { error: "Failed to update parent" },
-      { status: 500 }
-    );
+    return handlePrismaError(error);
   }
 }
 
@@ -71,7 +77,7 @@ export async function DELETE(
       where: { id },
       include: {
         students: true,
-        user: true,
+        users: true,
       },
     });
 
@@ -95,9 +101,9 @@ export async function DELETE(
     }
 
     // Delete associated user account if it exists
-    if (existingParent.user) {
+    if (existingParent.users[0]) {
       await prisma.user.delete({
-        where: { id: existingParent.user.id },
+        where: { id: existingParent.users[0].id },
       });
     }
 
@@ -111,10 +117,6 @@ export async function DELETE(
       { status: 200 }
     );
   } catch (error) {
-    console.error("Error deleting parent:", error);
-    return NextResponse.json(
-      { error: "Failed to delete parent" },
-      { status: 500 }
-    );
+    return handlePrismaError(error);
   }
 }

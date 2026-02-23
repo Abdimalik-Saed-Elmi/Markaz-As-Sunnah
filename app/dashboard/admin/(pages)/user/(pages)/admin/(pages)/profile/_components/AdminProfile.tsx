@@ -18,10 +18,11 @@ interface Admin {
     email: string;
     createdAt: string;
     updatedAt: string;
-    user: User;
+    users?: User[];
 }
 
 const AdminProfile = ({ admin }: { admin: any }) => {
+    const user = admin.users?.[0];
     return (
         <div className="flex flex-col md:flex-row gap-6 p-6 bg-gray-100 rounded-lg shadow-lg">
             {/* Left Section */}
@@ -45,7 +46,7 @@ const AdminProfile = ({ admin }: { admin: any }) => {
                             
                             <div className="flex justify-center gap-2">
                                 <span className="px-3 py-1 text-xs font-medium bg-blue-100 text-blue-800 rounded-full">
-                                    {admin.user.role}
+                                    {user?.role ?? "—"}
                                 </span>
                             </div>
 
@@ -95,7 +96,7 @@ const AdminProfile = ({ admin }: { admin: any }) => {
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div className="space-y-2">
                                 <p className="text-sm text-gray-500">User ID</p>
-                                <p className="font-medium">{admin.user.id}</p>
+                                <p className="font-medium">{user?.id ?? "—"}</p>
                             </div>
                             <div className="space-y-2">
                                 <p className="text-sm text-gray-500">Admin ID</p>
@@ -112,14 +113,14 @@ const AdminProfile = ({ admin }: { admin: any }) => {
                             <div className="space-y-2">
                                 <p className="text-sm text-gray-500">Email Verified</p>
                                 <p className="font-medium">
-                                    <span className={`px-2 py-1 text-xs rounded-full ${admin.user.emailVerified ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}`}>
-                                        {admin.user.emailVerified ? 'Verified' : 'Not Verified'}
+                                    <span className={`px-2 py-1 text-xs rounded-full ${user?.emailVerified ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}`}>
+                                        {user?.emailVerified ? 'Verified' : 'Not Verified'}
                                     </span>
                                 </p>
                             </div>
                             <div className="space-y-2">
                                 <p className="text-sm text-gray-500">Last Updated</p>
-                                <p className="font-medium">{new Date(admin.user.updatedAt).toLocaleString()}</p>
+                                <p className="font-medium">{user ? new Date(user.updatedAt).toLocaleString() : "—"}</p>
                             </div>
                         </div>
                     </CardContent>

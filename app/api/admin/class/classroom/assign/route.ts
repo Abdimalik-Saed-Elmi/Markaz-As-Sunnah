@@ -3,7 +3,7 @@ import prisma from "@/prisma/client";
 import {
   createStudentsClassroomSchema,
 } from "@/app/validationSchema/studentClassroomMulti";
-
+import { checkEnrollmentProgression } from "@/lib/enrollmentProgression";
 
 export async function POST(request: NextRequest) {
   try {
@@ -14,26 +14,32 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(validation.error.format(), { status: 400 });
     }
 
-    // Find existing student-classroom assignments
+    // Filter out students who are already assigned
     const existingAssignments = await prisma.studentClassroom.findMany({
       where: {
         classroomId: body.classroomId,
-        studentId: {
-          in: body.studentId
-        }
+        studentId: { in: body.studentId },
       },
-      select: {
-        studentId: true
-      }
+      select: { studentId: true },
     });
-
-    // Get IDs of students already in the classroom
-    const existingStudentIds = new Set(existingAssignments.map(a => a.studentId));
-
-    // Filter out students who are already assigned
+    const existingStudentIds = new Set(existingAssignments.map((a) => a.studentId));
     const studentsToAssign = body.studentId.filter(
       (studentId: string) => !existingStudentIds.has(studentId)
     );
+
+    // Enforce unit progression for each student
+    for (const studentId of studentsToAssign) {
+      const progressionError = await checkEnrollmentProgression(
+        studentId,
+        body.classroomId
+      );
+      if (progressionError) {
+        return NextResponse.json(
+          { error: progressionError.error },
+          { status: progressionError.status }
+        );
+      }
+    }
 
     // Create assignments only for students not already in the classroom
     const studentClassrooms = await prisma.$transaction(

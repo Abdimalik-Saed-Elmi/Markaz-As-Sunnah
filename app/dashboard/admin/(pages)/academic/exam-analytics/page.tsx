@@ -151,7 +151,7 @@ export default function ExamAnalyticsPage() {
               <TabsList>
                 <TabsTrigger value="overview">Overview</TabsTrigger>
                 <TabsTrigger value="subjects">Subject Performance</TabsTrigger>
-                <TabsTrigger value="grades">Grade Distribution</TabsTrigger>
+                <TabsTrigger value="grades">Branch Distribution</TabsTrigger>
               </TabsList>
 
               <TabsContent value="overview" className="space-y-4">
@@ -213,7 +213,7 @@ export default function ExamAnalyticsPage() {
               <TabsContent value="grades">
                 <Card>
                   <CardHeader>
-                    <CardTitle>Grade Distribution</CardTitle>
+                    <CardTitle>Branch Distribution</CardTitle>
                   </CardHeader>
                   <CardContent>
                     <div className="h-[400px]">

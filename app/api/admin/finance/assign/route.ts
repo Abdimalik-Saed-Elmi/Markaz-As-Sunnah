@@ -1,26 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { assignFeeSchema } from '@/app/validationSchema/feeSchema';
 import prisma from '@/prisma/client';
+import { alwaysFeesDisabledResponse } from "@/lib/systemSettings";
 
 export async function POST(req: NextRequest) {
+  const res = alwaysFeesDisabledResponse();
+  return NextResponse.json(res.json, { status: res.status });
   try {
     const body = await req.json();
     const parsed = assignFeeSchema.safeParse(body);
     
     if (!parsed.success) {
-      return NextResponse.json({ error: parsed.error.errors }, { status: 400 });
+      return NextResponse.json({ error: parsed.error?.errors ?? [] }, { status: 400 });
     }
-
-    const { 
-      studentId, 
-      amount, 
-      feeType, 
-      description, 
-      effectiveFrom, 
-      effectiveTo, 
-      isActive,
-      academicPeriodId 
-    } = parsed.data;
+    const data = parsed.success ? (parsed.data as z.infer<typeof assignFeeSchema>) : undefined;
+    if (!data) return NextResponse.json({ error: "Invalid data" }, { status: 400 });
+    const { studentId, amount, feeType, description, effectiveFrom, effectiveTo, isActive, academicPeriodId } = data;
 
     // Validate that the academic period exists
     const academicPeriod = await prisma.academicPeriod.findUnique({
@@ -107,16 +103,16 @@ export async function POST(req: NextRequest) {
       message: `${feeType.toLowerCase()} fee successfully assigned to student`
     });
 
-  } catch (error) {
-    console.error('Error assigning student fee:', error || 'Unknown error');
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Internal server error' }, 
-      { status: 500 }
-    );
+  } catch (error: unknown) {
+    console.error('Error assigning student fee:', error ?? 'Unknown error');
+    const msg = error instanceof Error ? error.message : 'Internal server error';
+    return NextResponse.json({ error: msg }, { status: 500 });
   }
 }
 
 export async function GET(req: NextRequest) {
+  const res = alwaysFeesDisabledResponse();
+  return NextResponse.json(res.json, { status: res.status });
   try {
     const { searchParams } = new URL(req.url);
     const studentId = searchParams.get('studentId');
@@ -200,11 +196,9 @@ export async function GET(req: NextRequest) {
       total: studentFees.length
     });
 
-  } catch (error) {
-    console.error('Error fetching student fees:', error || 'Unknown error');
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Internal server error' }, 
-      { status: 500 }
-    );
+  } catch (error: unknown) {
+    console.error('Error fetching student fees:', error ?? 'Unknown error');
+    const msg = error instanceof Error ? error.message : 'Internal server error';
+    return NextResponse.json({ error: msg }, { status: 500 });
   }
 }

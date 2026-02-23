@@ -1,16 +1,19 @@
-import React from 'react'
-import prisma from '@/prisma/client';
-import StudentProfile from '../_components/StudentProfile';
+import React from "react";
+import prisma from "@/prisma/client";
+import StudentProfile from "../_components/StudentProfile";
 
-const userViewId = async ({ params }: { params: Promise<{ id: string }> }) => {
+const UserViewId = async ({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) => {
   const { id } = await params;
 
-  let user;
   try {
-    user = await prisma.student.findUnique({
-      where: { id: id },
+    const user = await prisma.student.findUnique({
+      where: { id },
       include: {
-        user: true,
+        users: true,
         studentClassroom: {
           include: {
             classroom: {
@@ -18,7 +21,7 @@ const userViewId = async ({ params }: { params: Promise<{ id: string }> }) => {
                 grade: true,
               },
             },
-          }
+          },
         },
         fees: true,
         parent: true,
@@ -27,29 +30,31 @@ const userViewId = async ({ params }: { params: Promise<{ id: string }> }) => {
             classroom: true,
             assignedBy: true,
             student: true,
-          }
+          },
         },
         borrowedBooks: true,
         examResults: true,
-      }
+      },
     });
-  } catch (err) {
-    console.error('error', err);
-    // Do not set user to null or undefined here
-  }
-  // If user is not found, return a valid React element
-  if (!user) {
+
+    if (!user) {
+      return <div>not found</div>;
+    }
+
     return (
       <div>
-        not found
+        <StudentProfile student={user} />
       </div>
     );
-  }
-  return (
-    <div>
-      <StudentProfile student={user} />
-    </div>
-  )
-}
+  } catch (err: unknown) {
+    // ✅ prevents "payload must be object, received null"
+    console.error(
+      "Student profile error:",
+      err instanceof Error ? err.message : String(err)
+    );
 
-export default userViewId
+    return <div>Something went wrong</div>;
+  }
+};
+
+export default UserViewId;

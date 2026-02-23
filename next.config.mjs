@@ -4,7 +4,10 @@ const nextConfig = {
       ignoreDuringBuilds: true, // This will disable ESLint during the build process
     },
   images: {
-    domains: ['ui-avatars.com', 'res.cloudinary.com'], // Add the hostname here
+    remotePatterns: [
+      { protocol: 'https', hostname: 'res.cloudinary.com' },
+      { protocol: 'https', hostname: 'ui-avatars.com' },
+    ],
   },
 };
 

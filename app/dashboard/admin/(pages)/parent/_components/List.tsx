@@ -8,6 +8,8 @@ import Loading from "@/app/loading";
 import Link from "next/link";
 import { DataTable } from "@/components/ui/dataTable";
 import { columns } from "./columns";
+import { BilingualText } from "@/app/dashboard/_components/BilingualText";
+import { t } from "@/lib/i18n/bilingual";
 
 export default function List() {
   const { data, isError, isLoading } = useQuery({
@@ -22,16 +24,24 @@ export default function List() {
   }
 
   if (isError) {
-    return <div>Error loading data</div>;
+    return (
+      <div className="my-4 p-4">
+        <BilingualText {...t.common.errorLoading} as="div" />
+      </div>
+    );
   }
 
   return (
     <div className="my-4 space-y-4 sm:p-6 lg:p-2">
       <div className="flex justify-between items-center">
-        <h1 className="font-bold text-2xl">Parent</h1>
+        <h1 className="font-bold text-2xl">
+          <BilingualText {...t.sidebar.parent} as="span" />
+        </h1>
         <div className="flex gap-2">
           <Link href={"/dashboard/admin/parent/add"}>
-            <Button variant={"default"}>Add Parent</Button>
+            <Button variant={"default"}>
+              <BilingualText {...t.pages.addParent} as="span" />
+            </Button>
           </Link>
         </div>
       </div>

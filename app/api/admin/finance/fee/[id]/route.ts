@@ -1,15 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import prisma from "@/prisma/client";
 import { updateFeeSchema } from "@/app/validationSchema/financialSchema";
+import { alwaysFeesDisabledResponse } from "@/lib/systemSettings";
 
-// GET: Fetch a specific fee
+// GET: Fetch a specific fee (disabled - donations only)
 export async function GET(
- request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const res = alwaysFeesDisabledResponse();
+  return NextResponse.json(res.json, { status: res.status });
   try {
-        const { id } = await params;
-;
+    const { id } = await params;
 
     const fee = await prisma.fee.findUnique({
       where: { id },
@@ -44,38 +47,38 @@ export async function GET(
   }
 }
 
-// PUT: Update a fee
+// PUT: Update a fee (disabled - donations only)
 export async function PUT(
- request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const res = alwaysFeesDisabledResponse();
+  return NextResponse.json(res.json, { status: res.status });
   try {
-        const { id } = await params;
-;
+    const { id } = await params;
     const body = await request.json();
     
     const validation = updateFeeSchema.safeParse(body);
     
     if (!validation.success) {
       return NextResponse.json(
-        { error: "Invalid data", issues: validation.error.issues },
+        { error: "Invalid data", issues: validation.error?.issues ?? [] },
         { status: 400 }
       );
     }
-    
-    // Check if fee exists
+    const data = validation.success ? validation.data : undefined;
+    if (!data) return NextResponse.json({ error: "Invalid data" }, { status: 400 });
+
     const existingFee = await prisma.fee.findUnique({
       where: { id },
     });
-    
     if (!existingFee) {
       return NextResponse.json(
         { error: "Fee not found" },
         { status: 404 }
       );
     }
-    
-    // Handle modifications to the fee data
+
     const {
       categoryId,
       academicPeriodId,
@@ -85,7 +88,7 @@ export async function PUT(
       frequencyId,
       installments,
       description,
-    } = validation.data;
+    } = data as z.infer<typeof updateFeeSchema>;
     
     // Verify category exists if it's being updated
     if (categoryId) {
@@ -154,14 +157,15 @@ export async function PUT(
   }
 }
 
-// PATCH: Update fee status only
+// PATCH: Update fee status only (disabled - donations only)
 export async function PATCH(
- request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const res = alwaysFeesDisabledResponse();
+  return NextResponse.json(res.json, { status: res.status });
   try {
-        const { id } = await params;
-;
+    const { id } = await params;
     const body = await request.json();
     
     // Only allow status updates through PATCH
@@ -208,13 +212,15 @@ export async function PATCH(
   }
 }
 
-// DELETE: Delete a fee
+// DELETE: Delete a fee (disabled - donations only)
 export async function DELETE(
- request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
-) {  try {
-        const { id } = await params;
-;
+) {
+  const res = alwaysFeesDisabledResponse();
+  return NextResponse.json(res.json, { status: res.status });
+  try {
+    const { id } = await params;
     
     // Check if fee exists
     const existingFee = await prisma.fee.findUnique({
@@ -227,13 +233,12 @@ export async function DELETE(
         { status: 404 }
       );
     }
-    
-    // Check if fee has been paid (as indicated by paidDate or status)
+
     if (existingFee.status === "PAID" || existingFee.status === "PARTIAL" || existingFee.paidDate) {
       return NextResponse.json(
-        { 
-          error: "Cannot delete fee that has been paid", 
-          status: existingFee.status 
+        {
+          error: "Cannot delete fee that has been paid",
+          status: existingFee.status,
         },
         { status: 400 }
       );

@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/prisma/client";
 import { createFeeCategorySchema } from "@/app/validationSchema/financialSchema";
+import { alwaysFeesDisabledResponse } from "@/lib/systemSettings";
 
-// GET: Fetch all fee categories
+// GET: Fetch all fee categories (disabled - donations only)
 export async function GET(request: NextRequest) {
+  const res = alwaysFeesDisabledResponse();
+  return NextResponse.json(res.json, { status: res.status });
   try {
     const categories = await prisma.feeCategory.findMany({
       orderBy: {
@@ -21,8 +24,10 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// POST: Create a new fee category
+// POST: Create a new fee category (disabled - donations only)
 export async function POST(request: NextRequest) {
+  const res = alwaysFeesDisabledResponse();
+  return NextResponse.json(res.json, { status: res.status });
   try {
     const body = await request.json();
     
@@ -30,12 +35,13 @@ export async function POST(request: NextRequest) {
     
     if (!validation.success) {
       return NextResponse.json(
-        { error: "Invalid data", issues: validation.error.issues },
+        { error: "Invalid data", issues: validation.error?.issues ?? [] },
         { status: 400 }
       );
     }
-    
-    const { name, description, isRequired } = validation.data;
+    const data = validation.success ? validation.data : undefined;
+    if (!data) return NextResponse.json({ error: "Invalid data" }, { status: 400 });
+    const { name, description, isRequired } = data as { name: string; description?: string; isRequired?: boolean };
     
     // Check if category with same name already exists
     const existingCategory = await prisma.feeCategory.findUnique({

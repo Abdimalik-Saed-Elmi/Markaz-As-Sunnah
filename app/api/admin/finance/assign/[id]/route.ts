@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import prisma from '@/prisma/client';
+import { alwaysFeesDisabledResponse } from "@/lib/systemSettings";
 
 // Professional assignment schema for updates
 const updateAssignFeeSchema = z.object({
@@ -14,11 +15,13 @@ const updateAssignFeeSchema = z.object({
   academicPeriodId: z.string().min(1, "Academic period is required"),
 });
 
-// GET endpoint to retrieve a specific student fee assignment
+// GET endpoint to retrieve a specific student fee assignment (disabled - donations only)
 export async function GET(
     _req: NextRequest,
     { params }: { params: Promise<{ id: string }> }
 ) {
+    const res = alwaysFeesDisabledResponse();
+    return NextResponse.json(res.json, { status: res.status });
     try {
         const {id} = await params;
         
@@ -41,30 +44,31 @@ export async function GET(
             success: true,
             data: feeAssignment
         });
-    } catch (error) {
+    } catch (error: unknown) {
         console.error('Error fetching fee assignment:', error);
-        return NextResponse.json(
-            { error: error instanceof Error ? error.message : "Failed to fetch fee assignment" },
-            { status: 500 }
-        );
+        const msg = error instanceof Error ? error.message : "Failed to fetch fee assignment";
+        return NextResponse.json({ error: msg }, { status: 500 });
     }
 }
 
-// PATCH endpoint to update a specific student fee assignment
+// PATCH endpoint to update a specific student fee assignment (disabled - donations only)
 export async function PATCH(
     req: NextRequest,
     { params }: { params: Promise<{ id: string }> }
 ) {
+    const res = alwaysFeesDisabledResponse();
+    return NextResponse.json(res.json, { status: res.status });
     try {
         const {id} = await params;
         const body = await req.json();
         const parsed = updateAssignFeeSchema.safeParse(body);
         
         if (!parsed.success) {
-            return NextResponse.json({ error: parsed.error.errors }, { status: 400 });
+            return NextResponse.json({ error: parsed.error?.errors ?? [] }, { status: 400 });
         }
-        
-        const { studentId, amount, feeType, description, effectiveFrom, effectiveTo, isActive, academicPeriodId } = parsed.data;
+        const data = parsed.success ? parsed.data : undefined;
+        if (!data) return NextResponse.json({ error: "Invalid data" }, { status: 400 });
+        const { studentId, amount, feeType, description, effectiveFrom, effectiveTo, isActive, academicPeriodId } = data as z.infer<typeof updateAssignFeeSchema>;
         
         // Update the specific student fee record
         const updatedFee = await prisma.studentFee.update({
@@ -91,20 +95,20 @@ export async function PATCH(
             data: updatedFee,
             message: "Fee assignment updated successfully"
         });
-    } catch (error) {
+    } catch (error: unknown) {
         console.error('Error updating fee assignment:', error);
-        return NextResponse.json(
-            { error: error instanceof Error ? error.message : "Failed to update fee assignment" },
-            { status: 500 }
-        );
+        const msg = error instanceof Error ? error.message : "Failed to update fee assignment";
+        return NextResponse.json({ error: msg }, { status: 500 });
     }
 }
 
-// DELETE endpoint to remove a student fee assignment
+// DELETE endpoint to remove a student fee assignment (disabled - donations only)
 export async function DELETE(
     _req: NextRequest,
     { params }: { params: Promise<{ id: string }> }
 ) {
+    const res = alwaysFeesDisabledResponse();
+    return NextResponse.json(res.json, { status: res.status });
     try {
         const {id} = await params;
         
@@ -133,11 +137,9 @@ export async function DELETE(
             success: true,
             message: 'Fee assignment deleted successfully' 
         });
-    } catch (error) {
+    } catch (error: unknown) {
         console.error('Error deleting fee assignment:', error);
-        return NextResponse.json(
-            { error: error instanceof Error ? error.message : "Failed to delete fee assignment" },
-            { status: 500 }
-        );
+        const msg = error instanceof Error ? error.message : "Failed to delete fee assignment";
+        return NextResponse.json({ error: msg }, { status: 500 });
     }
 }

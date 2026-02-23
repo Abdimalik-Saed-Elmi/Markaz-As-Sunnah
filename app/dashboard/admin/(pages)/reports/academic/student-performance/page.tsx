@@ -245,13 +245,13 @@ export default function StudentPerformanceReport() {
               </div>
             </div>
             <div>
-              <Label>Grade</Label>
+              <Label>Branch</Label>
               <Select value={selectedGrade} onValueChange={setSelectedGrade}>
                 <SelectTrigger>
-                  <SelectValue placeholder="All Grades" />
+                  <SelectValue placeholder="All Branches" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All Grades</SelectItem>
+                  <SelectItem value="all">All Branches</SelectItem>
                   <SelectItem value="Beginner">Beginner</SelectItem>
                   <SelectItem value="Intermediate">Intermediate</SelectItem>
                   <SelectItem value="Advanced">Advanced</SelectItem>
@@ -377,7 +377,7 @@ export default function StudentPerformanceReport() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Student</TableHead>
-                    <TableHead>Grade</TableHead>
+                    <TableHead>Branch</TableHead>
                     <TableHead>Overall Average</TableHead>
                     <TableHead>Attendance Rate</TableHead>
                     <TableHead>Exam Count</TableHead>

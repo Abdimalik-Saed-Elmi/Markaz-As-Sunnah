@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { PrismaClient } from "@prisma/client";
 import { createExamSchema } from "@/app/validationSchema/exam/examSchema";
+import { getServerSession } from "next-auth";
+import AuthOptions from "@/app/api/auth/[...nextauth]/AuthOptions";
 
 const prisma = new PrismaClient();
 
@@ -10,6 +12,9 @@ interface Classroom {
 
 export async function POST(request: NextRequest) {
   try {
+    const session = await getServerSession(AuthOptions);
+    if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
     const body = await request.json();
     console.log("Received exam data:", body);
 
@@ -69,10 +74,6 @@ export async function POST(request: NextRequest) {
     // Get classrooms based on the selection
     let classroomsToAssign: { id: string }[] = [];
     if (body.classrooms === "all") {
-      // Only filter by academicPeriodId if present, otherwise fallback to academicYear
-      if (academicPeriodId) {
-      } else if (body.academicYear) {
-      }
       classroomsToAssign = await prisma.classroom.findMany({
         select: { id: true },
       });
@@ -179,24 +180,17 @@ export async function POST(request: NextRequest) {
 
 export async function GET(request: NextRequest) {
   try {
-    const exams = await prisma.exam.findMany({
-      orderBy: {
-        startDate: "desc",
-      },
-      include: {
-        examType: true,
-        classrooms: true,
-        AcademicPeriod: true, // Include academic period data
-      },
-    });
+    const session = await getServerSession(AuthOptions);
+    if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
+    const exams = await prisma.exam.findMany({
+      orderBy: { startDate: "desc" },
+      include: { examType: true, classrooms: true, AcademicPeriod: true },
+    });
     return NextResponse.json(exams);
   } catch (error) {
     console.error("Error fetching exams:", error);
-    return NextResponse.json(
-      { error: "Error fetching exams" },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Error fetching exams" }, { status: 500 });
   } finally {
     await prisma.$disconnect();
   }

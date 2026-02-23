@@ -70,4 +70,35 @@ export async function deleteImage(publicId: string): Promise<any> {
   }
 }
 
+/**
+ * Check if Cloudinary is configured (all required env vars set).
+ */
+export function isCloudinaryConfigured(): boolean {
+  return !!(
+    process.env.CLOUDINARY_CLOUD_NAME &&
+    process.env.CLOUDINARY_API_KEY &&
+    process.env.CLOUDINARY_API_SECRET
+  );
+}
+
+/**
+ * Upload a file (image or PDF) to Cloudinary from base64 data URI.
+ * Used for medical certificate / identity doc uploads.
+ */
+export async function uploadFile(dataUri: string, folder: string = "uploads"): Promise<{ url: string; publicId: string; resourceType: string }> {
+  if (!dataUri) throw new Error("No file data provided");
+  if (!isCloudinaryConfigured()) {
+    throw new Error("Upload not configured");
+  }
+  const result = await cloudinary.uploader.upload(dataUri, {
+    folder,
+    resource_type: "auto",
+  });
+  return {
+    url: result.secure_url,
+    publicId: result.public_id,
+    resourceType: result.resource_type || "raw",
+  };
+}
+
 export default cloudinary;

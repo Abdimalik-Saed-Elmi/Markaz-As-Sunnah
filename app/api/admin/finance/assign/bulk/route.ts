@@ -1,26 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { bulkAssignFeeSchema } from '@/app/validationSchema/feeSchema';
 import prisma from '@/prisma/client';
+import { alwaysFeesDisabledResponse } from "@/lib/systemSettings";
 
 export async function POST(req: NextRequest) {
+  const res = alwaysFeesDisabledResponse();
+  return NextResponse.json(res.json, { status: res.status });
   try {
     const body = await req.json();
     const parsed = bulkAssignFeeSchema.safeParse(body);
     
     if (!parsed.success) {
-      const errorMessages = parsed.error.errors.map((err: any) => err.message).join(', ');
+      const errorMessages = (parsed.error?.errors ?? []).map((err: { message?: string }) => err.message ?? '').join(', ');
       return NextResponse.json({ error: errorMessages }, { status: 400 });
     }
-
-    const { 
-      studentIds, 
-      amount, 
-      feeType, 
-      description, 
-      effectiveFrom, 
-      effectiveTo, 
-      academicPeriodId 
-    } = parsed.data;
+    const data = parsed.success ? (parsed.data as z.infer<typeof bulkAssignFeeSchema>) : undefined;
+    if (!data) return NextResponse.json({ error: "Invalid data" }, { status: 400 });
+    const { studentIds, amount, feeType, description, effectiveFrom, effectiveTo, academicPeriodId } = data;
 
     // Validate that the academic period exists
     const academicPeriod = await prisma.academicPeriod.findUnique({
@@ -45,8 +42,9 @@ export async function POST(req: NextRequest) {
       }, { status: 404 });
     }
 
-    const results = [];
-    const errors = [];
+    type StudentFeeResult = Awaited<ReturnType<typeof prisma.studentFee.create>>;
+    const results: StudentFeeResult[] = [];
+    const errors: { studentId: string; studentName: string; error: string }[] = [];
 
     // Process each student
     for (const studentId of studentIds) {
@@ -114,12 +112,12 @@ export async function POST(req: NextRequest) {
 
         results.push(studentFee);
 
-      } catch (error) {
+      } catch (error: unknown) {
         const student = students.find(s => s.id === studentId);
         errors.push({
           studentId,
           studentName: student ? `${student.firstName} ${student.lastName}` : 'Unknown',
-          error: error instanceof Error ? error.message : 'Unknown error'
+          error: error instanceof Error ? error.message : String(error),
         });
       }
     }
@@ -136,7 +134,7 @@ export async function POST(req: NextRequest) {
           failed: errors.length,
           feeType,
           amount,
-          academicPeriod: academicPeriod.academicYear + ' - ' + academicPeriod.term
+          academicPeriod: academicPeriod != null ? `${academicPeriod.academicYear} - ${academicPeriod.term}` : 'N/A',
         }
       }
     };
@@ -144,11 +142,9 @@ export async function POST(req: NextRequest) {
     const statusCode = errors.length > 0 ? (results.length > 0 ? 207 : 400) : 200;
     return NextResponse.json(response, { status: statusCode });
 
-  } catch (error) {
+  } catch (error: unknown) {
     console.error('Error in bulk fee assignment:', error);
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Internal server error' }, 
-      { status: 500 }
-    );
+    const msg = error instanceof Error ? error.message : 'Internal server error';
+    return NextResponse.json({ error: msg }, { status: 500 });
   }
 }

@@ -3,6 +3,7 @@ import prisma from "@/prisma/client";
 import {
   createStudentClassroomSchema,
 } from "@/app/validationSchema/studentClassroomSchema";
+import { checkEnrollmentProgression } from "@/lib/enrollmentProgression";
 
 // POST: Create a new student classroom
 export async function POST(request: NextRequest) {
@@ -11,6 +12,17 @@ export async function POST(request: NextRequest) {
     const validation = createStudentClassroomSchema.safeParse(body);
     if (!validation.success) {
       return NextResponse.json(validation.error.format(), { status: 400 });
+    }
+
+    const progressionError = await checkEnrollmentProgression(
+      body.studentId,
+      body.classroomId
+    );
+    if (progressionError) {
+      return NextResponse.json(
+        { error: progressionError.error },
+        { status: progressionError.status }
+      );
     }
 
   // Check if student is already assigned to this classroom

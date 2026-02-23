@@ -6,6 +6,8 @@ import { format } from "date-fns";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import DeleteAlertDialog from "@/app/dashboard/admin/_components/DeleteAlertDialog";
+import { BilingualText } from "@/app/dashboard/_components/BilingualText";
+import { getT, t } from "@/lib/i18n/bilingual";
 
 interface Teacher {
   id: string;
@@ -17,6 +19,13 @@ interface Teacher {
   hireDate: Date;
 }
 
+const typeLabelKeys = {
+  fullTime: "pages.fullTimeLabel",
+  partTime: "pages.partTimeLabel",
+  substitute: "pages.substituteLabel",
+  specialNeeds: "pages.specialNeedsLabel",
+} as const;
+
 const getEmploymentTypeBadge = (type: Teacher['employmentType']) => {
   const styles = {
     fullTime: "bg-green-100 text-green-800 border-green-300",
@@ -25,19 +34,12 @@ const getEmploymentTypeBadge = (type: Teacher['employmentType']) => {
     specialNeeds: "bg-purple-100 text-purple-800 border-purple-300",
   };
 
-  const typeLabels = {
-    fullTime: "Full-Time",
-    partTime: "Part-Time",
-    substitute: "Substitute",
-    specialNeeds: "Special Needs",
-  };
-
   return (
     <span className={cn(
       "px-2.5 py-1 rounded-full text-xs font-medium border transition-all",
       styles[type]
     )}>
-      {typeLabels[type]}
+      <BilingualText {...getT(typeLabelKeys[type])} as="span" />
     </span>
   );
 };
@@ -45,7 +47,7 @@ const getEmploymentTypeBadge = (type: Teacher['employmentType']) => {
 export const columns: ColumnDef<Teacher>[] = [
   {
     accessorKey: "name",
-    header: "Name",
+    header: () => <BilingualText {...getT("pages.name")} as="span" />,
     cell: ({ row }) => (
       <div className="font-medium">
         <div className="text-sm">{row.original.firstName} {row.original.lastName}</div>
@@ -55,7 +57,7 @@ export const columns: ColumnDef<Teacher>[] = [
   },
   {
     accessorKey: "contact",
-    header: "Contact",
+    header: () => <BilingualText {...getT("pages.contact")} as="span" />,
     cell: ({ row }) => (
       <div className="space-y-1">
         <div className="flex items-center text-xs">
@@ -71,28 +73,30 @@ export const columns: ColumnDef<Teacher>[] = [
   },
   {
     accessorKey: "employmentType",
-    header: "Position",
+    header: () => <BilingualText {...getT("pages.position")} as="span" />,
     cell: ({ row }) => getEmploymentTypeBadge(row.original.employmentType),
   },
   {
     accessorKey: "hireDate",
-    header: "Hire Date",
+    header: () => <BilingualText {...getT("pages.hireDateShort")} as="span" />,
     cell: ({ row }) => {
       const date = new Date(row.original.hireDate);
       const formattedDate = format(date, "MMM d, yyyy");
       const yearsEmployed = Math.floor((Date.now() - date.getTime()) / (365 * 24 * 60 * 60 * 1000));
-      
+      const yearLabel = yearsEmployed === 1 ? t.pages.year : t.pages.years;
       return (
         <div className="text-xs">
           <div>{formattedDate}</div>
-          <div className="text-muted-foreground mt-0.5">{yearsEmployed} {yearsEmployed === 1 ? 'year' : 'years'}</div>
+          <div className="text-muted-foreground mt-0.5">
+            {yearsEmployed} <span className="inline-block"><BilingualText {...yearLabel} as="span" /></span>
+          </div>
         </div>
       );
     },
   },
   {
     id: "actions",
-    header: "Actions",
+    header: () => <BilingualText {...getT("pages.actions")} as="span" />,
     cell: ({ row }) => {
       const teacher = row.original;
       return (
@@ -107,7 +111,7 @@ export const columns: ColumnDef<Teacher>[] = [
                 </Link>
               </TooltipTrigger>
               <TooltipContent side="bottom" className="bg-blue-600 text-white border-0">
-                <span>View Profile</span>
+                <BilingualText {...getT("pages.viewProfile")} as="span" />
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
@@ -122,7 +126,7 @@ export const columns: ColumnDef<Teacher>[] = [
                 </Link>
               </TooltipTrigger>
               <TooltipContent side="bottom" className="bg-green-600 text-white border-0">
-                <span>Edit Teacher</span>
+                <BilingualText {...getT("pages.editTeacher")} as="span" />
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
@@ -137,11 +141,10 @@ export const columns: ColumnDef<Teacher>[] = [
                   variant="icon"
                   size="icon"
                   className="text-red-600 hover:bg-red-50 transition-colors rounded-full"
-                  tooltipText="This action will remove this teacher and their associated data. Classes assigned to this teacher will need to be reassigned."
                 />
               </TooltipTrigger>
               <TooltipContent side="bottom" className="bg-red-600 text-white border-0">
-                <span>Delete Teacher</span>
+                <BilingualText {...t.pages.deleteTeacher} as="span" />
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>

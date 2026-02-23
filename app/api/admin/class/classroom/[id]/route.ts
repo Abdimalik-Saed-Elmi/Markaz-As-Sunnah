@@ -4,14 +4,18 @@ import {
   updateClassroomSchema,
   classroomIdSchema,
 } from "@/app/validationSchema/classroomSchema";
+import { parseJsonBody, handlePrismaError, hasPayload } from "@/lib/apiHelpers";
 
 // PATCH: Update an existing classroom
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const parsed = await parseJsonBody(request);
+  if ("response" in parsed) return parsed.response;
+  const body = parsed.body;
+
   try {
-    const body = await request.json();
     const { id } = await params;
 
     // Validate the body with the update schema
@@ -30,23 +34,25 @@ export async function PATCH(
       return NextResponse.json({ error: "Classroom not found" }, { status: 404 });
     }
 
-    // Update the classroom with academic period
+    const data = validation.data;
     const updatedClassroom = await prisma.classroom.update({
       where: { id },
       data: {
-        className: body.className,
-        gradeId: body.gradeId,
-        academicPeriodId: body.academicPeriodId || existingClassroom.academicPeriodId,
+        className: data.className,
+        gradeId: data.gradeId,
+        academicPeriodId: data.academicPeriodId ?? existingClassroom.academicPeriodId,
       },
     });
 
+    if (!hasPayload(updatedClassroom)) {
+      return NextResponse.json(
+        { error: "No data returned from server." },
+        { status: 500 }
+      );
+    }
     return NextResponse.json(updatedClassroom, { status: 200 });
   } catch (error) {
-    console.error("Error updating classroom:", error);
-    return NextResponse.json(
-      { error: "Failed to update classroom" },
-      { status: 500 }
-    );
+    return handlePrismaError(error);
   }
 }
 
@@ -127,10 +133,6 @@ export async function DELETE(
       { status: 200 }
     );
   } catch (error) {
-    console.error("Error deleting classroom:", error);
-    return NextResponse.json(
-      { error: "Failed to delete classroom" },
-      { status: 500 }
-    );
+    return handlePrismaError(error);
   }
 }

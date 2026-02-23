@@ -264,7 +264,6 @@ export default function SponsorPage() {
                   <Users className="w-4 h-4" />
                   <span>
                     {sponsor._count.sponsorStudents} student(s) sponsored
-                    {sponsor.maxStudents && ` / ${sponsor.maxStudents} max`}
                   </span>
                 </div>
                 {sponsor.monthlyBudget && (

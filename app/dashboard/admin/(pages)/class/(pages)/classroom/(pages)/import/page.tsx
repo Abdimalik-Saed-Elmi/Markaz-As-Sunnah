@@ -69,7 +69,7 @@ export default function ImportClassroomsPage() {
       try {
         // Fetch grades
         const gradesRes = await fetch(`${API}/admin/class/grade`);
-        if (!gradesRes.ok) throw new Error("Failed to fetch grades");
+        if (!gradesRes.ok) throw new Error("Failed to fetch branches");
         const gradesData = await gradesRes.json();
         setGrades(gradesData);
         
@@ -112,7 +112,7 @@ export default function ImportClassroomsPage() {
           ...row,
           gradeId: grade ? grade.id : "",
           isValid: grade ? true : false,
-          errors: grade ? [] : ["Grade not found"]
+          errors: grade ? [] : ["Branch not found"]
         };
       });
       setClassrooms(mapped);
@@ -160,7 +160,7 @@ export default function ImportClassroomsPage() {
         gradeId, 
         gradeName: grade ? grade.gradeName : "",
         isValid: grade ? true : false,
-        errors: grade ? [] : ["Grade not found"]
+        errors: grade ? [] : ["Branch not found"]
       });
     }
   };
@@ -363,7 +363,7 @@ export default function ImportClassroomsPage() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Classroom Name</TableHead>
-                      <TableHead>Grade</TableHead>
+                      <TableHead>Branch</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead>Actions</TableHead>
                     </TableRow>
@@ -391,7 +391,7 @@ export default function ImportClassroomsPage() {
                               onValueChange={handleGradeChange}
                             >
                               <SelectTrigger className="w-full">
-                                <SelectValue placeholder="Select grade" />
+                                <SelectValue placeholder="Select branch" />
                               </SelectTrigger>
                               <SelectContent>
                                 {grades.map((grade) => (

@@ -216,7 +216,7 @@ const AcademicPeriodProfile = ({ period }: { period: any }) => {
                               </div>
                               <div>
                                 <p className="font-medium text-indigo-600">{classroom.className || "Unnamed Class"}</p>
-                                <p className="text-sm text-gray-500">{classroom.grade?.gradeName || "No Grade"}</p>
+                                <p className="text-sm text-gray-500">{classroom.grade?.gradeName || "No Branch"}</p>
                               </div>
                             </div>
                             <div className="mt-3 flex items-center gap-2">

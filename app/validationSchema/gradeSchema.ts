@@ -3,6 +3,7 @@ import { z } from "zod";
 // Base schema for grade fields
 const gradeBaseSchema = z.object({
     gradeName: z.string().min(1, "Grade name is required"),
+    unitId: z.string().optional().nullable(), // InstitutionUnit: QURAAN, SCHOOL, UNIVERSITY
 });
 
 // Schema for creating a new grade

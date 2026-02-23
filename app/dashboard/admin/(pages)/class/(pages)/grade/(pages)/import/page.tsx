@@ -91,14 +91,14 @@ export default function ImportGradesPage() {
       });
 
       if (!response.ok) {
-        throw new Error("Failed to import grades");
+        throw new Error("Failed to import branches");
       }
 
       const result = await response.json();
-      toast.success(`Successfully imported ${result.processed} grades`);
+      toast.success(`Successfully imported ${result.processed} branches`);
       router.push("/dashboard/admin/class/grade");
     } catch (error: any) {
-      toast.error(error.message || "Error importing grades");
+      toast.error(error.message || "Error importing branches");
     } finally {
       setLoading(false);
       setProgress(0);
@@ -130,7 +130,7 @@ export default function ImportGradesPage() {
           className="group flex items-center space-x-2 text-indigo-600 hover:text-indigo-800 transition-all duration-300 ease-in-out focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 rounded-lg px-4 py-2.5 shadow-sm hover:shadow-md bg-white/80 backdrop-blur-sm"
         >
           <ArrowLeft className="h-5 w-5 transform group-hover:-translate-x-2 transition-transform duration-300" />
-          <span className="font-semibold">Back to grades</span>
+          <span className="font-semibold">Back to branches</span>
         </Link>
 
         <Button
@@ -151,11 +151,11 @@ export default function ImportGradesPage() {
               <Upload className="h-7 w-7 text-white" />
             </div>
             <CardTitle className="text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-700">
-              Import Grades
+              Import Branches
             </CardTitle>
           </div>
           <CardDescription className="text-gray-600 mt-3 ml-14 text-lg">
-            Upload an Excel file containing grade information
+            Upload an Excel file containing branch information
           </CardDescription>
         </CardHeader>
 
@@ -206,7 +206,7 @@ export default function ImportGradesPage() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Grade Name</TableHead>
+                      <TableHead>Branch Name</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead>Errors</TableHead>
                     </TableRow>
@@ -249,10 +249,10 @@ export default function ImportGradesPage() {
                     {loading ? (
                       <div className="flex items-center justify-center">
                         <Loader2 className="h-5 w-5 animate-spin mr-2" />
-                        Importing Grades...
+                        Importing Branches...
                       </div>
                     ) : (
-                      "Import Valid Grades"
+                      "Import Valid Branches"
                     )}
                   </Button>
                   {loading && (

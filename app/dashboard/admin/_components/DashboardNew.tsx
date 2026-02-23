@@ -18,6 +18,8 @@ import {
   FiWifiOff,
 } from "react-icons/fi";
 import Link from "next/link";
+import { BilingualText } from "@/app/dashboard/_components/BilingualText";
+import { getT } from "@/lib/i18n/bilingual";
 import {
   Book,
   GraduationCap,
@@ -69,14 +71,6 @@ interface RecentStudent {
   dateJoined: string;
 }
 
-interface RecentFee {
-  id: string;
-  student: string;
-  amount: number;
-  dueDate: string;
-  status: string;
-}
-
 interface UpcomingExam {
   id: string;
   name: string;
@@ -125,7 +119,7 @@ const useApiQuery = <T,>(
 
 // Skeleton Components for better loading states
 const StatsCardSkeleton = () => (
-  <motion.div 
+  <motion.div
     initial={{ opacity: 0 }}
     animate={{ opacity: 1 }}
     className="bg-white/80 backdrop-blur-md rounded-xl shadow-lg p-6 flex items-center"
@@ -168,19 +162,19 @@ const ChartSkeleton = ({ items = 5 }: { items?: number }) => (
 );
 
 // Error Boundary Component
-const ErrorBoundary = ({ 
-  error, 
-  retry, 
-  children 
-}: { 
-  error: ErrorState | null; 
-  retry?: () => void; 
-  children: React.ReactNode; 
+const ErrorBoundary = ({
+  error,
+  retry,
+  children
+}: {
+  error: ErrorState | null;
+  retry?: () => void;
+  children: React.ReactNode;
 }) => {
   if (!error?.hasError) return <>{children}</>;
 
   return (
-    <motion.div 
+    <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       className="bg-red-50 border border-red-200 rounded-xl p-6 text-center"
@@ -193,9 +187,9 @@ const ErrorBoundary = ({
       </h3>
       <p className="text-red-600 mb-4">{error.message}</p>
       {retry && (
-        <Button 
-          onClick={retry} 
-          variant="outline" 
+        <Button
+          onClick={retry}
+          variant="outline"
           className="border-red-300 text-red-700 hover:bg-red-50"
         >
           <FiRefreshCw className="mr-2" size={16} />
@@ -268,7 +262,7 @@ const navItems = [
     icon: BookOpen,
     items: [
       { title: "Classrooms", url: "/dashboard/admin/class/classroom" },
-      { title: "Grades", url: "/dashboard/admin/class/grade" },
+      { title: "Branches", url: "/dashboard/admin/class/grade" },
       { title: "Attendance", url: "/dashboard/admin/class/attendance" },
       { title: "Deactivate Classroom", url: "/dashboard/admin/class/classroom/deactivate-class" }
     ],
@@ -318,7 +312,6 @@ const navItems = [
     items: [
       { title: "Academic Reports", url: "/dashboard/admin/reports/academic" },
       { title: "Attendance Reports", url: "/dashboard/admin/reports/attendance" },
-      { title: "Financial Reports", url: "/dashboard/admin/reports/financial" },
     ],
   },
 ];
@@ -346,9 +339,9 @@ const DashboardImproved = () => {
   // Error handling wrapper
   const handleApiError = useCallback((error: AxiosError, context: string) => {
     console.error(`API Error in ${context}:`, error);
-    
+
     let message = "Something went wrong. Please try again.";
-    
+
     if (error.response?.status === 401) {
       message = "You are not authorized to view this data.";
     } else if (error.response?.status === 403) {
@@ -366,11 +359,11 @@ const DashboardImproved = () => {
   }, []);
 
   // API queries with enhanced error handling
-  const { 
-    data: stats, 
-    isLoading: statsLoading, 
+  const {
+    data: stats,
+    isLoading: statsLoading,
     error: statsError,
-    refetch: refetchStats 
+    refetch: refetchStats
   } = useApiQuery<DashboardStats>(
     ["admin-dashboard-stats"],
     async () => {
@@ -385,11 +378,11 @@ const DashboardImproved = () => {
     { staleTime: 2 * 60 * 1000 } // 2 minutes
   );
 
-  const { 
-    data: recentStudents, 
+  const {
+    data: recentStudents,
     isLoading: studentsLoading,
     error: studentsError,
-    refetch: refetchStudents 
+    refetch: refetchStudents
   } = useApiQuery<RecentStudent[]>(
     ["admin-recent-students"],
     async () => {
@@ -403,29 +396,11 @@ const DashboardImproved = () => {
     }
   );
 
-  const { 
-    data: recentFees, 
-    isLoading: feesLoading,
-    error: feesError,
-    refetch: refetchFees 
-  } = useApiQuery<RecentFee[]>(
-    ["admin-recent-fees"],
-    async () => {
-      try {
-        const response = await axios.get(`${API}/admin/dashboard/recent-fees`);
-        return response.data;
-      } catch (error) {
-        handleApiError(error as AxiosError, "recent fees");
-        throw error;
-      }
-    }
-  );
-
-  const { 
-    data: upcomingExams, 
+  const {
+    data: upcomingExams,
     isLoading: examsLoading,
     error: examsError,
-    refetch: refetchExams 
+    refetch: refetchExams
   } = useApiQuery<UpcomingExam[]>(
     ["admin-upcoming-exams"],
     async () => {
@@ -439,11 +414,11 @@ const DashboardImproved = () => {
     }
   );
 
-  const { 
-    data: weeklyAttendance, 
+  const {
+    data: weeklyAttendance,
     isLoading: attendanceLoading,
     error: attendanceError,
-    refetch: refetchAttendance 
+    refetch: refetchAttendance
   } = useApiQuery<WeeklyAttendance[]>(
     ["admin-weekly-attendance"],
     async () => {
@@ -457,11 +432,11 @@ const DashboardImproved = () => {
     }
   );
 
-  const { 
-    data: gradeDistribution, 
+  const {
+    data: gradeDistribution,
     isLoading: gradeLoading,
     error: gradeError,
-    refetch: refetchGrade 
+    refetch: refetchGrade
   } = useApiQuery<GradeDistribution[]>(
     ["admin-grade-distribution"],
     async () => {
@@ -476,7 +451,7 @@ const DashboardImproved = () => {
   );
 
   // Memoized filtered navigation items for performance
-  const filteredNavItems = useMemo(() => 
+  const filteredNavItems = useMemo(() =>
     navItems.filter(
       (item) =>
         item.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -494,14 +469,14 @@ const DashboardImproved = () => {
   }, [queryClient]);
 
   // Check if any critical data has errors
-  const hasCriticalErrors = statsError || studentsError || feesError;
+  const hasCriticalErrors = statsError || studentsError;
 
   return (
     <div className="bg-gradient-to-br from-gray-50 to-blue-50 min-h-screen">
       <NetworkStatus isOnline={isOnline} />
-      
+
       {/* Header with refresh button */}
-      <motion.header 
+      <motion.header
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3 }}
@@ -509,11 +484,11 @@ const DashboardImproved = () => {
       >
         <div className="flex items-center space-x-3">
           <div className="bg-gradient-to-r from-blue-500 to-indigo-600 h-8 w-1 rounded-full"></div>
-          <h1 className="text-xl sm:text-2xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 text-transparent bg-clip-text tracking-tight">
-            School Dashboard
+          <h1 className="text-xl font-semibold leading-tight bg-gradient-to-r from-blue-600 to-indigo-600 text-transparent bg-clip-text tracking-tight [&_.text-muted-foreground]:text-sm">
+            <BilingualText {...getT("sidebar.markazAsSunnah")} as="span" />
           </h1>
         </div>
-        
+
         <div className="flex items-center space-x-2 sm:space-x-4 w-full sm:w-auto">
           {/* Mobile-optimized search */}
           <div className="relative group flex-1 sm:flex-none">
@@ -536,11 +511,11 @@ const DashboardImproved = () => {
               </button>
             )}
           </div>
-          
+
           {/* Refresh button */}
-          <Button 
-            variant="outline" 
-            size="sm" 
+          <Button
+            variant="outline"
+            size="sm"
             onClick={refreshAllData}
             disabled={!isOnline}
             className="hidden sm:flex"
@@ -548,11 +523,11 @@ const DashboardImproved = () => {
             <FiRefreshCw className="mr-1" size={16} />
             Refresh
           </Button>
-          
+
           <Button variant="outline" size="sm" className="relative group">
             <FiBell className="mr-1 group-hover:text-blue-500 transition-colors" size={16} />
             <span className="absolute -top-1 -right-1 h-4 w-4 bg-red-500 rounded-full text-xs text-white flex items-center justify-center animate-pulse">
-              5
+              10
             </span>
           </Button>
         </div>
@@ -575,9 +550,9 @@ const DashboardImproved = () => {
                 Critical data failed to load
               </h3>
               <p className="text-red-600 mb-4">Some dashboard data could not be loaded.</p>
-              <Button 
-                onClick={refreshAllData} 
-                variant="outline" 
+              <Button
+                onClick={refreshAllData}
+                variant="outline"
                 className="border-red-300 text-red-700 hover:bg-red-50"
               >
                 <FiRefreshCw className="mr-2" size={16} />
@@ -591,7 +566,7 @@ const DashboardImproved = () => {
       {/* Search Results */}
       <AnimatePresence>
         {searchTerm && (
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
@@ -650,7 +625,7 @@ const DashboardImproved = () => {
                   ))}
                 </div>
               ) : (
-                <motion.div 
+                <motion.div
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   className="flex flex-col items-center justify-center py-6"
@@ -668,20 +643,20 @@ const DashboardImproved = () => {
       </AnimatePresence>
 
       {/* Main Content */}
-      <motion.div 
+      <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 0.3, delay: 0.1 }}
         className="px-4 sm:px-6 py-6 sm:py-8"
       >
         {/* Stats Overview */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-6 sm:mb-8">
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4 mb-6 sm:mb-8">
           {statsLoading ? (
             Array.from({ length: 4 }).map((_, i) => <StatsCardSkeleton key={i} />)
           ) : (
             <>
               <StatsCard
-                title="Total Students"
+                titleKey="dashboardStats.totalStudents"
                 value={stats?.totalStudents || 0}
                 icon={<GraduationCap className="text-blue-500" size={24} />}
                 bgColor="bg-gradient-to-br from-blue-50 to-indigo-50"
@@ -689,7 +664,7 @@ const DashboardImproved = () => {
                 retry={refetchStats}
               />
               <StatsCard
-                title="Total Teachers"
+                titleKey="dashboardStats.totalTeachers"
                 value={stats?.totalTeachers || 0}
                 icon={<Users className="text-green-500" size={24} />}
                 bgColor="bg-gradient-to-br from-green-50 to-emerald-50"
@@ -697,15 +672,15 @@ const DashboardImproved = () => {
                 retry={refetchStats}
               />
               <StatsCard
-                title="Total Classes"
-                value={stats?.totalClasses || 0}
+                titleKey="dashboardStats.totalClasses"
+                value={stats?.totalClasses ?? 0}
                 icon={<School className="text-yellow-500" size={24} />}
                 bgColor="bg-gradient-to-br from-yellow-50 to-amber-50"
                 error={statsError}
                 retry={refetchStats}
               />
               <StatsCard
-                title="Today's Attendance"
+                titleKey="dashboardStats.todaysAttendance"
                 value={`${stats?.attendanceToday || 0}%`}
                 icon={<FiCheck className="text-purple-500" size={24} />}
                 bgColor="bg-gradient-to-br from-purple-50 to-violet-50"
@@ -717,7 +692,7 @@ const DashboardImproved = () => {
         </div>
 
         {/* Charts Section */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 mb-6 sm:mb-8">
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 mb-6 sm:mb-8">
           {/* Upcoming Exams */}
           <ChartCard
             title="Upcoming Exams"
@@ -732,7 +707,7 @@ const DashboardImproved = () => {
             {examsLoading ? (
               <TableSkeleton rows={4} />
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-1">
                 {upcomingExams?.slice(0, 4).map((exam) => (
                   <motion.div
                     key={exam.id}
@@ -789,7 +764,7 @@ const DashboardImproved = () => {
             {attendanceLoading ? (
               <ChartSkeleton items={5} />
             ) : (
-              <div className="space-y-4">
+              <div className="space-y-1">
                 {weeklyAttendance?.map((day) => (
                   <motion.div
                     key={day.day}
@@ -818,9 +793,9 @@ const DashboardImproved = () => {
             )}
           </ChartCard>
 
-          {/* Grade Distribution */}
+          {/* Branch Distribution */}
           <ChartCard
-            title="Grade Distribution"
+            title="Branch Distribution"
             icon={<BarChart4 className="text-purple-500" size={20} />}
             bgColor="bg-gradient-to-r from-purple-50 to-violet-50"
             buttonColor="hover:bg-purple-100"
@@ -832,7 +807,7 @@ const DashboardImproved = () => {
             {gradeLoading ? (
               <ChartSkeleton items={5} />
             ) : (
-              <div className="space-y-4">
+              <div className="space-y-1">
                 {gradeDistribution?.map((item) => (
                   <motion.div
                     key={item.grade}
@@ -854,7 +829,7 @@ const DashboardImproved = () => {
                 ))}
                 {(!gradeDistribution || gradeDistribution.length === 0) && (
                   <div className="text-center py-4 text-gray-500 text-sm">
-                    No grade distribution data
+                    No branch distribution data
                   </div>
                 )}
               </div>
@@ -882,10 +857,10 @@ const DashboardImproved = () => {
                 <table className="w-full">
                   <thead>
                     <tr className="text-left text-xs text-gray-500 uppercase tracking-wider">
-                      <th className="px-2 sm:px-4 py-3">Name</th>
-                      <th className="px-2 sm:px-4 py-3">Grade</th>
-                      <th className="px-2 sm:px-4 py-3">Class</th>
-                      <th className="px-2 sm:px-4 py-3">Date</th>
+                      <th className="px-2 sm:px-4 py-2 whitespace-nowrap min-w-[120px]">Name</th>
+                      <th className="px-2 sm:px-4 py-2 whitespace-nowrap min-w-[120px]">Branch</th>
+                      <th className="px-2 sm:px-4 py-2 whitespace-nowrap min-w-[120px]">Class</th>
+                      <th className="px-2 sm:px-4 py-2 whitespace-nowrap min-w-[120px]">Date</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
@@ -921,66 +896,29 @@ const DashboardImproved = () => {
             )}
           </TableCard>
 
-          {/* Recent Fee Payments */}
+          {/* Donations (fees disabled) */}
           <TableCard
-            title="Recent Fee Payments"
+            title="Donations"
             icon={<DollarSign className="text-emerald-500" size={20} />}
             bgColor="bg-gradient-to-r from-emerald-50 to-teal-50"
             buttonColor="hover:bg-emerald-100"
-            url="/dashboard/admin/finances/fees"
-            loading={feesLoading}
-            error={feesError}
-            retry={refetchFees}
+            url="/dashboard/admin/donations"
+            loading={false}
+            error={undefined}
           >
-            {feesLoading ? (
-              <TableSkeleton rows={4} />
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full">
-                  <thead>
-                    <tr className="text-left text-xs text-gray-500 uppercase tracking-wider">
-                      <th className="px-2 sm:px-4 py-3">Student</th>
-                      <th className="px-2 sm:px-4 py-3">Amount</th>
-                      <th className="px-2 sm:px-4 py-3">Due Date</th>
-                      <th className="px-2 sm:px-4 py-3">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-100">
-                    {recentFees?.map((fee) => (
-                      <motion.tr
-                        key={fee.id}
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        className="hover:bg-emerald-50/50 transition-colors"
-                      >
-                        <td className="px-2 sm:px-4 py-3 text-sm font-medium text-gray-800">
-                          {fee.student}
-                        </td>
-                        <td className="px-2 sm:px-4 py-3 text-sm text-gray-600">
-                          ${fee.amount}
-                        </td>
-                        <td className="px-2 sm:px-4 py-3 text-sm text-gray-600">
-                          {new Date(fee.dueDate).toLocaleDateString()}
-                        </td>
-                        <td className="px-2 sm:px-4 py-3 text-sm">
-                          <FeeStatusBadge status={fee.status} />
-                        </td>
-                      </motion.tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-            {(!recentFees || recentFees.length === 0) && !feesLoading && (
-              <div className="text-center py-4 text-gray-500 text-sm">
-                No recent fee payments
-              </div>
-            )}
+            <div className="text-center py-6">
+              <p className="text-sm text-gray-600 mb-2">Education is free. Fees module is disabled.</p>
+              <Link href="/dashboard/admin/donations">
+                <Button size="sm" variant="outline" className="mt-2">
+                  View Donations
+                </Button>
+              </Link>
+            </div>
           </TableCard>
         </div>
 
         {/* Quick Access */}
-        <motion.div 
+        <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3, delay: 0.2 }}
@@ -1039,7 +977,7 @@ const DashboardImproved = () => {
         </motion.div>
 
         {/* Additional Stats Cards */}
-        <motion.div 
+        <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3, delay: 0.3 }}
@@ -1050,7 +988,7 @@ const DashboardImproved = () => {
           ) : (
             <>
               <StatsCard
-                title="Upcoming Exams"
+                titleKey="dashboardStats.upcomingExams"
                 value={stats?.upcomingExams || 0}
                 icon={<PencilRuler className="text-indigo-500" size={24} />}
                 bgColor="bg-gradient-to-br from-indigo-50 to-blue-50"
@@ -1058,7 +996,7 @@ const DashboardImproved = () => {
                 retry={refetchStats}
               />
               <StatsCard
-                title="Books Overdue"
+                titleKey="dashboardStats.booksOverdue"
                 value={stats?.overdueBooks || 0}
                 icon={<Book className="text-red-500" size={24} />}
                 bgColor="bg-gradient-to-br from-red-50 to-rose-50"
@@ -1066,7 +1004,7 @@ const DashboardImproved = () => {
                 retry={refetchStats}
               />
               <StatsCard
-                title="Unpaid Fees"
+                titleKey="dashboardStats.unpaidFees"
                 value={`$${(stats?.unpaidFees || 0).toLocaleString()}`}
                 icon={<FiDollarSign className="text-orange-500" size={24} />}
                 bgColor="bg-gradient-to-br from-orange-50 to-amber-50"
@@ -1083,23 +1021,23 @@ const DashboardImproved = () => {
 
 // Enhanced Stats Card with error handling
 const StatsCard = ({
-  title,
+  titleKey,
   value,
   icon,
   bgColor = "bg-gray-100",
   error,
   retry,
 }: {
-  title: string;
+  titleKey: string;
   value: string | number;
   icon: React.ReactNode;
   bgColor?: string;
   error?: any;
   retry?: () => void;
 }) => (
-  <motion.div 
+  <motion.div
     whileHover={{ scale: 1.02 }}
-    className="bg-white/80 backdrop-blur-md rounded-xl shadow-lg p-4 sm:p-6 flex items-center hover:shadow-xl transition-all"
+    className="bg-white/80 backdrop-blur-md rounded-xl shadow-lg p-4 flex items-center hover:shadow-xl transition-all"
   >
     {error ? (
       <div className="flex items-center justify-center w-full">
@@ -1117,9 +1055,11 @@ const StatsCard = ({
     ) : (
       <>
         <div className={`${bgColor} p-3 rounded-lg mr-4`}>{icon}</div>
-        <div className="flex-1">
-          <p className="text-sm text-gray-500">{title}</p>
-          <p className="text-xl sm:text-2xl font-semibold text-gray-800">{value}</p>
+        <div className="flex-1 space-y-1">
+          <p className="text-sm font-medium text-gray-700">
+            <BilingualText {...getT(titleKey)} as="span" className="text-sm font-medium" />
+          </p>
+          <p className="text-2xl font-semibold text-gray-800">{value}</p>
         </div>
       </>
     )}
@@ -1149,8 +1089,8 @@ const ChartCard = ({
   children: React.ReactNode;
 }) => (
   <div className="bg-white/80 backdrop-blur-md rounded-xl shadow-lg overflow-hidden transition-all hover:shadow-xl transform hover:scale-[1.02]">
-    <div className={`p-4 sm:p-6 border-b border-gray-100 flex items-center justify-between ${bgColor}`}>
-      <h2 className="text-lg font-semibold text-gray-800 flex items-center">
+    <div className={`p-3 sm:p-4 border-b border-gray-100 flex items-center justify-between ${bgColor}`}>
+      <h2 className="text-sm font-semibold text-gray-800 flex items-center leading-tight">
         {icon}
         <span className="ml-2">{title}</span>
       </h2>
@@ -1167,7 +1107,7 @@ const ChartCard = ({
         </Link>
       </div>
     </div>
-    <div className="p-4 sm:p-6">
+    <div className="p-3 sm:p-4 space-y-1">
       {error ? (
         <div className="text-center py-4">
           <AlertTriangle className="text-red-500 mx-auto mb-2" size={24} />
@@ -1213,8 +1153,8 @@ const TableCard = ({
   children: React.ReactNode;
 }) => (
   <div className="bg-white/80 backdrop-blur-md rounded-xl shadow-lg overflow-hidden transition-all hover:shadow-xl transform hover:scale-[1.02]">
-    <div className={`p-4 sm:p-6 border-b border-gray-100 flex items-center justify-between ${bgColor}`}>
-      <h2 className="text-lg font-semibold text-gray-800 flex items-center">
+    <div className={`p-3 sm:p-4 border-b border-gray-100 flex items-center justify-between ${bgColor}`}>
+      <h2 className="text-sm font-semibold text-gray-800 flex items-center leading-tight">
         {icon}
         <span className="ml-2">{title}</span>
       </h2>
@@ -1231,7 +1171,7 @@ const TableCard = ({
         </Link>
       </div>
     </div>
-    <div className="p-4 sm:p-6">
+    <div className="p-3 sm:p-4 space-y-1">
       {error ? (
         <div className="text-center py-4">
           <AlertTriangle className="text-red-500 mx-auto mb-2" size={24} />
@@ -1255,12 +1195,12 @@ const TableCard = ({
 );
 
 // Quick Access Card Component
-const QuickAccessCard = ({ 
-  title, 
-  icon, 
-  bgColor, 
-  textColor, 
-  url 
+const QuickAccessCard = ({
+  title,
+  icon,
+  bgColor,
+  textColor,
+  url
 }: {
   title: string;
   icon: React.ReactNode;
@@ -1270,7 +1210,7 @@ const QuickAccessCard = ({
 }) => {
   return (
     <Link href={url}>
-      <motion.div 
+      <motion.div
         whileHover={{ scale: 1.05 }}
         className={`${bgColor} rounded-xl p-4 text-center hover:shadow-lg transition-all cursor-pointer`}
       >

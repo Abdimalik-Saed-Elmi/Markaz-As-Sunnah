@@ -19,55 +19,64 @@ import {
   SidebarMenuSubButton,
   SidebarMenuSubItem,
 } from "@/components/ui/sidebar"
+import { getT } from "@/lib/i18n/bilingual"
+import { BilingualText } from "@/app/dashboard/_components/BilingualText"
 
 export function NavMain({
   items,
 }: {
   items: {
-    title: string
+    titleKey: string
     url: string
     icon?: LucideIcon
     items?: {
-      title: string
+      titleKey: string
       url: string
     }[]
   }[]
 }) {
-  const pathname = usePathname() // ✅ Get the current active URL
+  const pathname = usePathname()
 
   return (
     <SidebarGroup>
-      <SidebarGroupLabel>Platform</SidebarGroupLabel>
+      <SidebarGroupLabel>
+        <BilingualText {...getT("sidebar.platform")} as="span" />
+      </SidebarGroupLabel>
       <SidebarMenu>
         {items.map((item) => {
-          const isActive = pathname.startsWith(item.url) // ✅ Check if this item is active
+          const isActive = pathname.startsWith(item.url)
+          const itemT = getT(item.titleKey)
+          const tooltipText = `${itemT.en}\n${itemT.ar}`
 
           return (
             <Collapsible
-              key={item.title}
+              key={item.titleKey}
               asChild
-              defaultOpen={isActive} // ✅ Keep active section open
+              defaultOpen={isActive}
               className="group/collapsible"
             >
               <SidebarMenuItem>
                 <CollapsibleTrigger asChild>
                   <SidebarMenuButton
-                    tooltip={item.title}
+                    tooltip={tooltipText}
                     className={`font-semibold transition-colors ${
                       isActive ? "bg-blue-100 text-blue-700" : "text-gray-700"
                     } hover:bg-blue-50`}
                   >
                     {item.icon && <item.icon />}
-                    <span>{item.title}</span>
+                    <span className="text-left text-sm font-medium">
+                      <BilingualText {...itemT} as="span" />
+                    </span>
                     <ChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
                   </SidebarMenuButton>
                 </CollapsibleTrigger>
                 <CollapsibleContent>
                   <SidebarMenuSub>
                     {item.items?.map((subItem) => {
-                      const isSubActive = pathname === subItem.url // ✅ Check if sub-item is active
+                      const isSubActive = pathname === subItem.url
+                      const subT = getT(subItem.titleKey)
                       return (
-                        <SidebarMenuSubItem key={subItem.title}>
+                        <SidebarMenuSubItem key={subItem.titleKey + subItem.url}>
                           <SidebarMenuSubButton
                             asChild
                             className={`font-medium ${
@@ -75,7 +84,9 @@ export function NavMain({
                             } hover:text-blue-600`}
                           >
                             <Link href={subItem.url}>
-                              <span>{subItem.title}</span>
+                              <span className="text-left text-sm font-medium">
+                                <BilingualText {...subT} as="span" />
+                              </span>
                             </Link>
                           </SidebarMenuSubButton>
                         </SidebarMenuSubItem>

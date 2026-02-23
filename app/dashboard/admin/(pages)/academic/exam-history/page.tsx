@@ -186,7 +186,7 @@ export default function ExamHistoryPage() {
                   <TableHead>Student</TableHead>
                   <TableHead>Subject</TableHead>
                   <TableHead>Score</TableHead>
-                  <TableHead>Grade</TableHead>
+                  <TableHead>Branch</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Remarks</TableHead>
                   <TableHead>Date</TableHead>

@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import DeleteAlertDialog from "@/app/dashboard/admin/_components/DeleteAlertDialog";
+import { BilingualText } from "@/app/dashboard/_components/BilingualText";
+import { getT, t } from "@/lib/i18n/bilingual";
 
 interface Parent {
   id: string;
@@ -17,7 +19,7 @@ interface Parent {
 export const columns: ColumnDef<Parent>[] = [
   {
     accessorKey: "name",
-    header: "Name",
+    header: () => <BilingualText {...getT("pages.name")} as="span" />,
     cell: ({ row }) => (
       <div className="font-medium">
         <div className="text-sm">{row.original.firstName} {row.original.lastName}</div>
@@ -27,7 +29,7 @@ export const columns: ColumnDef<Parent>[] = [
   },
   {
     accessorKey: "contact",
-    header: "Contact",
+    header: () => <BilingualText {...getT("pages.contact")} as="span" />,
     cell: ({ row }) => (
       <div className="space-y-1">
         <div className="flex items-center text-xs">
@@ -45,7 +47,7 @@ export const columns: ColumnDef<Parent>[] = [
   },
   {
     accessorKey: "occupation",
-    header: "Occupation",
+    header: () => <BilingualText {...getT("pages.occupation")} as="span" />,
     cell: ({ row }) => (
       <div className="text-sm">
         {row.original.occupation ? (
@@ -54,14 +56,14 @@ export const columns: ColumnDef<Parent>[] = [
             {row.original.occupation}
           </div>
         ) : (
-          <span className="text-muted-foreground text-xs">Not provided</span>
+          <span className="text-muted-foreground text-xs"><BilingualText {...t.common.notProvided} as="span" /></span>
         )}
       </div>
     ),
   },
   {
     id: "actions",
-    header: "Actions",
+    header: () => <BilingualText {...getT("pages.actions")} as="span" />,
     cell: ({ row }) => {
       const parent = row.original;
       return (
@@ -76,7 +78,7 @@ export const columns: ColumnDef<Parent>[] = [
                 </Link>
               </TooltipTrigger>
               <TooltipContent side="bottom" className="bg-blue-600 text-white border-0">
-                <span>View Profile</span>
+                <BilingualText {...getT("pages.viewProfile")} as="span" />
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
@@ -91,7 +93,7 @@ export const columns: ColumnDef<Parent>[] = [
                 </Link>
               </TooltipTrigger>
               <TooltipContent side="bottom" className="bg-green-600 text-white border-0">
-                <span>Edit Parent</span>
+                <BilingualText {...getT("pages.editParent")} as="span" />
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
@@ -109,7 +111,7 @@ export const columns: ColumnDef<Parent>[] = [
                 />
               </TooltipTrigger>
               <TooltipContent side="bottom" className="bg-red-600 text-white border-0">
-                <span>Delete Parent</span>
+                <BilingualText {...t.pages.deleteParent} as="span" />
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>

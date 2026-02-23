@@ -1230,7 +1230,7 @@ CRITICAL RULES:
       if (selectedTab === "single" && 'classroomId' in timetableData) {
         // Single timetable export with enhanced formatting
         const timetable = timetableData as Timetable;
-        const worksheetData = [];
+        const worksheetData: string[][] = [];
 
         // Add school header
         worksheetData.push(['']);
@@ -1240,7 +1240,7 @@ CRITICAL RULES:
         
         // Add timetable details
         worksheetData.push(['Class:', timetable.classroomName]);
-        worksheetData.push(['Grade:', timetable.gradeName]);
+        worksheetData.push(['Branch:', timetable.gradeName]);
         worksheetData.push(['Academic Period:', `${selectedPeriod?.term} ${selectedPeriod?.academicYear}`]);
         worksheetData.push(['Generated Date:', new Date().toLocaleDateString()]);
         worksheetData.push(['']);
@@ -1369,7 +1369,7 @@ CRITICAL RULES:
         const timetables = timetableData as Record<string, Timetable>;
 
         // Create a summary sheet
-        const summaryData = [];
+        const summaryData: string[][] = [];
         summaryData.push(['🏫 SCHOOL MANAGEMENT SYSTEM']);
         summaryData.push(['📅 MULTIPLE CLASSROOM TIMETABLE REPORT']);
         summaryData.push(['']);
@@ -1380,7 +1380,7 @@ CRITICAL RULES:
 
         // Add summary table
         summaryData.push(['📊 CLASSROOM SUMMARY']);
-        summaryData.push(['Classroom', 'Grade', 'Total Periods', 'Subjects']);
+        summaryData.push(['Classroom', 'Branch', 'Total Periods', 'Subjects']);
         
         Object.values(timetables).forEach(timetable => {
           const subjectCounts: { [key: string]: number } = {};
@@ -1401,13 +1401,13 @@ CRITICAL RULES:
 
         // Create individual timetable sheets
         Object.values(timetables).forEach(timetable => {
-          const worksheetData = [];
+          const worksheetData: string[][] = [];
 
           // Add classroom header
           worksheetData.push(['']);
           worksheetData.push([`🏫 ${timetable.classroomName.toUpperCase()} TIMETABLE`]);
           worksheetData.push(['']);
-          worksheetData.push(['Grade:', timetable.gradeName]);
+          worksheetData.push(['Branch:', timetable.gradeName]);
           worksheetData.push(['Academic Period:', `${selectedPeriod?.term} ${selectedPeriod?.academicYear}`]);
           worksheetData.push(['']);
 
@@ -2046,7 +2046,7 @@ CRITICAL RULES:
                             return;
                           }
                           
-                          const slots = [];
+                          const slots: { startTime: string; endTime: string; isBreak: boolean }[] = [];
                           let currentTime = new Date(`2000-01-01T${startTime}`);
                           const endDateTime = new Date(`2000-01-01T${endTime}`);
                           let periodCount = 0;
@@ -2107,12 +2107,12 @@ CRITICAL RULES:
                             return;
                           }
                           
-                          const slots = [];
+                          const slots: { startTime: string; endTime: string; isBreak: boolean }[] = [];
                           let currentTime = new Date(`2000-01-01T${startTime}`);
                           const endDateTime = new Date(`2000-01-01T${endTime}`);
                           let periodCount = 0;
-                          
-                          while (currentTime < endDateTime) {
+                            
+                            while (currentTime < endDateTime) {
                             const slotStart = currentTime.toTimeString().slice(0, 5);
                             currentTime.setMinutes(currentTime.getMinutes() + duration);
                             const slotEnd = currentTime.toTimeString().slice(0, 5);

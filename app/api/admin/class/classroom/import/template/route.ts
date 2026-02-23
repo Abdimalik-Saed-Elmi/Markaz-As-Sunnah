@@ -13,18 +13,17 @@ export async function GET() {
       : ["Form I", "Form II", "Form III", "Form IV", "Form V"];
     
     // Create sample data using real data where possible
-    const classrooms = [];
-    
+    const classrooms: { className: string; gradeName: string }[] = [];
+
     // Generate examples for each grade
     for (let i = 0; i < Math.min(gradeNames.length, 3); i++) {
       const grade = gradeNames[i];
-      
       classrooms.push(
         { className: `${grade.replace("Form ", "")}A`, gradeName: grade },
         { className: `${grade.replace("Form ", "")}B`, gradeName: grade }
       );
     }
-    
+
     // Add note row
     classrooms.push({ 
       className: "NOTE", 

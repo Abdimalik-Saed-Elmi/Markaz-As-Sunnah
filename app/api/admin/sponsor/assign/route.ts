@@ -3,13 +3,16 @@ import prisma from "@/prisma/client";
 import { getServerSession } from "next-auth";
 import AuthOptions from "@/app/api/auth/[...nextauth]/AuthOptions";
 
-// GET - Get sponsor assignments with filtering
+const ASSIGN_DISABLED_MSG = "Sponsor-student assignments are disabled. Donors contribute to the institution only.";
+
+// GET - Get sponsor assignments (disabled)
 export async function GET(request: NextRequest) {
+  return NextResponse.json({ error: ASSIGN_DISABLED_MSG }, { status: 403 });
   try {
     const session = await getServerSession(AuthOptions);
-    if (!session || session.user.role !== "admin") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const s = session;
+    if (s.user?.role !== "admin") return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     const { searchParams } = new URL(request.url);
     const sponsorId = searchParams.get("sponsorId");
@@ -86,13 +89,14 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// POST - Assign student to sponsor
+// POST - Assign student to sponsor (disabled)
 export async function POST(request: NextRequest) {
+  return NextResponse.json({ error: ASSIGN_DISABLED_MSG }, { status: 403 });
   try {
     const session = await getServerSession(AuthOptions);
-    if (!session || session.user.role !== "admin") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const s = session;
+    if (s.user?.role !== "admin") return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     const body = await request.json();
     const {
@@ -133,6 +137,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const sponsorRecord = sponsor;
     // Check if student exists
     const student = await prisma.student.findUnique({
       where: { id: studentId },
@@ -146,7 +151,9 @@ export async function POST(request: NextRequest) {
     }
 
     // Check if sponsor has reached max students limit
-    if (sponsor.maxStudents && sponsor.sponsorStudents.length >= sponsor.maxStudents) {
+    const maxStudents = sponsorRecord?.maxStudents ?? 0;
+    const studentCount = sponsorRecord?.sponsorStudents?.length ?? 0;
+    if (maxStudents > 0 && studentCount >= maxStudents) {
       return NextResponse.json(
         { error: "Sponsor has reached maximum number of students" },
         { status: 400 }

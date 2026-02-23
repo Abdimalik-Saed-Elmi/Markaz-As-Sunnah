@@ -121,9 +121,9 @@ const feeColumns: ColumnDef<Fee>[] = [
 
 export default function ClassroomFeesList() {
   const [filters, setFilters] = useState({
-    gradeId: "",
-    academicPeriodId: "",
-    status: ""
+    gradeId: "__all__",
+    academicPeriodId: "__all__",
+    status: "__all__",
   });
   
   // Queries for filter options
@@ -143,11 +143,11 @@ export default function ClassroomFeesList() {
     }
   });
 
-  // Query for classroom fees with filters
+  // Query for classroom fees with filters (__all__ means no filter)
   const queryParams = new URLSearchParams();
-  if (filters.gradeId) queryParams.append("gradeId", filters.gradeId);
-  if (filters.academicPeriodId) queryParams.append("academicPeriodId", filters.academicPeriodId);
-  if (filters.status) queryParams.append("status", filters.status);
+  if (filters.gradeId && filters.gradeId !== "__all__") queryParams.append("gradeId", filters.gradeId);
+  if (filters.academicPeriodId && filters.academicPeriodId !== "__all__") queryParams.append("academicPeriodId", filters.academicPeriodId);
+  if (filters.status && filters.status !== "__all__") queryParams.append("status", filters.status);
   
   const { data: classroomFees, isLoading: feesLoading } = useQuery({
     queryKey: ["classroom-fees", filters],
@@ -194,10 +194,10 @@ export default function ClassroomFeesList() {
             onValueChange={(value) => setFilters({ ...filters, gradeId: value })}
           >
             <SelectTrigger className="w-[180px] bg-white">
-              <SelectValue placeholder="Select Grade" />
+              <SelectValue placeholder="Select Branch" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="">All Grades</SelectItem>
+              <SelectItem value="__all__">All Branches</SelectItem>
               {grades?.map((grade: any) => (
                 <SelectItem key={grade.id} value={grade.id}>
                   {grade.gradeName}
@@ -214,7 +214,7 @@ export default function ClassroomFeesList() {
               <SelectValue placeholder="Select Period" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="">All Periods</SelectItem>
+              <SelectItem value="__all__">All Periods</SelectItem>
               {academicPeriods?.map((period: any) => (
                 <SelectItem key={period.id} value={period.id}>
                   {period.name}
@@ -231,7 +231,7 @@ export default function ClassroomFeesList() {
               <SelectValue placeholder="Fee Status" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="">All Statuses</SelectItem>
+              <SelectItem value="__all__">All Statuses</SelectItem>
               <SelectItem value="PAID">Paid</SelectItem>
               <SelectItem value="PARTIAL">Partial</SelectItem>
               <SelectItem value="UNPAID">Unpaid</SelectItem>

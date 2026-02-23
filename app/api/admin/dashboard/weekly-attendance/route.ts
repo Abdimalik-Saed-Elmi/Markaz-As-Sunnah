@@ -6,31 +6,15 @@ import AuthOptions from "@/app/api/auth/[...nextauth]/AuthOptions";
 export async function GET(request: NextRequest) {
   try {
     const session = await getServerSession(AuthOptions);
-    
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    // Verify user is admin
-    const user = await prisma.user.findUnique({
-      where: { id: session.user.id },
-      include: { admin: true }
-    });
-
-    if (!user || user.role !== 'admin' || !user.admin) {
-      return NextResponse.json({ error: "Admin access required" }, { status: 403 });
-    }
-
-    // Get attendance for the last 5 weekdays
     const today = new Date();
-    const daysOfWeek = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-    const weekAttendance = [];
+    const daysOfWeek = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+    const weekAttendance: { day: string; present: number; absent: number }[] = [];
 
     for (let i = 4; i >= 0; i--) {
       const date = new Date(today);
       date.setDate(date.getDate() - i);
-      
-      // Skip weekends
       if (date.getDay() === 0 || date.getDay() === 6) continue;
 
       const startOfDay = new Date(date);
@@ -40,11 +24,8 @@ export async function GET(request: NextRequest) {
 
       const dayAttendance = await prisma.attendance.findMany({
         where: {
-          date: {
-            gte: startOfDay,
-            lte: endOfDay
-          }
-        }
+          date: { gte: startOfDay, lte: endOfDay },
+        },
       });
 
       const total = dayAttendance.length;

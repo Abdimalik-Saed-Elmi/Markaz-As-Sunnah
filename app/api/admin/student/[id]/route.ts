@@ -1,76 +1,105 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/prisma/client";
-import {
-  updateStudentSchema,
-  studentIdSchema,
-} from "@/app/validationSchema/studentSchema";
+import { updateStudentSchema, studentIdSchema } from "@/app/validationSchema/studentSchema";
+import { parseJsonBody, handlePrismaError, hasPayload } from "@/lib/apiHelpers";
 
-// Function to generate a unique Student ID
-async function generateStudentId(admissionYear: string) {
-  // Count existing students to get the next available number
-  const count = await prisma.student.count();
-
-  // Format student number as a 4-digit string (e.g., 0001, 0023)
-  const studentNumber = String(count + 1).padStart(4, "0");
-
-  return `STD-${admissionYear}-${studentNumber}`;
+// ✅ Helper: safe date conversion
+function toDate(value: any) {
+  const d = value instanceof Date ? value : new Date(value);
+  return isNaN(d.getTime()) ? null : d;
 }
 
-// PATCH: Update an existing student
+/**
+ * PATCH: Update an existing student
+ * Note:
+ * - We DO NOT regenerate studentId on update.
+ * - studentId should be stable once created, otherwise you’ll keep changing STD-xx-xxxx.
+ */
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const parsed = await parseJsonBody(request);
+  if ("response" in parsed) return parsed.response;
+  const body = parsed.body;
+
   try {
-    const body = await request.json();
     const { id } = await params;
 
     // Validate the body with the update schema
     const validation = updateStudentSchema.safeParse({ ...body, id });
-
     if (!validation.success) {
       return NextResponse.json(validation.error.format(), { status: 400 });
     }
-    const studentId = await generateStudentId(body.admissionDate.slice(2, 4));
-
 
     // Check if student exists
     const existingStudent = await prisma.student.findUnique({
       where: { id },
+      select: { id: true },
     });
 
     if (!existingStudent) {
       return NextResponse.json({ error: "Student not found" }, { status: 404 });
     }
 
-    // Update the student
+    const dob = body.dateOfBirth ? toDate(body.dateOfBirth) : null;
+    const admissionDate = body.admissionDate ? toDate(body.admissionDate) : null;
+
+    if (body.dateOfBirth && !dob) {
+      return NextResponse.json({ error: "Invalid dateOfBirth" }, { status: 400 });
+    }
+    if (body.admissionDate && !admissionDate) {
+      return NextResponse.json({ error: "Invalid admissionDate" }, { status: 400 });
+    }
+
+    const d = validation.data;
     const updatedStudent = await prisma.student.update({
       where: { id },
       data: {
-        firstName: body.firstName,
-        lastName: body.lastName,
-        dateOfBirth: body.dateOfBirth,
-        gender: body.gender,
-        address: body.address,
-        admissionDate: body.admissionDate,
-        phone: body.phone || null,
-        email: body.email || null,
-        parentId: body.parentId || null,
-        studentId,
+        firstName: d.firstName,
+        lastName: d.lastName,
+        dateOfBirth: dob ?? undefined,
+        gender: d.gender,
+        address: d.address,
+        admissionDate: admissionDate ?? undefined,
+        phone: d.phone ?? null,
+        email: d.email ?? null,
+        parentId: d.parentId ?? null,
+        addressRegion: d.addressRegion ?? null,
+        addressDistrict: d.addressDistrict ?? null,
+        addressNeighborhood: d.addressNeighborhood ?? null,
+        clanName: d.clanName ?? null,
+        clanSub: d.clanSub ?? null,
+        clanLineage: d.clanLineage ?? null,
+        hasGuarantor: d.hasGuarantor ?? false,
+        guarantorName: d.guarantorName ?? null,
+        guarantorPhone: d.guarantorPhone ?? null,
+        guarantorRelationship: d.guarantorRelationship ?? null,
+        guarantorAddress: d.guarantorAddress ?? null,
+        guarantorIdNumber: d.guarantorIdNumber ?? null,
+        medicalCertificateUrl: d.medicalCertificateUrl ?? null,
+        identityDocUrl: d.identityDocUrl ?? null,
+        identityDocType: d.identityDocType ?? null,
       },
     });
 
+    if (!hasPayload(updatedStudent)) {
+      return NextResponse.json(
+        { error: "No data returned from server." },
+        { status: 500 }
+      );
+    }
     return NextResponse.json(updatedStudent, { status: 200 });
-  } catch (error) {
-    console.error("Error updating student:", error);
-    return NextResponse.json(
-      { error: "Failed to update student" },
-      { status: 500 }
-    );
+  } catch (error: unknown) {
+    return handlePrismaError(error);
   }
 }
 
-// DELETE: Delete a student
+/**
+ * DELETE: Delete a student safely
+ * - If has associations -> return 409 with details
+ * - Delete related user account(s) if exist (schema changed -> users[])
+ */
 export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -87,7 +116,7 @@ export async function DELETE(
     // Check if student exists and include all related entities
     const existingStudent = await prisma.student.findUnique({
       where: { id },
-      include: { 
+      include: {
         studentClassroom: true,
         attendances: true,
         examResults: true,
@@ -95,8 +124,9 @@ export async function DELETE(
         fees: true,
         studentFee: true,
         Invoice: true,
-        user: true
-      }
+        // ✅ schema changed: Student has `users` not `user`
+        users: true,
+      },
     });
 
     if (!existingStudent) {
@@ -104,59 +134,73 @@ export async function DELETE(
     }
 
     // Check associations and compile them
+    const unreturnedBooksCount = existingStudent.borrowedBooks.filter(
+      (book) => !book.returnedAt
+    ).length;
+
     const associations = {
       classrooms: existingStudent.studentClassroom.length,
       attendance: existingStudent.attendances.length,
       examResults: existingStudent.examResults.length,
-      borrowedBooks: existingStudent.borrowedBooks.filter(book => !book.returnedAt).length,
+      borrowedBooks: unreturnedBooksCount,
       fees: existingStudent.fees.length,
-      invoices: existingStudent.Invoice.length
+      invoices: existingStudent.Invoice.length,
     };
-    
-    const hasAssociations = Object.values(associations).some(count => count > 0);
-    
+
+    const hasAssociations = Object.values(associations).some((count) => count > 0);
+
     if (hasAssociations) {
-      return NextResponse.json({ 
-        error: "Cannot delete student that has associated records", 
-        associations,
-        details: {
-          classrooms: existingStudent.studentClassroom.length > 0 ? 
-            `Enrolled in ${existingStudent.studentClassroom.length} classroom(s)` : null,
-          attendance: existingStudent.attendances.length > 0 ? 
-            `Has ${existingStudent.attendances.length} attendance record(s)` : null,
-          examResults: existingStudent.examResults.length > 0 ? 
-            `Has ${existingStudent.examResults.length} exam result(s)` : null,
-          borrowedBooks: existingStudent.borrowedBooks.filter(book => !book.returnedAt).length > 0 ? 
-            `Has ${existingStudent.borrowedBooks.filter(book => !book.returnedAt).length} unreturned book(s)` : null,
-          fees: existingStudent.fees.length > 0 ? 
-            `Has ${existingStudent.fees.length} fee record(s)` : null,
-          invoices: existingStudent.Invoice.length > 0 ? 
-            `Has ${existingStudent.Invoice.length} invoice(s)` : null
-        }
-      }, { status: 409 }); // 409 Conflict
+      return NextResponse.json(
+        {
+          error: "Cannot delete student that has associated records",
+          associations,
+          details: {
+            classrooms:
+              existingStudent.studentClassroom.length > 0
+                ? `Enrolled in ${existingStudent.studentClassroom.length} classroom(s)`
+                : null,
+            attendance:
+              existingStudent.attendances.length > 0
+                ? `Has ${existingStudent.attendances.length} attendance record(s)`
+                : null,
+            examResults:
+              existingStudent.examResults.length > 0
+                ? `Has ${existingStudent.examResults.length} exam result(s)`
+                : null,
+            borrowedBooks:
+              unreturnedBooksCount > 0
+                ? `Has ${unreturnedBooksCount} unreturned book(s)`
+                : null,
+            fees:
+              existingStudent.fees.length > 0
+                ? `Has ${existingStudent.fees.length} fee record(s)`
+                : null,
+            invoices:
+              existingStudent.Invoice.length > 0
+                ? `Has ${existingStudent.Invoice.length} invoice(s)`
+                : null,
+          },
+        },
+        { status: 409 } // Conflict
+      );
     }
 
-    // Delete associated user account if it exists
-    if (existingStudent.user) {
-      await prisma.user.delete({
-        where: { id: existingStudent.user.id }
-      });
-    }
+    // ✅ Delete user accounts (if exist) + student in a transaction
+    await prisma.$transaction(async (tx) => {
+      if (existingStudent.users?.length) {
+        await tx.user.deleteMany({
+          where: { id: { in: existingStudent.users.map((u) => u.id) } },
+        });
+      }
 
-    // Delete the student if no associations exist
-    await prisma.student.delete({
-      where: { id },
+      await tx.student.delete({ where: { id } });
     });
 
     return NextResponse.json(
       { message: "Student deleted successfully" },
       { status: 200 }
     );
-  } catch (error) {
-    console.error("Error deleting student:", error);
-    return NextResponse.json(
-      { error: "Failed to delete student" },
-      { status: 500 }
-    );
+  } catch (error: unknown) {
+    return handlePrismaError(error);
   }
 }

@@ -1,10 +1,9 @@
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
+const orNotProvided = (v: string | null | undefined) => (v != null && v !== "" ? v : "Not provided");
 
-
-const TeacherProfile = ({ teacher } : {teacher: any}) => {
-    console.log('teacher profile', teacher);
+const TeacherProfile = ({ teacher }: { teacher: any }) => {
     return (
         <div className="flex flex-col md:flex-row gap-6 p-6 bg-gray-50 rounded-lg shadow-lg">
             {/* Left Section - Teacher Profile */}
@@ -95,6 +94,61 @@ const TeacherProfile = ({ teacher } : {teacher: any}) => {
                     <span className="font-medium">{new Date().getFullYear() - new Date(teacher.hireDate).getFullYear()}</span>
                     </div>
                 </div>
+                </CardContent>
+            </Card>
+
+            {/* Address Details */}
+            <Card className="bg-white mt-6">
+                <CardHeader className="bg-gradient-to-r from-indigo-50 to-indigo-100">
+                <CardTitle className="text-md font-bold text-gray-800">Address Details</CardTitle>
+                </CardHeader>
+                <CardContent className="pt-4 space-y-2">
+                <div className="flex justify-between"><span className="text-gray-600">Region:</span><span className="font-medium">{orNotProvided(teacher.addressRegion)}</span></div>
+                <div className="flex justify-between"><span className="text-gray-600">District:</span><span className="font-medium">{orNotProvided(teacher.addressDistrict)}</span></div>
+                <div className="flex justify-between"><span className="text-gray-600">Neighborhood:</span><span className="font-medium">{orNotProvided(teacher.addressNeighborhood)}</span></div>
+                </CardContent>
+            </Card>
+
+            {/* Clan Details */}
+            <Card className="bg-white mt-6">
+                <CardHeader className="bg-gradient-to-r from-indigo-50 to-indigo-100">
+                <CardTitle className="text-md font-bold text-gray-800">Clan Details</CardTitle>
+                </CardHeader>
+                <CardContent className="pt-4 space-y-2">
+                <div className="flex justify-between"><span className="text-gray-600">Clan:</span><span className="font-medium">{orNotProvided(teacher.clanName)}</span></div>
+                <div className="flex justify-between"><span className="text-gray-600">Sub-clan (Jufo):</span><span className="font-medium">{orNotProvided(teacher.clanSub)}</span></div>
+                <div className="flex justify-between"><span className="text-gray-600">Lineage (Laf):</span><span className="font-medium">{orNotProvided(teacher.clanLineage)}</span></div>
+                </CardContent>
+            </Card>
+
+            {/* Guarantor Information */}
+            <Card className="bg-white mt-6">
+                <CardHeader className="bg-gradient-to-r from-indigo-50 to-indigo-100">
+                <CardTitle className="text-md font-bold text-gray-800">Guarantor Information</CardTitle>
+                </CardHeader>
+                <CardContent className="pt-4 space-y-2">
+                <div className="flex justify-between"><span className="text-gray-600">Has Guarantor:</span><span className="font-medium">{teacher.hasGuarantor ? "Yes" : "No"}</span></div>
+                {teacher.hasGuarantor && (
+                    <>
+                    <div className="flex justify-between"><span className="text-gray-600">Name:</span><span className="font-medium">{orNotProvided(teacher.guarantorName)}</span></div>
+                    <div className="flex justify-between"><span className="text-gray-600">Phone:</span><span className="font-medium">{orNotProvided(teacher.guarantorPhone)}</span></div>
+                    <div className="flex justify-between"><span className="text-gray-600">Relationship:</span><span className="font-medium">{orNotProvided(teacher.guarantorRelationship)}</span></div>
+                    <div className="flex justify-between"><span className="text-gray-600">Address:</span><span className="font-medium">{orNotProvided(teacher.guarantorAddress)}</span></div>
+                    <div className="flex justify-between"><span className="text-gray-600">ID Number:</span><span className="font-medium">{orNotProvided(teacher.guarantorIdNumber)}</span></div>
+                    </>
+                )}
+                </CardContent>
+            </Card>
+
+            {/* Attachments */}
+            <Card className="bg-white mt-6">
+                <CardHeader className="bg-gradient-to-r from-indigo-50 to-indigo-100">
+                <CardTitle className="text-md font-bold text-gray-800">Attachments</CardTitle>
+                </CardHeader>
+                <CardContent className="pt-4 space-y-2">
+                <div className="flex justify-between"><span className="text-gray-600">Medical Certificate:</span><span className="font-medium">{teacher.medicalCertificateUrl ? <a href={teacher.medicalCertificateUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">View</a> : "Not provided"}</span></div>
+                <div className="flex justify-between"><span className="text-gray-600">Identity Doc Type:</span><span className="font-medium">{orNotProvided(teacher.identityDocType)}</span></div>
+                <div className="flex justify-between"><span className="text-gray-600">Identity Document:</span><span className="font-medium">{teacher.identityDocUrl ? <a href={teacher.identityDocUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">View</a> : "Not provided"}</span></div>
                 </CardContent>
             </Card>
             </div>

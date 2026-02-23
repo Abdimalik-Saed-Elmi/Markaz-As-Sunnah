@@ -38,6 +38,7 @@ import {
 import GradeIdSelect from "./GradeId";
 import Link from "next/link";
 import AcademicPeriodIdSelect from "./AcademicPeriod";
+import { parseApiError } from "@/lib/parseApiError";
 
 // Define the form input type based on the classroom schema
 type FormValues = {
@@ -71,11 +72,11 @@ const ClassroomRegisterForm = ({ classroom }: { classroom?: Classroom }) => {
         : await axios.post(`${API}/admin/class/classroom`, values);
 
       queryClient.invalidateQueries({ queryKey: ["classroom"] });
+      router.refresh();
       toast.success(classroom ? "Successfully updated classroom" : "Successfully created classroom");
       router.push("/dashboard/admin/class/classroom");
-    } catch (error: any) {
-      console.log("error occurred", error);
-      toast.error(error.response?.data?.error || "An error occurred while processing your request");
+    } catch (error: unknown) {
+      toast.error(parseApiError(error));
     } finally {
       setLoading(false);
     }

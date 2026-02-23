@@ -137,6 +137,7 @@ export const columns: ColumnDef<BorrowedBook>[] = [
     },
   },
   {
+    id: "returnStatus",
     accessorKey: "returnedAt",
     header: "Status",
     cell: ({ row }) => {
@@ -171,6 +172,7 @@ export const columns: ColumnDef<BorrowedBook>[] = [
     },
   },
   {
+    id: "returnedAtDate",
     accessorKey: "returnedAt",
     header: "Return Date",
     cell: ({ row }) => {

@@ -36,7 +36,7 @@ const GradeIdSelect = ({ control }: GradeIdSelectProps) => {
                 <FormLabel>Choose Grade</FormLabel>
                 <Select>
                     <SelectTrigger>
-                        <SelectValue placeholder="Loading grade..." />
+                        <SelectValue placeholder="Loading branch..." />
                     </SelectTrigger>
                 </Select>
             </FormItem>
@@ -50,10 +50,10 @@ const GradeIdSelect = ({ control }: GradeIdSelectProps) => {
             name='gradeId'
             render={({ field }) => (
                 <FormItem className="transition-all duration-300 ease-in-out transform hover:scale-[1.02] group">
-                    <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200">Grade</FormLabel>
+                    <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200">Branch</FormLabel>
                     <Select value={field.value} onValueChange={field.onChange}>
                         <SelectTrigger>
-                            <SelectValue placeholder="Choose grade" />
+                            <SelectValue placeholder="Choose branch" />
                         </SelectTrigger>
                         <SelectContent>
                             {

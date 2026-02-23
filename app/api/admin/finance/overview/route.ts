@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/prisma/client';
 import { StudentFeeType } from '@prisma/client';
+import { alwaysFeesDisabledResponse } from "@/lib/systemSettings";
 
 export async function GET(req: NextRequest) {
+  const res = alwaysFeesDisabledResponse();
+  return NextResponse.json(res.json, { status: res.status });
   try {
     const { searchParams } = new URL(req.url);
     const academicPeriodId = searchParams.get('academicPeriodId');
@@ -173,11 +176,9 @@ export async function GET(req: NextRequest) {
       message: `Fee overview for ${students.length} students`,
     });
 
-  } catch (error) {
+  } catch (error: unknown) {
     console.error('Error generating fee overview:', error);
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Internal server error' }, 
-      { status: 500 }
-    );
+    const msg = error instanceof Error ? error.message : 'Internal server error';
+    return NextResponse.json({ error: msg }, { status: 500 });
   }
 }

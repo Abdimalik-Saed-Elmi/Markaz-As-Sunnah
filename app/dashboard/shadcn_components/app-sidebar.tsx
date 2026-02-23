@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import { useSession } from "next-auth/react";
-import { LucideIcon, Users, Book, School, Calendar, ClipboardList, Library, GraduationCap, BookOpen, Clock, FileText, DollarSign, LineChart, UserIcon, UsersRound, TestTube, ShieldQuestion } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { LucideIcon, Users, Book, School, Calendar, ClipboardList, Library, GraduationCap, BookOpen, Clock, FileText, DollarSign, LineChart, UserIcon, UsersRound, TestTube, ShieldQuestion, Gift } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -15,267 +16,286 @@ import { NavMain } from "./nav-main";
 import { NavUser } from "./nav-user";
 
 type NavigationItem = {
-  title: string;
+  titleKey: string;
   url: string;
   icon?: LucideIcon;
-  items?: { title: string; url: string }[];
+  items?: { titleKey: string; url: string }[];
 };
 
 const adminNav: NavigationItem[] = [
   {
-    title: "Academic",
+    titleKey: "sidebar.academic",
     url: "/dashboard/admin/academic",
     icon: Calendar,
     items: [
-      { title: "Academic Periods", url: "/dashboard/admin/academic/period" },
+      { titleKey: "sidebar.academicPeriods", url: "/dashboard/admin/academic/period" },
     ],
   },
   {
-    title: "Users",
+    titleKey: "sidebar.users",
     url: "/dashboard/admin/user",
     icon: UserIcon,
     items: [
-      { title: "Manage Admin", url: "/dashboard/admin/user/admin" },
-      { title: "Manage Finance Manager", url: "/dashboard/admin/user/financier" },
+      { titleKey: "sidebar.manageAdmin", url: "/dashboard/admin/user/admin" },
+      { titleKey: "sidebar.manageFinanceManager", url: "/dashboard/admin/user/financier" },
+      { titleKey: "sidebar.systemSettings", url: "/dashboard/admin/settings" },
     ],
   },
   {
-    title: "Students",
+    titleKey: "sidebar.students",
     url: "/dashboard/admin/student",
     icon: GraduationCap,
     items: [
-      { title: "Manage Students", url: "/dashboard/admin/student" },
-      { title: "Create Student", url: "/dashboard/admin/student/add" },
-      { title: "Create Family Students", url: "/dashboard/admin/student/register-multiple" },
-      { title: "Create Student user", url: "/dashboard/admin/student/user" },
-      { title: "Enrollment Records", url: "/dashboard/admin/student/student-classroom" },
-      { title: "Attendance Management", url: "/dashboard/admin/student/attendance" },
+      { titleKey: "sidebar.manageStudents", url: "/dashboard/admin/student" },
+      { titleKey: "sidebar.createStudent", url: "/dashboard/admin/student/add" },
+      { titleKey: "sidebar.createFamilyStudents", url: "/dashboard/admin/student/register-multiple" },
+      { titleKey: "sidebar.createStudentUser", url: "/dashboard/admin/student/user" },
+      { titleKey: "sidebar.enrollmentRecords", url: "/dashboard/admin/student/student-classroom" },
+      { titleKey: "sidebar.attendanceManagement", url: "/dashboard/admin/student/attendance" },
     ],
   },
   {
-    title: "Teachers",
+    titleKey: "sidebar.teachers",
     url: "/dashboard/admin/teachers",
     icon: School,
     items: [
-      { title: "Manage Teachers", url: "/dashboard/admin/teacher" },
-      { title: "Create Teacher user", url: "/dashboard/admin/teacher/user" },
+      { titleKey: "sidebar.manageTeachers", url: "/dashboard/admin/teacher" },
+      { titleKey: "sidebar.createTeacherUser", url: "/dashboard/admin/teacher/user" },
     ],
   },
   {
-    title: "Parent",
+    titleKey: "sidebar.parent",
     url: "/dashboard/admin/parent",
     icon: UsersRound,
     items: [
-      { title: "Manage Parents", url: "/dashboard/admin/parent" },
-      { title: "Create parent user", url: "/dashboard/admin/parent/user" },
+      { titleKey: "sidebar.manageParents", url: "/dashboard/admin/parent" },
+      { titleKey: "sidebar.createParentUser", url: "/dashboard/admin/parent/user" },
     ],
   },
   {
-    title: "Classes",
+    titleKey: "sidebar.classes",
     url: "/dashboard/admin/classes",
     icon: BookOpen,
     items: [
-      { title: "Classrooms", url: "/dashboard/admin/class/classroom" },
-      { title: "Grades", url: "/dashboard/admin/class/grade" },
-      { title: "Timetable", url: "/dashboard/admin/timetable" },
-      { title: "Deactivate Classroom", url: "/dashboard/admin/class/classroom/deactivate-class" }
+      { titleKey: "sidebar.classrooms", url: "/dashboard/admin/class/classroom" },
+      { titleKey: "sidebar.branches", url: "/dashboard/admin/class/grade" },
+      { titleKey: "sidebar.timetable", url: "/dashboard/admin/timetable" },
+      { titleKey: "sidebar.deactivateClassroom", url: "/dashboard/admin/class/classroom/deactivate-class" }
     ],
   },
   {
-    title: "Subject",
+    titleKey: "sidebar.subject",
     url: "/dashboard/admin/subject",
     icon: Book,
     items: [
-      { title: "Manage Subject", url: "/dashboard/admin/class/subject" },
-      { title: "Assign Class", url: "/dashboard/admin/class/classroom-subject" },
-      { title: "Deactivate Subject", url: "/dashboard/admin/class/classroom-subject/deactivate-subject" }
+      { titleKey: "sidebar.manageSubject", url: "/dashboard/admin/class/subject" },
+      { titleKey: "sidebar.assignClass", url: "/dashboard/admin/class/classroom-subject" },
+      { titleKey: "sidebar.deactivateSubject", url: "/dashboard/admin/class/classroom-subject/deactivate-subject" }
     ],
   },
   {
-    title: "Exams",
+    titleKey: "sidebar.exams",
     url: "/dashboard/admin/exam",
     icon: ShieldQuestion,
     items: [
-      { title: "Exam Type", url: "/dashboard/admin/academic/exam-type" },
-      { title: "Manage Exams", url: "/dashboard/admin/academic/exam" },
-      { title: "Exam Schedule", url: "/dashboard/admin/academic/exam-schedule" },
-      { title: "Create Results", url: "/dashboard/admin/academic/exam-create-results" },
-      { title: "Manage Results", url: "/dashboard/admin/academic/exam-results" },
-      { title: "Class Results", url: "/dashboard/admin/academic/exam-class-results" },
+      { titleKey: "sidebar.examType", url: "/dashboard/admin/academic/exam-type" },
+      { titleKey: "sidebar.manageExams", url: "/dashboard/admin/academic/exam" },
+      { titleKey: "sidebar.examSchedule", url: "/dashboard/admin/academic/exam-schedule" },
+      { titleKey: "sidebar.createResults", url: "/dashboard/admin/academic/exam-create-results" },
+      { titleKey: "sidebar.manageResults", url: "/dashboard/admin/academic/exam-results" },
+      { titleKey: "sidebar.classResults", url: "/dashboard/admin/academic/exam-class-results" },
     ],
   },
   {
-    title: "Library",
+    titleKey: "sidebar.library",
     url: "/dashboard/admin/library",
     icon: Library,
     items: [
-      { title: "Book Inventory", url: "/dashboard/admin/library" },
-      { title: "Borrowing Records", url: "/dashboard/admin/library/records" },
+      { titleKey: "sidebar.bookInventory", url: "/dashboard/admin/library" },
+      { titleKey: "sidebar.borrowingRecords", url: "/dashboard/admin/library/records" },
     ],
   },
   {
-    title: "Finance",
+    titleKey: "sidebar.financeDonations",
     url: "/dashboard/admin/finance",
     icon: DollarSign,
     items: [
-      { title: "Dashboard", url: "/dashboard/admin/finance" },
-      { title: "Fee Categories", url: "/dashboard/admin/finance/category" },
-      { title: "Fee Management", url: "/dashboard/admin/finance/fee" },
-      { title: "Assign Fees", url: "/dashboard/admin/finance/assign" },
-      { title: "Bulk Assignment", url: "/dashboard/admin/finance/assign/bulk" },
-      { title: "Fee Overview", url: "/dashboard/admin/finance/assign/overview" },
-      { title: "Sponsor Payments", url: "/dashboard/admin/finance/sponsor-payments" },
+      { titleKey: "sidebar.donationsDashboard", url: "/dashboard/admin/finance" },
+      { titleKey: "sidebar.allDonations", url: "/dashboard/admin/donations" },
+      { titleKey: "sidebar.addDonation", url: "/dashboard/admin/donations/add" },
+      { titleKey: "sidebar.donationReport", url: "/dashboard/admin/reports/donations" },
     ],
   },
   {
-    title: "Sponsors",
+    titleKey: "sidebar.sponsorsDonors",
     url: "/dashboard/admin/sponsor",
     icon: Users,
     items: [
-      { title: "Manage Sponsors", url: "/dashboard/admin/sponsor" },
-      { title: "Add Sponsor", url: "/dashboard/admin/sponsor/add" },
-      { title: "Sponsor Assignments", url: "/dashboard/admin/sponsor/assignments" },
-      { title: "Assign Student", url: "/dashboard/admin/sponsor/assignments/add" },
+      { titleKey: "sidebar.manageDonors", url: "/dashboard/admin/sponsor" },
+      { titleKey: "sidebar.addDonor", url: "/dashboard/admin/sponsor/add" },
     ],
   },
   {
-    title: "Reports",
+    titleKey: "sidebar.reports",
     url: "/dashboard/admin/reports",
     icon: LineChart,
     items: [
-      { title: "Reports Dashboard", url: "/dashboard/admin/reports" },
-      { title: "Student Performance", url: "/dashboard/admin/reports/academic/student-performance" },
-      { title: "Fee Collection", url: "/dashboard/admin/reports/financial/fee-collection" },
-      { title: "Attendance Reports", url: "/dashboard/admin/reports/academic/attendance" },
-      { title: "Exam Results", url: "/dashboard/admin/reports/academic/exam-results" },
-      { title: "Financial Summary", url: "/dashboard/admin/reports/financial/financial-summary" },
+      { titleKey: "sidebar.reportsDashboard", url: "/dashboard/admin/reports" },
+      { titleKey: "sidebar.studentPerformance", url: "/dashboard/admin/reports/academic/student-performance" },
+      { titleKey: "sidebar.attendanceReports", url: "/dashboard/admin/reports/academic/attendance" },
+      { titleKey: "sidebar.examResults", url: "/dashboard/admin/reports/academic/exam-results" },
+      { titleKey: "sidebar.donationReport", url: "/dashboard/admin/reports/donations" },
     ],
   },
 ];
 
 const teacherNav: NavigationItem[] = [
   {
-    title: "My Classes",
+    titleKey: "sidebar.myClasses",
     url: "/dashboard/teacher/class",
     icon: BookOpen,
     items: [
-      { title: "Class Schedule", url: "/dashboard/teacher/class" },
-      { title: "Attendance", url: "/dashboard/teacher/class/attendance" },
+      { titleKey: "sidebar.classSchedule", url: "/dashboard/teacher/class" },
+      { titleKey: "sidebar.attendance", url: "/dashboard/teacher/class/attendance" },
     ],
   },
   {
-    title: "Courses",
+    titleKey: "sidebar.courses",
     url: "/dashboard/teacher/course",
     icon: Book,
     items: [
-      { title: "My Courses", url: "/dashboard/teacher/course" },
-      { title: "Assignments", url: "/dashboard/teacher/course/assignment" },
+      { titleKey: "sidebar.myCourses", url: "/dashboard/teacher/course" },
+      { titleKey: "sidebar.assignments", url: "/dashboard/teacher/course/assignment" },
     ],
   },
   {
-    title: "Exams",
+    titleKey: "sidebar.exams",
     url: "/dashboard/teacher/exam",
     icon: ClipboardList,
     items: [
-      { title: "My Exams", url: "/dashboard/teacher/exam" },
-      { title: "Grade Exams", url: "/dashboard/teacher/exam/grading" },
+      { titleKey: "sidebar.myExams", url: "/dashboard/teacher/exam" },
+      { titleKey: "sidebar.gradeExams", url: "/dashboard/teacher/exam/grading" },
     ],
   },
   {
-    title: "Students",
+    titleKey: "sidebar.students",
     url: "/dashboard/teacher/student",
     icon: GraduationCap,
     items: [
-      { title: "Student Roster", url: "/dashboard/teacher/student" },
-      { title: "Progress Reports", url: "/dashboard/teacher/students/progress" },
+      { titleKey: "sidebar.studentRoster", url: "/dashboard/teacher/student" },
+      { titleKey: "sidebar.progressReports", url: "/dashboard/teacher/students/progress" },
     ],
   },
 ];
 
 const studentNav: NavigationItem[] = [
   {
-    title: "My Classes",
+    titleKey: "sidebar.myClasses",
     url: "/dashboard/student/class",
     icon: BookOpen,
     items: [
-      { title: "Schedule", url: "/dashboard/student/classes" },
-      { title: "Attendance", url: "/dashboard/student/classes/attendance" },
+      { titleKey: "sidebar.schedule", url: "/dashboard/student/classes" },
+      { titleKey: "sidebar.attendance", url: "/dashboard/student/classes/attendance" },
     ],
   },
   {
-    title: "Assignments",
+    titleKey: "sidebar.assignments",
     url: "/dashboard/student/assignments",
     icon: ClipboardList,
     items: [
-      { title: "Current Assignments", url: "/dashboard/student/assignment" },
-      { title: "Submission History", url: "/dashboard/student/assignment/history" },
+      { titleKey: "sidebar.currentAssignments", url: "/dashboard/student/assignment" },
+      { titleKey: "sidebar.submissionHistory", url: "/dashboard/student/assignment/history" },
     ],
   },
   {
-    title: "Exams",
+    titleKey: "sidebar.exams",
     url: "/dashboard/student/exams",
     icon: School,
     items: [
-      { title: "Upcoming Exams", url: "/dashboard/student/exam" },
-      { title: "Results", url: "/dashboard/student/exams/result" },
+      { titleKey: "sidebar.upcomingExams", url: "/dashboard/student/exam" },
+      { titleKey: "sidebar.results", url: "/dashboard/student/exams/result" },
     ],
   },
   {
-    title: "Library",
+    titleKey: "sidebar.library",
     url: "/dashboard/student/library",
     icon: Library,
     items: [
-      { title: "Browse Books", url: "/dashboard/student/library" },
-      { title: "My Borrowings", url: "/dashboard/student/library/borrowing" },
+      { titleKey: "sidebar.browseBooks", url: "/dashboard/student/library" },
+      { titleKey: "sidebar.myBorrowings", url: "/dashboard/student/library/borrowing" },
     ],
   },
 ];
 
 const financeNav: NavigationItem[] = [
   {
-    title: "Finance Dashboard",
+    titleKey: "sidebar.financeDashboard",
     url: "/dashboard/finance",
     icon: DollarSign,
     items: [
-      { title: "Dashboard", url: "/dashboard/finance" },
+      { titleKey: "sidebar.dashboard", url: "/dashboard/finance" },
     ],
   },
   {
-    title: "Fee Management",
+    titleKey: "sidebar.feeManagement",
     url: "/dashboard/finance/fee",
     icon: DollarSign,
     items: [
-      { title: "Fee Categories", url: "/dashboard/finance/category" },
-      { title: "Fee Records", url: "/dashboard/finance/fee" },
-      { title: "Create Fee", url: "/dashboard/finance/create" },
-      { title: "Assign Fee", url: "/dashboard/finance/assign" },
+      { titleKey: "sidebar.feeCategories", url: "/dashboard/finance/category" },
+      { titleKey: "sidebar.feeRecords", url: "/dashboard/finance/fee" },
+      { titleKey: "sidebar.createFee", url: "/dashboard/finance/create" },
+      { titleKey: "sidebar.assignFee", url: "/dashboard/finance/assign" },
     ],
   },
   {
-    title: "Invoices & Payments",
+    titleKey: "sidebar.invoicesPayments",
     url: "/dashboard/finance/invoice",
     icon: FileText,
     items: [
-      { title: "Invoices", url: "/dashboard/finance/invoice" },
-      { title: "Payments", url: "/dashboard/finance/payments" },
-      { title: "Outstanding Balances", url: "/dashboard/finance/balance" },
+      { titleKey: "sidebar.invoices", url: "/dashboard/finance/invoice" },
+      { titleKey: "sidebar.payments", url: "/dashboard/finance/payments" },
+      { titleKey: "sidebar.outstandingBalances", url: "/dashboard/finance/balance" },
     ],
   },
   {
-    title: "Reports",
+    titleKey: "sidebar.reports",
     url: "/dashboard/finance/report",
     icon: LineChart,
     items: [
-      { title: "Financial Summary", url: "/dashboard/finance/report/summary" },
-      { title: "Payment History", url: "/dashboard/finance/report/payments" },
+      { titleKey: "sidebar.financialSummary", url: "/dashboard/finance/report/summary" },
+      { titleKey: "sidebar.paymentHistory", url: "/dashboard/finance/report/payments" },
     ],
   },
 ];
 
-const getNavigationItems = (role: string): NavigationItem[] => {
+const sidebarDashboardKey = "sidebar.donationsDashboard";
+
+function getAdminNavWithSettings(
+  settings: { feesEnabled?: boolean } | null
+): NavigationItem[] {
+  const base = [...adminNav];
+  if (settings && settings.feesEnabled === false) {
+    return base.map((item) => {
+      if (item.titleKey === "sidebar.financeDonations") {
+        return { ...item, items: [{ titleKey: sidebarDashboardKey, url: "/dashboard/admin/finance" }] };
+      }
+      return item;
+    });
+  }
+  return base;
+}
+
+const getNavigationItems = (
+  role: string,
+  adminSettings?: { feesEnabled?: boolean } | null
+): NavigationItem[] => {
   switch (role) {
     case "admin":
-      return adminNav;
+    case "GLOBAL_SUPER_ADMIN":
+    case "BRANCH_SUPER_ADMIN":
+    case "BRANCH_ADMIN":
+    case "branchAdmin":
+      return getAdminNavWithSettings(adminSettings ?? null);
     case "teacher":
       return teacherNav;
     case "student":
@@ -291,13 +311,26 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { data: session } = useSession();
   const role = session?.user.role || "guest";
 
+  const { data: settingsData } = useQuery({
+    queryKey: ["admin-settings"],
+    queryFn: async () => {
+      const res = await fetch("/api/admin/settings");
+      if (res.status === 401) return null;
+      const json = await res.json();
+      return json.success ? json.data : null;
+    },
+    enabled: ["admin", "GLOBAL_SUPER_ADMIN", "BRANCH_SUPER_ADMIN", "BRANCH_ADMIN", "branchAdmin"].includes(role),
+  });
+
+  const navItems = getNavigationItems(role ?? "guest", settingsData);
+
   return (
     <Sidebar collapsible="icon" {...props}>
       <SidebarHeader>
-        <TeamSwitcher teams={[{ name: "School Portal", logo: School, plan: "Education" }]} />
+        <TeamSwitcher teams={[{ name: "Markaz As-Sunnah", logo: School, plan: "Education" }]} />
       </SidebarHeader>
       <SidebarContent>
-        <NavMain items={getNavigationItems(role)} />
+        <NavMain items={navItems} />
       </SidebarContent>
       <SidebarFooter>
         <NavUser

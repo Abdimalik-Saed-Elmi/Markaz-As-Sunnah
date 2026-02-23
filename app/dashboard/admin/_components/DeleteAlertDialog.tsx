@@ -18,6 +18,9 @@ import { Loader2, Trash2, Trash, AlertTriangle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { API } from "@/lib/config";
 import { useQueryClient } from "@tanstack/react-query";
+import { parseApiError } from "@/lib/parseApiError";
+import { t, getT } from "@/lib/i18n/bilingual";
+import { BilingualText } from "@/app/dashboard/_components/BilingualText";
 
 interface DeleteAlertDialogProps {
   id: string;
@@ -73,7 +76,9 @@ const DeleteAlertDialog = ({
       queryClient.invalidateQueries({ queryKey: [type] });
 
       router.refresh();
-      toast.success(`${capitalizedFormattedType} deleted successfully!`);
+      const msgEn = t.common.typeDeletedSuccess.en.replace("{0}", capitalizedFormattedType);
+      const msgAr = t.common.typeDeletedSuccess.ar.replace("{0}", capitalizedFormattedType);
+      toast.success(`${msgEn}\n${msgAr}`);
       setIsDialogOpen(false);
     } catch (error: any) {
       console.error("Error during deletion:", error);
@@ -81,11 +86,9 @@ const DeleteAlertDialog = ({
       // Handle 409 Conflict specifically for associated records
       if (error?.response?.status === 409) {
         setAssociationError(error.response.data);
-        // Also show a toast for 409 errors
-        toast.error("Cannot delete due to existing associations");
+        toast.error(`${t.common.cannotDeleteDueToAssociations.en}\n${t.common.cannotDeleteDueToAssociations.ar}`);
       } else {
-        const errorMessage = error?.response?.data?.error || "Something went wrong";
-        toast.error(errorMessage);
+        toast.error(parseApiError(error));
         setIsDialogOpen(false);
       }
     } finally {
@@ -124,14 +127,21 @@ const DeleteAlertDialog = ({
         <Trash className="h-4 w-4" />
         {loading ? (
           <>
-            Deleting...
+            <BilingualText {...t.common.deleting} as="span" />
             <Loader2 className="ml-2 h-4 w-4 animate-spin" />
           </>
         ) : (
-          "Delete"
+          <BilingualText {...t.common.delete} as="span" />
         )}
       </Button>
     );
+  };
+
+  const getItemTypeT = () => {
+    if (associationError?.exams) return t.common.itemTypeExams;
+    if (associationError?.students) return t.common.itemTypeStudents;
+    if (associationError?.classrooms) return t.common.itemTypeClassrooms;
+    return t.common.itemTypeItems;
   };
 
   // Render details of association conflicts
@@ -141,20 +151,26 @@ const DeleteAlertDialog = ({
     // For simple listings like exams, students, etc.
     if (associationError.count && (associationError.exams || associationError.students || associationError.classrooms)) {
       const items = associationError.exams || associationError.students || associationError.classrooms || [];
-      const itemType = associationError.exams ? "exams" :
-        associationError.students ? "students" :
-          associationError.classrooms ? "classrooms" : "items";
+      const itemTypeT = getItemTypeT();
+      const lineEn = t.common.thisHasAssociatedCount.en
+        .replace("{0}", formattedType)
+        .replace("{1}", String(associationError.count))
+        .replace("{2}", itemTypeT.en);
+      const lineAr = t.common.thisHasAssociatedCount.ar
+        .replace("{0}", formattedType)
+        .replace("{1}", String(associationError.count))
+        .replace("{2}", itemTypeT.ar);
 
       return (
         <div className="mt-4">
           <p className="text-sm font-medium text-amber-600 mb-2">
             <AlertTriangle className="h-4 w-4 inline-block mr-2" />
-            This {formattedType} has {associationError.count} associated {itemType}:
+            <BilingualText en={lineEn} ar={lineAr} as="span" />
           </p>
           <ul className="list-disc list-inside space-y-1 text-sm text-gray-600">
             {items.map((item: any) => (
               <li key={item.id}>
-                {item.name || (item.className ? `Class ${item.className}` : item.id)}
+                {item.name || (item.className ? `${t.common.classLabel.en} ${item.className}` : item.id)}
               </li>
             ))}
           </ul>
@@ -164,11 +180,13 @@ const DeleteAlertDialog = ({
 
     // For more complex association details
     if (associationError.details) {
+      const lineEn = t.common.thisHasFollowingAssociations.en.replace("{0}", formattedType);
+      const lineAr = t.common.thisHasFollowingAssociations.ar.replace("{0}", formattedType);
       return (
         <div className="mt-4">
           <p className="text-sm font-medium text-amber-600 mb-2">
             <AlertTriangle className="h-4 w-4 inline-block mr-2" />
-            This {formattedType} has the following associations:
+            <BilingualText en={lineEn} ar={lineAr} as="span" />
           </p>
           <ul className="list-disc list-inside space-y-1 text-sm text-gray-600">
             {Object.entries(associationError.details)
@@ -207,20 +225,25 @@ const DeleteAlertDialog = ({
         {associationError ? (
           <>
           <AlertTriangle className="h-5 w-5 text-amber-500" />
-          <span className="text-amber-700">Cannot Delete</span>
+          <span className="text-amber-700"><BilingualText {...t.common.cannotDelete} as="span" /></span>
           </>
         ) : (
           <>
           <Trash2 className="h-5 w-5 text-red-500" />
-          <span>Are you sure?</span>
+          <span><BilingualText {...t.common.areYouSure} as="span" /></span>
           </>
         )}
         </AlertDialogTitle>
         <AlertDialogDescription className="text-gray-600 mt-2">
-        {associationError ?
-          "This item cannot be deleted due to existing associations:" :
-          `This action will delete this ${formattedType}. ${tooltipText || `You can restore it later from the deleted ${type} section.`}`
-        }
+        {associationError ? (
+          <BilingualText {...t.common.cannotDeleteAssociationsMsg} as="span" />
+        ) : (
+          (() => {
+            const descEn = t.common.deleteThisItem.en.replace("{0}", formattedType) + " " + (tooltipText || t.common.youCanRestoreFromDeleted.en.replace("{0}", type));
+            const descAr = t.common.deleteThisItem.ar.replace("{0}", formattedType) + " " + t.common.youCanRestoreFromDeleted.ar.replace("{0}", type);
+            return <BilingualText en={descEn} ar={descAr} as="span" />;
+          })()
+        )}
         </AlertDialogDescription>
         {renderAssociationDetails()}
       </AlertDialogHeader>
@@ -230,7 +253,7 @@ const DeleteAlertDialog = ({
         disabled={loading}
         className="mt-0 border-gray-200 hover:bg-gray-50 hover:text-gray-800 transition-all duration-200"
         >
-        {associationError ? "Close" : "Cancel"}
+        {associationError ? <BilingualText {...t.common.close} as="span" /> : <BilingualText {...t.common.cancel} as="span" />}
         </AlertDialogCancel>
         
         {!associationError && (
@@ -241,18 +264,13 @@ const DeleteAlertDialog = ({
         >
           {loading ? (
           <>
-            <span>Deleting</span>
-            <span className="flex gap-[2px]">
-            <span className="animate-bounce">.</span>
-            <span className="animate-bounce" style={{ animationDelay: "0.2s" }}>.</span>
-            <span className="animate-bounce" style={{ animationDelay: "0.4s" }}>.</span>
-            </span>
+            <BilingualText {...t.common.deleting} as="span" />
             <Loader2 className="h-4 w-4 animate-spin ml-1" />
           </>
           ) : (
           <>
             <Trash className="h-4 w-4" />
-            Confirm Delete
+            <BilingualText {...t.common.confirmDeleteTitle} as="span" />
           </>
           )}
         </AlertDialogAction>

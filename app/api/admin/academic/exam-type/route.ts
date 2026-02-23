@@ -1,32 +1,38 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/prisma/client";
 import { createExamTypeSchema } from "@/app/validationSchema/exam/examType";
+import { parseJsonBody, handlePrismaError, hasPayload } from "@/lib/apiHelpers";
 
 // POST: Create a new exam type
 export async function POST(request: NextRequest) {
-  try {
-    const body = await request.json();
-    const validation = createExamTypeSchema.safeParse(body);
+  const parsed = await parseJsonBody(request);
+  if ("response" in parsed) return parsed.response;
+  const body = parsed.body;
 
+  try {
+    const validation = createExamTypeSchema.safeParse(body);
     if (!validation.success) {
       return NextResponse.json(validation.error.format(), { status: 400 });
     }
 
+    const { typeName, description, weight } = validation.data;
     const examType = await prisma.examType.create({
       data: {
-        name: body.typeName,
-        description: body.description,
-        weight: body.weight,
+        name: typeName,
+        description,
+        weight,
       },
     });
 
+    if (!hasPayload(examType)) {
+      return NextResponse.json(
+        { error: "No data returned from server." },
+        { status: 500 }
+      );
+    }
     return NextResponse.json(examType, { status: 201 });
   } catch (error) {
-    console.error("Error creating exam type:", error);
-    return NextResponse.json(
-      { error: "Failed to create exam type" },
-      { status: 500 }
-    );
+    return handlePrismaError(error);
   }
 }
 
@@ -34,13 +40,14 @@ export async function POST(request: NextRequest) {
 export async function GET(request: NextRequest) {
   try {
     const examTypes = await prisma.examType.findMany();
-
+    if (!hasPayload(examTypes)) {
+      return NextResponse.json(
+        { error: "No data returned from server." },
+        { status: 500 }
+      );
+    }
     return NextResponse.json(examTypes, { status: 200 });
   } catch (error) {
-    console.error("Error fetching exam types:", error);
-    return NextResponse.json(
-      { error: "Failed to fetch exam types" },
-      { status: 500 }
-    );
+    return handlePrismaError(error);
   }
 }

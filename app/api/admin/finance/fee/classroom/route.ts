@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/prisma/client";
+import { alwaysFeesDisabledResponse } from "@/lib/systemSettings";
 
-// GET: Fetch fees grouped by classroom with optional filters
+// GET: Fetch fees grouped by classroom (disabled - donations only)
 export async function GET(request: NextRequest) {
+  const res = alwaysFeesDisabledResponse();
+  return NextResponse.json(res.json, { status: res.status });
   try {
     const { searchParams } = new URL(request.url);
     const gradeId = searchParams.get("gradeId");

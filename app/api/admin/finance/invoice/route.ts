@@ -2,9 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/prisma/client";
 import { createInvoiceSchema } from "@/app/validationSchema/financialSchema";
 import { generateInvoiceNumber } from "@/lib/utils";
+import { alwaysFeesDisabledResponse } from "@/lib/systemSettings";
 
-// GET: Fetch invoices with optional filters
+// GET: Fetch invoices (disabled - donations only)
 export async function GET(request: NextRequest) {
+  const res = alwaysFeesDisabledResponse();
+  return NextResponse.json(res.json, { status: res.status });
   try {
     const { searchParams } = new URL(request.url);
     const studentId = searchParams.get("studentId");
@@ -74,8 +77,10 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// POST: Create a new invoice
+// POST: Create a new invoice (disabled - donations only)
 export async function POST(request: NextRequest) {
+  const res = alwaysFeesDisabledResponse();
+  return NextResponse.json(res.json, { status: res.status });
   try {
     const body = await request.json();
     
@@ -83,19 +88,15 @@ export async function POST(request: NextRequest) {
     
     if (!validation.success) {
       return NextResponse.json(
-        { error: "Invalid data", issues: validation.error.issues },
+        { error: "Invalid data", issues: validation.error?.issues ?? [] },
         { status: 400 }
       );
     }
-    
-    const {
-      studentId,
-      academicPeriodId,
-      issueDate,
-      dueDate,
-      feeIds,
-      totalAmount,
-    } = validation.data;
+
+    type InvoiceBody = { studentId: string; academicPeriodId: string; issueDate?: string | Date; dueDate: string | Date; feeIds?: string[]; totalAmount?: number };
+    const data = validation.success ? (validation.data as InvoiceBody) : undefined;
+    if (!data) return NextResponse.json({ error: "Invalid data" }, { status: 400 });
+    const { studentId, academicPeriodId, issueDate, dueDate, feeIds, totalAmount } = data;
     
     // Verify student exists
     const student = await prisma.student.findUnique({
@@ -122,7 +123,7 @@ export async function POST(request: NextRequest) {
     }
     
     // Generate invoice number
-    const invoiceNumber = await generateInvoiceNumber(student.studentId || "");
+    const invoiceNumber = await generateInvoiceNumber(student?.studentId ?? "");
     
     // If no fee IDs are provided but totalAmount is, create an invoice without fees
     if (!feeIds || feeIds.length === 0) {

@@ -15,7 +15,7 @@ const ClassroomProfile = ({ classroom }: { classroom: any }) => {
                     </h1>
                     <div className="flex flex-wrap gap-3 mt-2">
                         <span className="px-3 py-1 text-xs font-medium bg-white/20 text-white rounded-full">
-                            Grade: {classroom.grade?.gradeName}
+                            Branch: {classroom.grade?.gradeName}
                         </span>
                         <span className="px-3 py-1 text-xs font-medium bg-white/20 text-white rounded-full">
                             Academic Year: {classroom.academicYear}

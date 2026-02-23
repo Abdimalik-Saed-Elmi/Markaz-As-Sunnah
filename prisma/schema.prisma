@@ -23,17 +23,25 @@ model User {
   failedAttempts   Int       @default(0)
   lockoutUntil     DateTime?
 
-  // Role-specific relationships
+  // ✅ Role-specific relationships (NOW one-to-many from role -> users)
   student     Student?   @relation(name: "UserStudent", fields: [studentId], references: [id])
-  studentId   String?    @unique @db.ObjectId
+  studentId   String?    @db.ObjectId
+
   teacher     Teacher?   @relation(name: "UserTeacher", fields: [teacherId], references: [id])
-  teacherId   String?    @unique @db.ObjectId
+  teacherId   String?    @db.ObjectId
+
   admin       Admin?     @relation(name: "UserAdmin", fields: [adminId], references: [id])
-  adminId     String?    @unique @db.ObjectId
+  adminId     String?    @db.ObjectId
+
   parent      Parent?    @relation(name: "UserParent", fields: [parentId], references: [id])
-  parentId    String?    @unique @db.ObjectId
+  parentId    String?    @db.ObjectId
+
   financier   Financier? @relation(name: "UserFinancier", fields: [financierId], references: [id])
-  financierId String?    @unique @db.ObjectId
+  financierId String?    @db.ObjectId
+
+  // Branch: branchAdmin is locked to one branch; admin can switch
+  branchId   String?   @db.ObjectId
+  branch     Branch?   @relation(fields: [branchId], references: [id], onDelete: SetNull)
 
   // Attendance relations
   recordedAttendance   Attendance[]
@@ -41,8 +49,38 @@ model User {
   attendanceLogEntries AttendanceLog[]
 }
 
+// Fixed branches for data isolation (replaces "Classes" scope)
+enum BranchType {
+  QURAAN_BRANCH   // Dugsi/Quraan
+  SCHOOL_BRANCH   // Masjid/School
+  UNIVERSITY_BRANCH // Jaamacad
+}
+
+model Branch {
+  id          String     @id @default(auto()) @map("_id") @db.ObjectId
+  type        BranchType @unique
+  name        String
+  isActive    Boolean    @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime   @updatedAt
+  users       User[]
+  grades      Grade[]
+  classrooms  Classroom[]
+  subjects    Subject[]
+  exams       Exam[]
+  students    Student[]
+  teachers    Teacher[]
+  parents     Parent[]
+  sponsors    Sponsor[]
+  donations   Donation[]
+  libraries   Library[]
+}
 enum UserRole {
   admin
+  branchAdmin
+  GLOBAL_SUPER_ADMIN
+  BRANCH_SUPER_ADMIN
+  BRANCH_ADMIN
   teacher
   student
   financier
@@ -53,10 +91,12 @@ model Admin {
   id        String   @id @default(auto()) @map("_id") @db.ObjectId
   name      String
   phone     String
-  email     String
+  email     String @unique
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  user      User?    @relation(name: "UserAdmin")
+
+  // ✅ changed
+  users     User[]   @relation(name: "UserAdmin")
 }
 
 model Financier {
@@ -66,9 +106,10 @@ model Financier {
   email     String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  user      User?    @relation(name: "UserFinancier")
-}
 
+  // ✅ changed
+  users     User[]   @relation(name: "UserFinancier")
+}
 model Teacher {
   id               String             @id @default(auto()) @map("_id") @db.ObjectId
   firstName        String
@@ -80,11 +121,32 @@ model Teacher {
   email            String
   employmentType   TeacherType        @default(fullTime)
   hireDate         DateTime
-  user             User?              @relation(name: "UserTeacher")
+  branchId         String?            @db.ObjectId
+  branch           Branch?            @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  users            User[]             @relation(name: "UserTeacher")
   createdAt        DateTime           @default(now())
   updatedAt        DateTime           @updatedAt
   classroomSubject ClassroomSubject[]
   examResult       ExamResult[]
+  // Address (optional)
+  addressRegion      String?
+  addressDistrict    String?
+  addressNeighborhood String?
+  // Clan (optional)
+  clanName         String?
+  clanSub          String?
+  clanLineage      String?
+  // Guarantor (optional)
+  hasGuarantor     Boolean            @default(false)
+  guarantorName    String?
+  guarantorPhone   String?
+  guarantorRelationship String?
+  guarantorAddress String?
+  guarantorIdNumber String?
+  // Attachments (optional)
+  medicalCertificateUrl String?
+  identityDocUrl        String?
+  identityDocType       String?
 }
 
 enum TeacherType {
@@ -94,7 +156,7 @@ enum TeacherType {
   specialNeeds
 }
 
-// Parent Information
+// Parent Information (basic fields only; no address/clan/guarantor/attachments)
 model Parent {
   id         String    @id @default(auto()) @map("_id") @db.ObjectId
   firstName  String
@@ -103,7 +165,9 @@ model Parent {
   email      String?
   occupation String?
   students   Student[]
-  user       User?     @relation(name: "UserParent")
+  branchId   String?   @db.ObjectId
+  branch     Branch?   @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  users      User[]    @relation(name: "UserParent")
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
 }
@@ -121,23 +185,45 @@ model Student {
   admissionDate    DateTime
   parent           Parent?            @relation(fields: [parentId], references: [id])
   parentId         String?            @db.ObjectId
-  fee              String? // e.g., "Standard", "Reduced", "Scholarship"
-  status           String? // e.g., "Active", "Inactive", "Graduated"
-  feeAmount        Float? // Current fee amount, can be computed from StudentFee 
+  fee              String?
+  status           String?
+  feeAmount        Float?
   profilePicture   String?
-  profilePictureId String? // For Cloudinary public ID to manage images
+  profilePictureId String?
+  branchId         String?            @db.ObjectId
+  branch           Branch?            @relation(fields: [branchId], references: [id], onDelete: SetNull)
   attendances      Attendance[]
   examResults      ExamResult[]
   borrowedBooks    BorrowedBook[]
   fees             Fee[]
-  user             User?              @relation(name: "UserStudent")
-  studentClassroom StudentClassroom[]
-  sponsorStudents  SponsorStudent[] // Sponsorship relationships
-  createdAt        DateTime           @default(now())
-  updatedAt        DateTime           @updatedAt
-  studentFee       StudentFee[]
-  Invoice          Invoice[]
-  Discount         Discount[]
+  users            User[]             @relation(name: "UserStudent")
+  studentClassroom     StudentClassroom[]
+  sponsorStudents      SponsorStudent[]
+  studentUnitProgress  StudentUnitProgress[]
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+  studentFee           StudentFee[]
+  Invoice              Invoice[]
+  Discount             Discount[]
+  // Address (optional)
+  addressRegion      String?
+  addressDistrict    String?
+  addressNeighborhood String?
+  // Clan (optional)
+  clanName           String?
+  clanSub            String?
+  clanLineage        String?
+  // Guarantor (optional)
+  hasGuarantor       Boolean   @default(false)
+  guarantorName      String?
+  guarantorPhone     String?
+  guarantorRelationship String?
+  guarantorAddress   String?
+  guarantorIdNumber  String?
+  // Attachments (optional)
+  medicalCertificateUrl String?
+  identityDocUrl        String?
+  identityDocType       String?
 }
 
 model Sponsor {
@@ -147,16 +233,53 @@ model Sponsor {
   email           String           @unique
   phone           String
   address         String?
-  organization    String? // Company or organization name
+  organization    String?
   sponsorType     SponsorType      @default(INDIVIDUAL)
-  maxStudents     Int? // Maximum number of students they can sponsor
-  monthlyBudget   Float? // Monthly budget for sponsorship
-  totalBudget     Float? // Total budget allocated
-  notes           String? // Additional notes about the sponsor
+  maxStudents     Int?
+  monthlyBudget   Float?
+  totalBudget     Float?
+  notes           String?
   status          SponsorStatus    @default(ACTIVE)
-  sponsorStudents SponsorStudent[] // Students they are sponsoring
+  branchId        String?          @db.ObjectId
+  branch          Branch?          @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  sponsorStudents SponsorStudent[]
+  donations       Donation[]
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
+}
+
+model Donation {
+  id          String              @id @default(auto()) @map("_id") @db.ObjectId
+  sponsorId   String              @db.ObjectId
+  sponsor     Sponsor             @relation(fields: [sponsorId], references: [id], onDelete: Cascade)
+  amount      Float
+  currency    String?             @default("USD")
+  method      String?
+  reference   String?
+  donatedAt   DateTime            @default(now())
+  notes       String?
+  branchId    String?             @db.ObjectId
+  branch      Branch?             @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  allocations DonationAllocation[]
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  @@index([sponsorId])
+  @@index([donatedAt])
+}
+
+model DonationAllocation {
+  id         String         @id @default(auto()) @map("_id") @db.ObjectId
+  donationId String         @db.ObjectId
+  donation   Donation       @relation(fields: [donationId], references: [id], onDelete: Cascade)
+  unitId     String         @db.ObjectId
+  unit       InstitutionUnit @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  amount     Float
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+
+  @@index([donationId])
+  @@index([unitId])
 }
 
 enum SponsorType {
@@ -280,10 +403,69 @@ enum AcademicPeriodStatus {
   ARCHIVED
 }
 
+// Institution academic units: QURAAN -> SCHOOL -> UNIVERSITY (progression order)
+enum InstitutionUnitType {
+  QURAAN   // Dugsi Quraan
+  SCHOOL   // Masjid/School
+  UNIVERSITY // Jaamacad
+}
+
+model InstitutionUnit {
+  id        String             @id @default(auto()) @map("_id") @db.ObjectId
+  name      String
+  unitType  InstitutionUnitType @unique
+  order     Int // QURAAN=1, SCHOOL=2, UNIVERSITY=3
+  isActive  Boolean            @default(true)
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+  grades    Grade[]
+  studentUnitProgress StudentUnitProgress[]
+  donationAllocations DonationAllocation[]
+}
+
+enum UnitProgressStatus {
+  IN_PROGRESS
+  COMPLETED
+}
+
+model StudentUnitProgress {
+  id          String             @id @default(auto()) @map("_id") @db.ObjectId
+  studentId   String             @db.ObjectId
+  student     Student            @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  unitId      String             @db.ObjectId
+  unit        InstitutionUnit    @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  status      UnitProgressStatus  @default(IN_PROGRESS)
+  completedAt DateTime?
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  @@unique([studentId, unitId])
+  @@index([studentId])
+  @@index([unitId])
+}
+
+// Single-row system settings (education mode, fees on/off)
+enum EducationMode {
+  FREE
+  PAID
+}
+
+model SystemSettings {
+  id            String        @id @default(auto()) @map("_id") @db.ObjectId
+  educationMode EducationMode @default(FREE)
+  feesEnabled   Boolean       @default(false)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+}
+
 // School Structure Models
 model Grade {
   id         String      @id @default(auto()) @map("_id") @db.ObjectId
   gradeName  String // e.g., "Form I", "Class 5", "Grade 10"
+  unitId     String?     @db.ObjectId
+  unit       InstitutionUnit? @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  branchId   String?     @db.ObjectId
+  branch     Branch?     @relation(fields: [branchId], references: [id], onDelete: SetNull)
   classrooms Classroom[]
   createdAt  DateTime    @default(now())
   updatedAt  DateTime    @updatedAt
@@ -293,9 +475,11 @@ model Grade {
 
 model Classroom {
   id                String             @id @default(auto()) @map("_id") @db.ObjectId
-  className         String // e.g., "A", "B", "Science Stream"
+  className         String
   grade             Grade              @relation(fields: [gradeId], references: [id])
   gradeId           String             @db.ObjectId
+  branchId          String?            @db.ObjectId
+  branch            Branch?            @relation(fields: [branchId], references: [id], onDelete: SetNull)
   classroomSubjects ClassroomSubject[]
   AcademicPeriod    AcademicPeriod?    @relation(fields: [academicPeriodId], references: [id])
   academicPeriodId  String?            @db.ObjectId
@@ -317,9 +501,11 @@ enum ClassroomStatus {
 // Curriculum Management
 model Subject {
   id                String             @id @default(auto()) @map("_id") @db.ObjectId
-  subjectName       String // e.g., "Mathematics", "English"
-  subjectCode       String? // e.g., "MATH101"
-  curriculum        String? // e.g., "National Curriculum"
+  subjectName       String
+  subjectCode       String?
+  curriculum        String?
+  branchId          String?            @db.ObjectId
+  branch            Branch?            @relation(fields: [branchId], references: [id], onDelete: SetNull)
   classroomSubjects ClassroomSubject[]
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
@@ -428,8 +614,10 @@ model Exam {
   academicYear     String
   AcademicPeriod   AcademicPeriod  @relation(fields: [academicPeriodId], references: [id])
   academicPeriodId String          @db.ObjectId
+  branchId         String?         @db.ObjectId
+  branch           Branch?         @relation(fields: [branchId], references: [id], onDelete: SetNull)
   status           ExamStatus      @default(DRAFT)
-  classrooms       ExamClassroom[] // Linking to multiple classrooms via a join table
+  classrooms       ExamClassroom[]
   createdAt        DateTime        @default(now())
   updatedAt        DateTime        @updatedAt
 }
@@ -499,7 +687,9 @@ model Library {
   author        String
   isbn          String
   quantity      Int
-  category      String? // e.g., "Textbook", "Reference"
+  category      String?
+  branchId      String?        @db.ObjectId
+  branch        Branch?        @relation(fields: [branchId], references: [id], onDelete: SetNull)
   borrowedBooks BorrowedBook[]
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt

@@ -4,14 +4,18 @@ import {
   updateExamTypeSchema,
   examTypeIdSchema,
 } from "@/app/validationSchema/exam/examType";
+import { parseJsonBody, handlePrismaError, hasPayload } from "@/lib/apiHelpers";
 
 // PATCH: Update an existing exam type
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const parsed = await parseJsonBody(request);
+  if ("response" in parsed) return parsed.response;
+  const body = parsed.body;
+
   try {
-    const body = await request.json();
     const { id } = await params;
 
     // Validate the body with the update schema
@@ -30,23 +34,25 @@ export async function PATCH(
       return NextResponse.json({ error: "Exam type not found" }, { status: 404 });
     }
 
-    // Update the exam type
+    const { typeName, description, weight } = validation.data;
     const updatedExamType = await prisma.examType.update({
       where: { id },
       data: {
-        name: body.typeName,
-        description: body.description,
-        weight: body.weight,
+        name: typeName,
+        description,
+        weight,
       },
     });
 
+    if (!hasPayload(updatedExamType)) {
+      return NextResponse.json(
+        { error: "No data returned from server." },
+        { status: 500 }
+      );
+    }
     return NextResponse.json(updatedExamType, { status: 200 });
   } catch (error) {
-    console.error("Error updating exam type:", error);
-    return NextResponse.json(
-      { error: "Failed to update exam type" },
-      { status: 500 }
-    );
+    return handlePrismaError(error);
   }
 }
 
@@ -93,10 +99,6 @@ export async function DELETE(
       { status: 200 }
     );
   } catch (error) {
-    console.error("Error deleting exam type:", error);
-    return NextResponse.json(
-      { error: "Failed to delete exam type" },
-      { status: 500 }
-    );
+    return handlePrismaError(error);
   }
 }

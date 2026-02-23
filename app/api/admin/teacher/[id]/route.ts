@@ -4,14 +4,18 @@ import {
   updateTeacher,
   teacherIdSchema,
 } from "@/app/validationSchema/teacherSchema";
+import { parseJsonBody, handlePrismaError, hasPayload } from "@/lib/apiHelpers";
 
 // PATCH: Update an existing teacher
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const parsed = await parseJsonBody(request);
+  if ("response" in parsed) return parsed.response;
+  const body = parsed.body;
+
   try {
-    const body = await request.json();
     const { id } = await params;
 
     // Validate the body with the update schema
@@ -30,29 +34,46 @@ export async function PATCH(
       return NextResponse.json({ error: "Teacher not found" }, { status: 404 });
     }
 
-    // Update the teacher
+    const data = validation.data;
     const updatedTeacher = await prisma.teacher.update({
       where: { id },
       data: {
-        firstName: body.firstName,
-        lastName: body.lastName,
-        dateOfBirth: body.dateOfBirth,
-        gender: body.gender,
-        address: body.address,
-        hireDate: body.hireDate,
-        phone: body.phone || null,
-        email: body.email || null,
-        employmentType: body.employmentType,
+        firstName: data.firstName,
+        lastName: data.lastName,
+        dateOfBirth: data.dateOfBirth,
+        gender: data.gender,
+        address: data.address,
+        hireDate: data.hireDate,
+        phone: data.phone ?? undefined,
+        email: data.email ?? undefined,
+        employmentType: data.employmentType,
+        addressRegion: data.addressRegion ?? null,
+        addressDistrict: data.addressDistrict ?? null,
+        addressNeighborhood: data.addressNeighborhood ?? null,
+        clanName: data.clanName ?? null,
+        clanSub: data.clanSub ?? null,
+        clanLineage: data.clanLineage ?? null,
+        hasGuarantor: data.hasGuarantor ?? false,
+        guarantorName: data.guarantorName ?? null,
+        guarantorPhone: data.guarantorPhone ?? null,
+        guarantorRelationship: data.guarantorRelationship ?? null,
+        guarantorAddress: data.guarantorAddress ?? null,
+        guarantorIdNumber: data.guarantorIdNumber ?? null,
+        medicalCertificateUrl: data.medicalCertificateUrl ?? null,
+        identityDocUrl: data.identityDocUrl ?? null,
+        identityDocType: data.identityDocType ?? null,
       },
     });
 
+    if (!hasPayload(updatedTeacher)) {
+      return NextResponse.json(
+        { error: "No data returned from server." },
+        { status: 500 }
+      );
+    }
     return NextResponse.json(updatedTeacher, { status: 200 });
   } catch (error) {
-    console.error("Error updating teacher:", error);
-    return NextResponse.json(
-      { error: "Failed to update teacher" },
-      { status: 500 }
-    );
+    return handlePrismaError(error);
   }
 }
 
@@ -76,7 +97,7 @@ export async function DELETE(
       include: {
         classroomSubject: true,
         examResult: true,
-        user: true,
+        users: true,
       },
     });
 
@@ -115,9 +136,9 @@ export async function DELETE(
     }
 
     // Delete associated user account if it exists
-    if (existingTeacher.user) {
+    if (existingTeacher.users[0]) {
       await prisma.user.delete({
-        where: { id: existingTeacher.user.id },
+        where: { id: existingTeacher.users[0].id },
       });
     }
 
@@ -131,10 +152,6 @@ export async function DELETE(
       { status: 200 }
     );
   } catch (error) {
-    console.error("Error deleting teacher:", error);
-    return NextResponse.json(
-      { error: "Failed to delete teacher" },
-      { status: 500 }
-    );
+    return handlePrismaError(error);
   }
 }

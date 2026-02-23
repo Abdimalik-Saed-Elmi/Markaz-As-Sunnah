@@ -28,6 +28,7 @@ import { Loader2 } from "lucide-react";
 import { Subject } from "@prisma/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { createSubjectSchema } from "@/app/validationSchema/subjectSchema";
+import { parseApiError } from "@/lib/parseApiError";
 
 // Define the form input type based on the subject schema
 type FormValues = {
@@ -59,11 +60,11 @@ const SubjectRegisterForm = ({ subject }: { subject?: Subject }) => {
         : await axios.post(`${API}/admin/class/subject`, values);
 
       queryClient.invalidateQueries({ queryKey: ["subject"] });
+      router.refresh();
       toast.success(subject ? "Successfully updated subject" : "Successfully created subject");
       router.push("/dashboard/admin/class/subject");
-    } catch (error: any) {
-      console.log("error occurred", error);
-      toast.error(error.response?.data?.error || "An error occurred while processing your request");
+    } catch (error: unknown) {
+      toast.error(parseApiError(error));
     } finally {
       setLoading(false);
     }
@@ -133,7 +134,7 @@ const SubjectRegisterForm = ({ subject }: { subject?: Subject }) => {
                           <FormControl>
                             <Input
                               {...field}
-                              placeholder="Enter subject name (e.g., 'Mathematics', 'Physics')"
+                              placeholder="Enter subject name (e.g., 'Usul Alfiqhi', 'Sahih Albukhari')"
                               className="focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 rounded-lg shadow-sm h-12 text-lg"
                             />
                           </FormControl>
@@ -151,7 +152,7 @@ const SubjectRegisterForm = ({ subject }: { subject?: Subject }) => {
                           <FormControl>
                             <Input
                               {...field}
-                              placeholder="Enter subject code (e.g., 'MATH101', 'PHY201')"
+                              placeholder="Enter subject code (e.g., 'SHB101', 'SHM201')"
                               className="focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 rounded-lg shadow-sm h-12 text-lg"
                             />
                           </FormControl>

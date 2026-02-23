@@ -6,22 +6,8 @@ import AuthOptions from "@/app/api/auth/[...nextauth]/AuthOptions";
 export async function GET(request: NextRequest) {
   try {
     const session = await getServerSession(AuthOptions);
-    
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    // Verify user is admin
-    const user = await prisma.user.findUnique({
-      where: { id: session.user.id },
-      include: { admin: true }
-    });
-
-    if (!user || user.role !== 'admin' || !user.admin) {
-      return NextResponse.json({ error: "Admin access required" }, { status: 403 });
-    }
-
-    // Get upcoming exams (next 30 days)
     const thirtyDaysFromNow = new Date();
     thirtyDaysFromNow.setDate(thirtyDaysFromNow.getDate() + 30);
 

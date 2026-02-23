@@ -26,7 +26,7 @@ export const columns: ColumnDef<Grade>[] = [
         className="group hover:bg-blue-50 dark:hover:bg-blue-900/30 hover:text-blue-700 dark:hover:text-blue-300 transition-all duration-300 rounded-lg"
       >
         <LayoutGrid className="mr-2 h-4 w-4 text-blue-600 group-hover:scale-125 transition-transform duration-300" />
-        Grade Name
+        Branch Name
         <ArrowUpDown className="ml-2 h-4 w-4 text-gray-500 group-hover:text-blue-600 group-hover:rotate-180 transition-all duration-500" />
       </Button>
     ),
@@ -123,7 +123,7 @@ export const columns: ColumnDef<Grade>[] = [
                 </Link>
               </TooltipTrigger>
               <TooltipContent side="bottom" className="bg-blue-600 text-white border-0 px-3 py-1.5 text-xs font-medium shadow-lg">
-                <span>View Grade Details</span>
+                <span>View Branch Details</span>
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
@@ -142,7 +142,7 @@ export const columns: ColumnDef<Grade>[] = [
                 </Link>
               </TooltipTrigger>
               <TooltipContent side="bottom" className="bg-green-600 text-white border-0 px-3 py-1.5 text-xs font-medium shadow-lg">
-                <span>Edit Grade Information</span>
+                <span>Edit Branch Information</span>
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
@@ -157,11 +157,11 @@ export const columns: ColumnDef<Grade>[] = [
                   variant="icon"
                   size="icon"
                   className="bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-800/50 hover:text-red-700 dark:hover:text-red-300 transition-all duration-300 rounded-full hover:scale-110"
-                  tooltipText="This will remove this grade from the system. Associated classrooms may be affected."
+                  tooltipText="This will remove this branch from the system. Associated classrooms may be affected."
                 />
               </TooltipTrigger>
               <TooltipContent side="bottom" className="bg-red-600 text-white border-0 px-3 py-1.5 text-xs font-medium shadow-lg">
-                <span>Delete Grade</span>
+                <span>Delete Branch</span>
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>

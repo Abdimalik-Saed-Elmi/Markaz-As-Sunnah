@@ -6,49 +6,34 @@ import AuthOptions from "@/app/api/auth/[...nextauth]/AuthOptions";
 export async function GET(request: NextRequest) {
   try {
     const session = await getServerSession(AuthOptions);
-    
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    // Verify user is admin
-    const user = await prisma.user.findUnique({
-      where: { id: session.user.id },
-      include: { admin: true }
-    });
-
-    if (!user || user.role !== 'admin' || !user.admin) {
-      return NextResponse.json({ error: "Admin access required" }, { status: 403 });
-    }
-
-    // Get active academic period
     const activePeriod = await prisma.academicPeriod.findFirst({
       where: { status: "ACTIVE" }
     });
-
     if (!activePeriod) {
-      return NextResponse.json({ error: "No active academic period" }, { status: 400 });
+      return NextResponse.json({ totalStudents: 0, totalTeachers: 0, totalClasses: 0, totalSubjects: 0, attendanceToday: 0, overdueBooks: 0, upcomingExams: 0, unpaidFees: 0 });
     }
 
-    // Get total students
-    const totalStudents = await prisma.student.count({
-      where: {
-        status: "Active"
-      }
+    const classroomWhere = { status: "ACTIVE" as const, academicPeriodId: activePeriod.id };
+
+    const enrollments = await prisma.studentClassroom.findMany({
+      where: { classroom: classroomWhere },
+      select: { studentId: true }
     });
+    const totalStudents = new Set(enrollments.map((e) => e.studentId)).size;
 
-    // Get total teachers
-    const totalTeachers = await prisma.teacher.count();
+    const teacherIdsInBranch = await prisma.classroomSubject.findMany({
+      where: { classroom: classroomWhere },
+      select: { teacherId: true }
+    });
+    const uniqueTeacherIds = [...new Set(teacherIdsInBranch.map((c) => c.teacherId))];
+    const totalTeachers = uniqueTeacherIds.length;
 
-    // Get total classes
     const totalClasses = await prisma.classroom.count({
-      where: {
-        status: "ACTIVE",
-        academicPeriodId: activePeriod.id
-      }
+      where: classroomWhere
     });
 
-    // Get total subjects
     const totalSubjects = await prisma.subject.count();
 
     // Get today's attendance percentage
@@ -59,10 +44,8 @@ export async function GET(request: NextRequest) {
 
     const todayAttendance = await prisma.attendance.findMany({
       where: {
-        date: {
-          gte: today,
-          lt: tomorrow
-        }
+        date: { gte: today, lt: tomorrow },
+        classroom: classroomWhere
       }
     });
 
@@ -88,13 +71,8 @@ export async function GET(request: NextRequest) {
 
     const upcomingExams = await prisma.exam.count({
       where: {
-        startDate: {
-          gte: new Date(),
-          lte: thirtyDaysFromNow
-        },
-        status: {
-          in: ['SCHEDULED', 'DRAFT']
-        }
+        startDate: { gte: new Date(), lte: thirtyDaysFromNow },
+        status: { in: ["SCHEDULED", "DRAFT"] }
       }
     });
 

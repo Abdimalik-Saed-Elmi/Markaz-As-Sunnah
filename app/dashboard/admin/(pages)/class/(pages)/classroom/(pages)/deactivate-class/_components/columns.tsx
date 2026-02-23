@@ -39,7 +39,7 @@ export const columns: ColumnDef<Classroom>[] = [
   },
   {
     accessorKey: "grade",
-    header: "Grade",
+    header: "Branch",
     cell: ({ row }) => (
       <div className="flex items-center text-xs">
         <BookOpen className="h-3 w-3 mr-1.5 text-muted-foreground" />

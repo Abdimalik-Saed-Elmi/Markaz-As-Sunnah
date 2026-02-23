@@ -80,13 +80,13 @@ export const AuthOptions: NextAuthOptions = {
           },
         });
 
-        // Return a User object with non-nullable fields
-        // Ensure role is one of the allowed values
-        const role = user.role as "admin" | "superAdmin" | "employee" | "finance_manager" | "student" | "parent";
+        type SessionRole = "superAdmin" | "admin" | "employee" | "finance_manager" | "student" | "parent";
+        const role = user.role as SessionRole;
         return {
           id: user.id,
-          email: user.email!, // Ensure email is non-null
-          role, // Cast to allowed role types
+          email: user.email!,
+          role,
+          branchId: user.branchId ?? undefined,
         };
       },
     }),
@@ -98,13 +98,16 @@ export const AuthOptions: NextAuthOptions = {
           id: user.id,
           email: user.email,
           role: user.role,
+          branchId: (user as { branchId?: string }).branchId,
         };
       }
       return token;
     },
     session: async ({ session, token }) => {
       if (token.user) {
-        session.user = token.user as { id: string; email: string; role: "superAdmin" | "admin" | "employee" | "finance_manager" | "student" };
+        const u = token.user as { id: string; email: string; role: string; branchId?: string };
+        type SessionRole = "superAdmin" | "admin" | "employee" | "finance_manager" | "student" | "parent";
+        session.user = { id: u.id, email: u.email, role: u.role as SessionRole, branchId: u.branchId };
       }
       return session;
     },

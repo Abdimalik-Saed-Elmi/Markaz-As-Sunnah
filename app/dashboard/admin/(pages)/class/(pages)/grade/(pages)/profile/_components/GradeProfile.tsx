@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 const GradeProfile = ({ grade } : {grade: any}) => {
     return (
         <div className="flex flex-col gap-8 p-8 bg-gradient-to-br from-slate-50 to-blue-50 rounded-xl shadow-xl">
-            {/* Grade Information Card */}
+            {/* Branch Information Card */}
             <Card className="bg-white overflow-hidden border-none shadow-md hover:shadow-lg transition-all duration-300">
                 <div className="relative h-40 bg-gradient-to-r from-indigo-600 to-blue-500">
                     <div className="absolute inset-0 opacity-10 bg-[url('/patterns/grid.svg')]"></div>
@@ -179,7 +179,7 @@ const GradeProfile = ({ grade } : {grade: any}) => {
                                 </svg>
                             </div>
                             <h3 className="text-lg font-medium text-gray-900 mb-1">No classrooms found</h3>
-                            <p className="text-gray-500 max-w-sm mx-auto">There are no classrooms assigned to this grade yet. Create a classroom to get started.</p>
+                            <p className="text-gray-500 max-w-sm mx-auto">There are no classrooms assigned to this branch yet. Create a classroom to get started.</p>
                             <button className="mt-4 inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
                                 <svg className="-ml-1 mr-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />

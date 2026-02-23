@@ -66,7 +66,7 @@ export async function GET(request: NextRequest) {
   try {
     const financiers = await prisma.financier.findMany({
       include: {
-        user: {
+        users: {
           select: {
             email: true,
             role: true,

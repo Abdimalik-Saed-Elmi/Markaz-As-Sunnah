@@ -1,47 +1,88 @@
-"use client"
-import React, { useState } from 'react';
-import { useForm, useFieldArray } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
-import { Form } from '@/components/ui/form';
-import StudentFormSection from './StudentFormSection';
-import ParentSection from './ParentSection';
-import { Button } from '@/components/ui/button';
-import { toast } from 'react-hot-toast';
-import axios from 'axios';
-import { API } from '@/lib/config';
-import { Loader2, Plus, Users, UserPlus, Upload } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { useRouter } from 'next/navigation';
-import { useQueryClient } from '@tanstack/react-query';
-import Link from 'next/link';
+"use client";
 
-// Define this in your multiStudentSchema.ts file
-const multiStudentSchema = z.object({
-  students: z.array(
-    z.object({
-      firstName: z.string().min(1, "First name is required"),
-      lastName: z.string().min(1, "Last name is required"),
-      dateOfBirth: z.string().min(1, "Date of birth is required"),
-      gender: z.string().min(1, "Gender is required"),
-      address: z.string().min(1, "Address is required"),
-      admissionDate: z.string().min(1, "Admission date is required"),
-      phone: z.string().optional(),
-      email: z.string().email("Invalid email").optional().or(z.literal('')),
-    })
-  ).min(1, "At least one student is required"),
-  parentType: z.enum(['existing', 'new']),
-  parentId: z.string().optional(),
-  parent: z.object({
+import React, { useState } from "react";
+import { useForm, useFieldArray } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import {
+  addressSchema,
+  clanSchema,
+  guarantorSchema,
+  attachmentFieldsSchema,
+} from "@/app/validationSchema/sharedRegistration";
+import { Form } from "@/components/ui/form";
+import StudentFormSection from "./StudentFormSection";
+import ParentSection from "./ParentSection";
+import { Button } from "@/components/ui/button";
+import toast from "react-hot-toast";
+import axios from "axios";
+import { API } from "@/lib/config";
+import { Loader2, Plus, Users, UserPlus, Upload } from "lucide-react";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
+import { registrationOptionalDefaults } from "@/lib/registrationFormDefaults";
+import { BilingualText } from "@/components/ui/BilingualText";
+import { t as formT, toastMessage } from "@/lib/i18n/forms";
+
+const multiStudentItemSchema = z
+  .object({
     firstName: z.string().min(1, "First name is required"),
     lastName: z.string().min(1, "Last name is required"),
-    email: z.string().email("Invalid email"),
-    phone: z.string().min(1, "Phone number is required"),
-    occupation: z.string().optional(),
-  }).optional(),
+    dateOfBirth: z.string().min(1, "Date of birth is required"),
+    gender: z.string().min(1, "Gender is required"),
+    address: z.string().min(1, "Address is required"),
+    admissionDate: z.string().min(1, "Admission date is required"),
+    phone: z.string().optional(),
+    email: z.string().email("Invalid email").optional().or(z.literal("")),
+    profileImage: z.union([z.string(), z.null()]).optional(),
+  })
+  .merge(addressSchema)
+  .merge(clanSchema)
+  .merge(guarantorSchema)
+  .merge(attachmentFieldsSchema);
+
+const multiStudentSchema = z.object({
+  students: z
+    .array(multiStudentItemSchema)
+    .min(1, "At least one student is required"),
+  parentType: z.enum(["existing", "new"]),
+  parentId: z.string().optional(),
+  parent: z
+    .object({
+      firstName: z.string().min(1, "First name is required"),
+      lastName: z.string().min(1, "Last name is required"),
+      email: z.string().email("Invalid email"),
+      phone: z.string().min(1, "Phone number is required"),
+      occupation: z.string().optional(),
+    })
+    .optional(),
 });
 
 type FormValues = z.infer<typeof multiStudentSchema>;
+
+// Use empty string for dates so server and client render the same (avoids hydration mismatch).
+function getDefaultStudent(): FormValues["students"][0] {
+  return {
+    firstName: "",
+    lastName: "",
+    dateOfBirth: "",
+    gender: "",
+    address: "",
+    admissionDate: "",
+    phone: "",
+    email: "",
+    profileImage: undefined,
+    ...registrationOptionalDefaults,
+  } as FormValues["students"][0];
+}
 
 const MultiStudentRegisterForm = () => {
   const router = useRouter();
@@ -51,43 +92,76 @@ const MultiStudentRegisterForm = () => {
   const form = useForm<FormValues>({
     resolver: zodResolver(multiStudentSchema),
     defaultValues: {
-      students: [{ 
-        firstName: '', 
-        lastName: '', 
-        dateOfBirth: '', 
-        gender: '', 
-        address: '', 
-        admissionDate: new Date().toISOString().split('T')[0], 
-        phone: '', 
-        email: '' 
-      }],
-      parentType: 'new',
+      students: [getDefaultStudent()],
+      parentType: "new",
       parent: {
-        firstName: '',
-        lastName: '',
-        email: '',
-        phone: '',
-        occupation: ''
-      }
+        firstName: "",
+        lastName: "",
+        email: "",
+        phone: "",
+        occupation: "",
+      },
     },
   });
 
   const { fields, append, remove } = useFieldArray({
     control: form.control,
-    name: 'students',
+    name: "students",
   });
 
   const onSubmit = async (data: FormValues) => {
     setLoading(true);
     try {
-      await axios.post(`${API}/admin/student/register-multiple`, data);
-      toast.success('Students registered successfully!');
-      form.reset();
+      const payload = {
+        parentType: data.parentType,
+        parentId: data.parentId,
+        parent: data.parent,
+        students: data.students.map(({ profileImage, ...s }) => s),
+      };
+      const res = await axios.post(
+        `${API}/admin/student/register-multiple`,
+        payload
+      );
+      const createdStudents = res.data as { id: string }[];
+      for (let i = 0; i < data.students.length; i++) {
+        const img = data.students[i].profileImage;
+        if (
+          img &&
+          typeof img === "string" &&
+          img.length > 0 &&
+          createdStudents[i]?.id
+        ) {
+          try {
+            await axios.post(
+              `${API}/admin/student/${createdStudents[i].id}/upload-image`,
+              { image: img }
+            );
+          } catch (uploadErr) {
+            console.warn("Profile image upload failed for student index", i, uploadErr);
+          }
+        }
+      }
+      toast.success(toastMessage(formT.family.success));
+      form.reset({
+        students: [getDefaultStudent()],
+        parentType: "new",
+        parent: {
+          firstName: "",
+          lastName: "",
+          email: "",
+          phone: "",
+          occupation: "",
+        },
+      });
       queryClient.invalidateQueries({ queryKey: ["student"] });
-      router.push('/dashboard/admin/student');
-    } catch (error: any) {
+      router.push("/dashboard/admin/student");
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { error?: string } } };
       console.error("Error registering students:", error);
-      toast.error(error?.response?.data?.error || 'Failed to register students.');
+      toast.error(
+        err?.response?.data?.error ||
+          toastMessage(formT.family.error)
+      );
     } finally {
       setLoading(false);
     }
@@ -95,7 +169,7 @@ const MultiStudentRegisterForm = () => {
 
   return (
     <>
-   <div className="mb-8 max-w-4xl mx-auto flex justify-between items-center">
+      <div className="mb-8 max-w-4xl mx-auto flex justify-between items-center">
         <button
           onClick={() => router.back()}
           className="group flex items-center space-x-2 text-indigo-600 hover:text-indigo-800 transition-all duration-300 ease-in-out focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 rounded-lg px-4 py-2.5 shadow-sm hover:shadow-md bg-white/80 backdrop-blur-sm"
@@ -107,20 +181,28 @@ const MultiStudentRegisterForm = () => {
             viewBox="0 0 24 24"
             stroke="currentColor"
           >
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M10 19l-7-7m0 0l7-7m-7 7h18"
+            />
           </svg>
-          <span className="font-semibold">Back to students</span>
+          <span className="font-semibold">
+            <BilingualText {...formT.fields.backToStudents} as="span" />
+          </span>
         </button>
 
-          <Link
-            href="/dashboard/admin/student/import"
-            className="bg-green-600 hover:bg-green-700 text-white px-4 py-2.5 rounded-lg shadow-sm hover:shadow-md transition-all duration-300 ease-in-out flex items-center space-x-2"
-          >
-            <Upload className="h-5 w-5" />
-            <span>Import from Excel</span>
-          </Link>
+        <Link
+          href="/dashboard/admin/student/import"
+          className="bg-green-600 hover:bg-green-700 text-white px-4 py-2.5 rounded-lg shadow-sm hover:shadow-md transition-all duration-300 ease-in-out flex items-center space-x-2"
+        >
+          <Upload className="h-5 w-5" />
+          <span>
+            <BilingualText {...formT.fields.importFromExcel} as="span" />
+          </span>
+        </Link>
       </div>
-
 
       <Card className="max-w-5xl mx-auto border-0 shadow-xl overflow-hidden">
         <div className="h-2 bg-gradient-to-r from-blue-600 via-indigo-500 to-purple-600"></div>
@@ -130,9 +212,11 @@ const MultiStudentRegisterForm = () => {
               <Users className="h-7 w-7 text-white" />
             </div>
             <div>
-              <CardTitle className="text-3xl font-bold text-gray-900">Family Registration</CardTitle>
+              <CardTitle className="text-3xl font-bold text-gray-900">
+                <BilingualText {...formT.family.title} as="span" />
+              </CardTitle>
               <CardDescription className="text-gray-600 mt-1">
-                Register multiple students with a single parent
+                <BilingualText {...formT.family.description} as="span" />
               </CardDescription>
             </div>
           </div>
@@ -141,66 +225,61 @@ const MultiStudentRegisterForm = () => {
         <CardContent className="p-8">
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-              {/* Parent section */}
               <div className="bg-gradient-to-br from-gray-50 to-white p-6 rounded-xl border border-gray-100 shadow-sm">
                 <h3 className="text-xl font-bold text-gray-900 mb-5 flex items-center">
                   <div className="p-2 bg-purple-100 rounded-lg mr-3">
                     <UserPlus className="h-6 w-6 text-purple-600" />
                   </div>
-                  Parent Information
+                  <BilingualText {...formT.formSections.parentInformation} as="span" />
                 </h3>
                 <ParentSection control={form.control} />
               </div>
-              
-              {/* Students section */}
+
               <div className="space-y-6">
                 <h3 className="text-xl font-bold text-gray-900 flex items-center">
                   <div className="p-2 bg-indigo-100 rounded-lg mr-3">
                     <Users className="h-6 w-6 text-indigo-600" />
                   </div>
-                  Student Information
+                  <BilingualText {...formT.formSections.studentInformation} as="span" />
                 </h3>
-                
+
                 {fields.map((field, index) => (
-                  <div key={field.id} className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm relative">
+                  <div
+                    key={field.id}
+                    className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm relative"
+                  >
                     <div className="absolute -top-3 -right-3">
                       {index > 0 && (
-                        <Button 
-                          type="button" 
+                        <Button
+                          type="button"
                           variant="destructive"
                           size="sm"
-                          className="rounded-full h-8 w-8 p-0" 
+                          className="rounded-full h-8 w-8 p-0"
                           onClick={() => remove(index)}
                         >
                           ✕
                         </Button>
                       )}
                     </div>
-                    
-                    <h4 className="text-lg font-semibold text-indigo-700 mb-4">Student {index + 1}</h4>
+
+                    <h4 className="text-lg font-semibold text-indigo-700 mb-4">
+                      <BilingualText {...formT.family.studentN} as="span" /> {index + 1}
+                    </h4>
                     <StudentFormSection control={form.control} index={index} />
                   </div>
                 ))}
-                
+
                 <Button
                   type="button"
-                  onClick={() => append({ 
-                    firstName: '', 
-                    lastName: '', 
-                    dateOfBirth: '', 
-                    gender: '', 
-                    address: '', 
-                    admissionDate: new Date().toISOString().split('T')[0], 
-                    phone: '', 
-                    email: '' 
-                  })}
+                  onClick={() => append(getDefaultStudent())}
                   variant="outline"
                   className="w-full border-dashed border-indigo-300 text-indigo-600 hover:bg-indigo-50"
                 >
-                  <Plus className="h-5 w-5 mr-2" /> Add Another Student
+                  <Plus className="h-5 w-5 mr-2" />{" "}
+                  <BilingualText {...formT.family.addAnother} as="span" />
                 </Button>
               </div>
-              
+
               <div className="flex justify-end mt-8">
                 <Button
                   type="submit"
@@ -210,10 +289,10 @@ const MultiStudentRegisterForm = () => {
                   {loading ? (
                     <>
                       <Loader2 className="animate-spin h-5 w-5 mr-3" />
-                      Registering Students...
+                      <BilingualText {...formT.family.registering} as="span" />
                     </>
                   ) : (
-                    <>Register Family</>
+                    <BilingualText {...formT.family.registerFamily} as="span" />
                   )}
                 </Button>
               </div>

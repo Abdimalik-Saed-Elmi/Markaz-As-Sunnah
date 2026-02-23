@@ -6,31 +6,14 @@ import AuthOptions from "@/app/api/auth/[...nextauth]/AuthOptions";
 export async function GET(request: NextRequest) {
   try {
     const session = await getServerSession(AuthOptions);
-    
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    // Verify user is admin
-    const user = await prisma.user.findUnique({
-      where: { id: session.user.id },
-      include: { admin: true }
-    });
-
-    if (!user || user.role !== 'admin' || !user.admin) {
-      return NextResponse.json({ error: "Admin access required" }, { status: 403 });
-    }
-
-    // Get active academic period
     const activePeriod = await prisma.academicPeriod.findFirst({
-      where: { status: "ACTIVE" }
+      where: { status: "ACTIVE" },
     });
+    if (!activePeriod)
+      return NextResponse.json({ distribution: [], message: "No active academic period" }, { status: 200 });
 
-    if (!activePeriod) {
-      return NextResponse.json({ error: "No active academic period" }, { status: 400 });
-    }
-
-    // Get grade distribution
     const gradeDistribution = await prisma.grade.findMany({
       include: {
         classrooms: {

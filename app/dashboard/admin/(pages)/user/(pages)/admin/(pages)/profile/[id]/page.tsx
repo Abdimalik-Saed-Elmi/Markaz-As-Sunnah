@@ -9,7 +9,7 @@ const adminViewId = async ({ params }: { params: Promise<{ id: string }> }) => {
     admin = await prisma.admin.findUnique({
       where: { id: id }, 
       include: {
-        user: true,
+        users: true,
       },
     });
   } catch (err) {

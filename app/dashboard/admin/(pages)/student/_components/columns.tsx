@@ -7,6 +7,8 @@ import { format } from "date-fns";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import DeleteAlertDialog from "@/app/dashboard/admin/_components/DeleteAlertDialog";
+import { BilingualText } from "@/app/dashboard/_components/BilingualText";
+import { getT, t } from "@/lib/i18n/bilingual";
 
 interface Student {
   id: string;
@@ -25,7 +27,7 @@ interface Student {
 export const columns: ColumnDef<Student>[] = [
   {
     accessorKey: "firstName",
-    header: "Student",
+    header: () => <BilingualText {...getT("pages.student")} as="span" />,
     cell: ({ row }) => (
       <div className="flex items-center space-x-3">
         <Avatar className="h-9 w-9 border-2 border-blue-100">
@@ -50,7 +52,7 @@ export const columns: ColumnDef<Student>[] = [
           </div>
           <div className="flex items-center text-xs text-muted-foreground">
             <GraduationCap className="h-3 w-3 mr-1" />
-            <span>Student</span>
+            <BilingualText {...getT("pages.student")} as="span" />
           </div>
         </div>
       </div>
@@ -58,7 +60,7 @@ export const columns: ColumnDef<Student>[] = [
   },
   {
     accessorKey: "contact",
-    header: "Contact Information",
+    header: () => <BilingualText {...getT("pages.contactInfo")} as="span" />,
     cell: ({ row }) => (
       <div className="space-y-2">
         {row.original.phone && (
@@ -82,7 +84,7 @@ export const columns: ColumnDef<Student>[] = [
   },
   {
     accessorKey: "details",
-    header: "Student Details",
+    header: () => <BilingualText {...getT("pages.studentDetails")} as="span" />,
     cell: ({ row }) => (
       <div className="space-y-2">
         <div className="flex items-center">
@@ -104,7 +106,7 @@ export const columns: ColumnDef<Student>[] = [
   },
   {
     id: "actions",
-    header: "Actions",
+    header: () => <BilingualText {...getT("pages.actions")} as="span" />,
     cell: ({ row }) => {
       const student = row.original;
       return (
@@ -126,7 +128,7 @@ export const columns: ColumnDef<Student>[] = [
                 side="bottom" 
                 className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white border-0 shadow-lg"
               >
-                <span>View Profile</span>
+                <BilingualText {...getT("pages.viewProfile")} as="span" />
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
@@ -148,7 +150,7 @@ export const columns: ColumnDef<Student>[] = [
                 side="bottom" 
                 className="bg-gradient-to-r from-emerald-600 to-green-600 text-white border-0 shadow-lg"
               >
-                <span>Edit Student</span>
+                <BilingualText {...getT("pages.editStudent")} as="span" />
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
@@ -163,14 +165,14 @@ export const columns: ColumnDef<Student>[] = [
                   variant="icon"
                   size="icon"
                   className="h-8 w-8 text-red-600 hover:bg-red-50/50 transition-all duration-200 rounded-full hover:scale-110"
-                  tooltipText="This action will delete the student and all their associated data."
+                  tooltipText={t.pages.deleteStudentTooltip.en}
                 />
               </TooltipTrigger>
               <TooltipContent 
                 side="bottom" 
                 className="bg-gradient-to-r from-red-600 to-rose-600 text-white border-0 shadow-lg"
               >
-                <span>Delete Student</span>
+                <BilingualText {...t.pages.deleteStudent} as="span" />
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>

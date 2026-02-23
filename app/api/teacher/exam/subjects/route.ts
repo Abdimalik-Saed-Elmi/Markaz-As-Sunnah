@@ -14,8 +14,8 @@ export async function GET(request: NextRequest) {
     // Get teacher ID from user
     const teacher = await prisma.teacher.findFirst({
       where: {
-        user: {
-          id: session.user.id
+        users: {
+          some: { id: session.user.id }
         }
       }
     });

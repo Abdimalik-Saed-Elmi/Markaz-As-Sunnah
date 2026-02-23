@@ -3,16 +3,20 @@ import prisma from "@/prisma/client";
 import { getServerSession } from "next-auth";
 import AuthOptions from "@/app/api/auth/[...nextauth]/AuthOptions";
 
-// PUT - Update sponsor assignment
+const ASSIGN_DISABLED_MSG = "Sponsor-student assignments are disabled. Donors contribute to the institution only.";
+
+// PUT - Update sponsor assignment (disabled)
 export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  return NextResponse.json({ error: ASSIGN_DISABLED_MSG }, { status: 403 });
   try {
     const session = await getServerSession(AuthOptions);
-    if (!session || session.user.role !== "admin") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const s = session;
+    const user = s.user;
+    if (user?.role !== "admin") return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     const { id } = await params;
     const body = await request.json();
@@ -86,20 +90,21 @@ export async function PUT(
   }
 }
 
-// DELETE - Terminate sponsor assignment
+// DELETE - Terminate sponsor assignment (disabled)
 export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  return NextResponse.json({ error: ASSIGN_DISABLED_MSG }, { status: 403 });
   try {
     const session = await getServerSession(AuthOptions);
-    if (!session || session.user.role !== "admin") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const s = session;
+    const sessionUser = s.user;
+    if (sessionUser?.role !== "admin") return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     const { id } = await params;
 
-    // Check if assignment exists
     const existingAssignment = await prisma.sponsorStudent.findUnique({
       where: { id },
     });

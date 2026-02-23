@@ -28,45 +28,42 @@ import { Loader2 } from "lucide-react";
 import { Parent } from "@prisma/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { createParentSchema } from "@/app/validationSchema/parentSchema";
+import { parseApiError } from "@/lib/parseApiError";
+import { BilingualText } from "@/components/ui/BilingualText";
+import { t as formT, toastMessage } from "@/lib/i18n/forms";
 
-// Define parent schema based on your validation file
-const parentSchema = z.object({
-  firstName: z.string().min(1, "First name is required"),
-  lastName: z.string().min(1, "Last name is required"),
-  phone: z.string().min(1, "Phone number is required"),
-  email: z.string().optional(),
-  occupation: z.string().optional(),
-});
+type ParentFormValues = z.infer<typeof createParentSchema>;
 
 const ParentRegisterForm = ({ parent }: { parent?: Parent }) => {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const queryClient = useQueryClient();
 
-  const form = useForm<z.infer<typeof parentSchema>>({
-    resolver: zodResolver(parentSchema),
+  const form = useForm<ParentFormValues>({
+    resolver: zodResolver(createParentSchema),
     defaultValues: {
-      firstName: parent?.firstName || "",
-      lastName: parent?.lastName || "",
-      phone: parent?.phone || "",
-      email: parent?.email || "",
-      occupation: parent?.occupation || "",
+      firstName: parent?.firstName ?? "",
+      lastName: parent?.lastName ?? "",
+      phone: parent?.phone ?? "",
+      email: parent?.email ?? "",
+      occupation: parent?.occupation ?? "",
     },
   });
 
-  const onSubmit = async (values: z.infer<typeof parentSchema>) => {
+  const onSubmit = async (values: ParentFormValues) => {
     setLoading(true);
-
+    const payload = { ...values };
+    if (payload.email === "") payload.email = undefined;
     try {
-      const response = parent
-        ? await axios.patch(`${API}/admin/parent/${parent.id}`, values)
-        : await axios.post(`${API}/admin/parent`, values);
+      parent
+        ? await axios.patch(`${API}/admin/parent/${parent.id}`, payload)
+        : await axios.post(`${API}/admin/parent`, payload);
       queryClient.invalidateQueries({ queryKey: ["parent"] });
-      toast.success(parent ? "Successfully updated parent" : "Successfully registered parent");
+      router.refresh();
+      toast.success(toastMessage(parent ? formT.parent.updateSuccess : formT.parent.createSuccess));
       router.push("/dashboard/admin/parent");
-    } catch (error: any) {
-      console.log("error occurred", error);
-      toast.error(error.response?.data?.error || "An error occurred while processing your request");
+    } catch (error: unknown) {
+      toast.error(parseApiError(error));
     } finally {
       setLoading(false);
     }
@@ -90,7 +87,7 @@ const ParentRegisterForm = ({ parent }: { parent?: Parent }) => {
           >
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
           </svg>
-          <span className="font-semibold">Back to parents</span>
+          <span className="font-semibold"><BilingualText {...formT.fields.backToParents} as="span" /></span>
         </button>
       </div>
 
@@ -104,11 +101,11 @@ const ParentRegisterForm = ({ parent }: { parent?: Parent }) => {
               </svg>
             </div>
             <CardTitle className="text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-700">
-              {parent ? 'Edit Parent Profile' : 'Create New Parent'}
+              {parent ? <BilingualText {...formT.parent.editProfileTitle} as="span" /> : <BilingualText {...formT.parent.createNewTitle} as="span" />}
             </CardTitle>
           </div>
           <CardDescription className="text-gray-600 mt-3 ml-14 text-lg">
-            {parent ? 'Update the details for this parent account' : 'Add a new parent to your school system'}
+            {parent ? <BilingualText {...formT.fields.updateDetailsParent} as="span" /> : <BilingualText {...formT.fields.addNewParentDesc} as="span" />}
           </CardDescription>
         </CardHeader>
 
@@ -123,7 +120,7 @@ const ParentRegisterForm = ({ parent }: { parent?: Parent }) => {
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                       </svg>
                     </div>
-                    Personal Information
+                    <BilingualText {...formT.formSections.personalInfo} as="span" />
                   </h3>
 
                   <div className="grid gap-6 sm:grid-cols-2">
@@ -132,11 +129,12 @@ const ParentRegisterForm = ({ parent }: { parent?: Parent }) => {
                       name="firstName"
                       render={({ field }) => (
                         <FormItem className="transition-all duration-300 ease-in-out transform hover:scale-[1.02] group">
-                          <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200">First Name</FormLabel>
+                          <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200"><BilingualText {...formT.fields.firstName} as="span" /></FormLabel>
                           <FormControl>
                             <Input
                               {...field}
-                              placeholder="Enter first name"
+                              value={field.value ?? ""}
+                              placeholder={formT.fields.enterFirstName.ar}
                               className="focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 rounded-lg shadow-sm h-12 text-lg"
                             />
                           </FormControl>
@@ -150,11 +148,12 @@ const ParentRegisterForm = ({ parent }: { parent?: Parent }) => {
                       name="lastName"
                       render={({ field }) => (
                         <FormItem className="transition-all duration-300 ease-in-out transform hover:scale-[1.02] group">
-                          <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200">Last Name</FormLabel>
+                          <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200"><BilingualText {...formT.fields.lastName} as="span" /></FormLabel>
                           <FormControl>
                             <Input
                               {...field}
-                              placeholder="Enter last name"
+                              value={field.value ?? ""}
+                              placeholder={formT.fields.enterLastName.ar}
                               className="focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 rounded-lg shadow-sm h-12 text-lg"
                             />
                           </FormControl>
@@ -172,7 +171,7 @@ const ParentRegisterForm = ({ parent }: { parent?: Parent }) => {
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
                       </svg>
                     </div>
-                    Contact Information
+                    <BilingualText {...formT.formSections.contactInfo} as="span" />
                   </h3>
 
                   <div className="grid gap-6 sm:grid-cols-2">
@@ -181,11 +180,12 @@ const ParentRegisterForm = ({ parent }: { parent?: Parent }) => {
                       name="phone"
                       render={({ field }) => (
                         <FormItem className="transition-all duration-300 ease-in-out transform hover:scale-[1.02] group">
-                          <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200">Phone Number</FormLabel>
+                          <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200"><BilingualText {...formT.fields.phoneNumber} as="span" /></FormLabel>
                           <FormControl>
                             <Input
                               {...field}
-                              placeholder="Enter phone number"
+                              value={field.value ?? ""}
+                              placeholder={formT.fields.phone.ar}
                               className="focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 rounded-lg shadow-sm h-12 text-lg"
                             />
                           </FormControl>
@@ -199,11 +199,12 @@ const ParentRegisterForm = ({ parent }: { parent?: Parent }) => {
                       name="email"
                       render={({ field }) => (
                         <FormItem className="transition-all duration-300 ease-in-out transform hover:scale-[1.02] group">
-                          <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200">Email Address</FormLabel>
+                          <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200"><BilingualText {...formT.fields.email} as="span" /></FormLabel>
                           <FormControl>
                             <Input
                               {...field}
-                              placeholder="parent@example.com"
+                              value={field.value ?? ""}
+                              placeholder={formT.fields.email.ar}
                               className="focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 rounded-lg shadow-sm h-12 text-lg"
                               type="email"
                             />
@@ -220,11 +221,12 @@ const ParentRegisterForm = ({ parent }: { parent?: Parent }) => {
                       name="occupation"
                       render={({ field }) => (
                         <FormItem className="transition-all duration-300 ease-in-out transform hover:scale-[1.02] group">
-                          <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200">Occupation</FormLabel>
+                          <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200"><BilingualText {...formT.fields.occupation} as="span" /></FormLabel>
                           <FormControl>
                             <Input
                               {...field}
-                              placeholder="Enter occupation"
+                              value={field.value ?? ""}
+                              placeholder={formT.fields.occupation.ar}
                               className="focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 rounded-lg shadow-sm h-12 text-lg"
                             />
                           </FormControl>
@@ -245,21 +247,21 @@ const ParentRegisterForm = ({ parent }: { parent?: Parent }) => {
                   {loading ? (
                     <>
                       <Loader2 className="animate-spin h-5 w-5 mr-3" />
-                      {isUpdate ? "Updating Parent..." : "Creating Parent..."}
+                      <BilingualText {...(isUpdate ? formT.parent.updating : formT.parent.creating)} as="span" />
                     </>
                   ) : isUpdate ? (
                     <>
                       <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                       </svg>
-                      Update Parent
+                      <BilingualText {...formT.parent.updateButton} as="span" />
                     </>
                   ) : (
                     <>
                       <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
                       </svg>
-                      Create Parent
+                      <BilingualText {...formT.parent.createButton} as="span" />
                     </>
                   )}
                 </Button>

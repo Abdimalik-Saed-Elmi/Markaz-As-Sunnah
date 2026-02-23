@@ -30,73 +30,89 @@ import { useQueryClient } from "@tanstack/react-query";
 import { teacherSchema } from "@/app/validationSchema/teacherSchema";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import Link from "next/link";
+import { parseApiError } from "@/lib/parseApiError";
+import { registrationOptionalDefaults } from "@/lib/registrationFormDefaults";
+import { AddressSection } from "@/app/dashboard/admin/_components/registration/AddressSection";
+import { ClanSection } from "@/app/dashboard/admin/_components/registration/ClanSection";
+import { GuarantorSection } from "@/app/dashboard/admin/_components/registration/GuarantorSection";
+import { AttachmentSection } from "@/app/dashboard/admin/_components/registration/AttachmentSection";
+import { BilingualText } from "@/components/ui/BilingualText";
+import { t as formT, toastMessage } from "@/lib/i18n/forms";
+
+/** Optional registration fields that may come from API but are not on Prisma Teacher type */
+type TeacherRegistrationExtras = {
+  addressRegion?: string | null;
+  addressDistrict?: string | null;
+  addressNeighborhood?: string | null;
+  clanName?: string | null;
+  clanSub?: string | null;
+  clanLineage?: string | null;
+  hasGuarantor?: boolean | null;
+  guarantorName?: string | null;
+  guarantorPhone?: string | null;
+  guarantorRelationship?: string | null;
+  guarantorAddress?: string | null;
+  guarantorIdNumber?: string | null;
+  medicalCertificateUrl?: string | null;
+  identityDocUrl?: string | null;
+  identityDocType?: string | null;
+};
 
 const TeacherRegisterForm = ({ teacher }: { teacher?: Teacher }) => {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const queryClient = useQueryClient();
-  const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const source = teacher as (Teacher & TeacherRegistrationExtras) | undefined;
 
   const form = useForm<z.infer<typeof teacherSchema>>({
     resolver: zodResolver(teacherSchema),
     defaultValues: {
-      firstName: teacher?.firstName || "",
-      lastName: teacher?.lastName || "",
-      dateOfBirth: teacher?.dateOfBirth ? new Date(teacher.dateOfBirth) : undefined,
-      gender: teacher?.gender || "",
-      address: teacher?.address || "",
-      phone: teacher?.phone || "",
-      email: teacher?.email || "",
-      employmentType: teacher?.employmentType || "fullTime",
-      hireDate: teacher?.hireDate ? new Date(teacher.hireDate) : new Date(),
+      firstName: source?.firstName ?? "",
+      lastName: source?.lastName ?? "",
+      dateOfBirth: source?.dateOfBirth ? new Date(source.dateOfBirth) : undefined,
+      gender: source?.gender ?? "",
+      address: source?.address ?? "",
+      phone: source?.phone ?? "",
+      email: source?.email ?? "",
+      employmentType: source?.employmentType ?? "fullTime",
+      hireDate: source?.hireDate ? new Date(source.hireDate) : new Date(),
+      ...registrationOptionalDefaults,
+      addressRegion: source?.addressRegion ?? "",
+      addressDistrict: source?.addressDistrict ?? "",
+      addressNeighborhood: source?.addressNeighborhood ?? "",
+      clanName: source?.clanName ?? "",
+      clanSub: source?.clanSub ?? "",
+      clanLineage: source?.clanLineage ?? "",
+      hasGuarantor: source?.hasGuarantor ?? false,
+      guarantorName: source?.guarantorName ?? "",
+      guarantorPhone: source?.guarantorPhone ?? "",
+      guarantorRelationship: source?.guarantorRelationship ?? "",
+      guarantorAddress: source?.guarantorAddress ?? "",
+      guarantorIdNumber: source?.guarantorIdNumber ?? "",
+      medicalCertificateUrl: source?.medicalCertificateUrl ?? "",
+      identityDocUrl: source?.identityDocUrl ?? "",
+      identityDocType: (source?.identityDocType ?? undefined) as z.infer<typeof teacherSchema>["identityDocType"],
     },
   });
 
   const onSubmit = async (values: z.infer<typeof teacherSchema>) => {
-    console.log("Submitting form values:", values);
     setLoading(true);
-
+    const payload = { ...values };
+    if (payload.medicalCertificateUrl === "") payload.medicalCertificateUrl = undefined;
+    if (payload.identityDocUrl === "") payload.identityDocUrl = undefined;
+    if (String(payload.identityDocType ?? "").trim() === "") delete (payload as Record<string, unknown>).identityDocType;
     try {
-      const response = teacher
-        ? await axios.patch(`${API}/admin/teacher/${teacher.id}`, values)
-        : await axios.post(`${API}/admin/teacher`, values);
+      await (teacher
+        ? axios.patch(`${API}/admin/teacher/${teacher.id}`, payload)
+        : axios.post(`${API}/admin/teacher`, payload));
       queryClient.invalidateQueries({ queryKey: ["teacher"] });
-      toast.success(teacher ? "Successfully updated teacher" : "Successfully registered teacher");
+      router.refresh();
+      toast.success(toastMessage(teacher ? formT.teacher.updateSuccess : formT.teacher.createSuccess));
       router.push("/dashboard/admin/teacher");
-    } catch (error: any) {
-      console.log("error occurred", error);
-      toast.error(error.response?.data?.error || "An error occurred while processing your request");
+    } catch (error: unknown) {
+      toast.error(parseApiError(error));
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleExcelImport = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
-    setLoading(true);
-    const formData = new FormData();
-    formData.append('file', file);
-
-    try {
-      const response = await axios.post(`${API}/admin/teacher/import`, formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
-      });
-      
-      queryClient.invalidateQueries({ queryKey: ["teacher"] });
-      toast.success("Successfully imported teachers from Excel");
-      router.push("/dashboard/admin/teacher");
-    } catch (error: any) {
-      console.error("Error importing Excel file:", error);
-      toast.error(error.response?.data?.error || "An error occurred while importing the Excel file");
-    } finally {
-      setLoading(false);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = '';
-      }
     }
   };
 
@@ -118,7 +134,7 @@ const TeacherRegisterForm = ({ teacher }: { teacher?: Teacher }) => {
           >
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
           </svg>
-          <span className="font-semibold">Back to teachers</span>
+          <span className="font-semibold"><BilingualText {...formT.fields.backToTeachers} as="span" /></span>
         </button>
 
         {!isUpdate && (
@@ -127,7 +143,7 @@ const TeacherRegisterForm = ({ teacher }: { teacher?: Teacher }) => {
             className="bg-green-600 hover:bg-green-700 text-white px-4 py-2.5 rounded-lg shadow-sm hover:shadow-md transition-all duration-300 ease-in-out flex items-center space-x-2"
           >
             <Upload className="h-5 w-5" />
-            <span>Import from Excel</span>
+            <span><BilingualText {...formT.fields.importFromExcel} as="span" /></span>
           </Link>
         )}
       </div>
@@ -142,11 +158,11 @@ const TeacherRegisterForm = ({ teacher }: { teacher?: Teacher }) => {
               </svg>
             </div>
             <CardTitle className="text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-700">
-              {teacher ? 'Edit Teacher Profile' : 'Create New Teacher'}
+              {teacher ? <BilingualText {...formT.teacher.editProfileTitle} as="span" /> : <BilingualText {...formT.teacher.createNewTitle} as="span" />}
             </CardTitle>
           </div>
           <CardDescription className="text-gray-600 mt-3 ml-14 text-lg">
-            {teacher ? 'Update the details for this teacher account' : 'Add a new teacher to your school system'}
+            {teacher ? <BilingualText {...formT.fields.updateDetailsTeacher} as="span" /> : <BilingualText {...formT.fields.addNewTeacherDesc} as="span" />}
           </CardDescription>
         </CardHeader>
 
@@ -161,7 +177,7 @@ const TeacherRegisterForm = ({ teacher }: { teacher?: Teacher }) => {
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                       </svg>
                     </div>
-                    Personal Information
+                    <BilingualText {...formT.formSections.personalInfo} as="span" />
                   </h3>
 
                   <div className="grid gap-6 sm:grid-cols-2">
@@ -170,11 +186,12 @@ const TeacherRegisterForm = ({ teacher }: { teacher?: Teacher }) => {
                       name="firstName"
                       render={({ field }) => (
                         <FormItem className="transition-all duration-300 ease-in-out transform hover:scale-[1.02] group">
-                          <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200">First Name</FormLabel>
+                          <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200"><BilingualText {...formT.fields.firstName} as="span" /></FormLabel>
                           <FormControl>
                             <Input
                               {...field}
-                              placeholder="Enter first name"
+                              value={field.value ?? ""}
+                              placeholder={formT.fields.enterFirstName.ar}
                               className="focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 rounded-lg shadow-sm h-12 text-lg"
                             />
                           </FormControl>
@@ -188,11 +205,12 @@ const TeacherRegisterForm = ({ teacher }: { teacher?: Teacher }) => {
                       name="lastName"
                       render={({ field }) => (
                         <FormItem className="transition-all duration-300 ease-in-out transform hover:scale-[1.02] group">
-                          <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200">Last Name</FormLabel>
+                          <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200"><BilingualText {...formT.fields.lastName} as="span" /></FormLabel>
                           <FormControl>
                             <Input
                               {...field}
-                              placeholder="Enter last name"
+                              value={field.value ?? ""}
+                              placeholder={formT.fields.enterLastName.ar}
                               className="focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 rounded-lg shadow-sm h-12 text-lg"
                             />
                           </FormControl>
@@ -208,7 +226,7 @@ const TeacherRegisterForm = ({ teacher }: { teacher?: Teacher }) => {
                       name="dateOfBirth"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Date of Birth</FormLabel>
+                          <FormLabel><BilingualText {...formT.fields.dateOfBirth} as="span" /></FormLabel>
                           <FormControl>
                             <Input
                               {...field}
@@ -227,17 +245,16 @@ const TeacherRegisterForm = ({ teacher }: { teacher?: Teacher }) => {
                       name="gender"
                       render={({ field }) => (
                         <FormItem className="transition-all duration-300 ease-in-out transform hover:scale-[1.02] group">
-                          <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200">Gender</FormLabel>
-                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200"><BilingualText {...formT.fields.gender} as="span" /></FormLabel>
+                          <Select onValueChange={field.onChange} value={field.value === "Male" || field.value === "Female" ? field.value : undefined}>
                             <FormControl>
                               <SelectTrigger className="focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 rounded-lg shadow-sm h-12 text-lg">
-                                <SelectValue placeholder="Select gender" />
+                                <SelectValue placeholder={formT.fields.selectGender.ar} />
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              <SelectItem value="Male">Male</SelectItem>
-                              <SelectItem value="Female">Female</SelectItem>
-                              <SelectItem value="Other">Other</SelectItem>
+                              <SelectItem value="Male"><BilingualText {...formT.fields.male} as="span" /></SelectItem>
+                              <SelectItem value="Female"><BilingualText {...formT.fields.female} as="span" /></SelectItem>
                             </SelectContent>
                           </Select>
                           <FormMessage className="text-red-500" />
@@ -252,11 +269,12 @@ const TeacherRegisterForm = ({ teacher }: { teacher?: Teacher }) => {
                       name="address"
                       render={({ field }) => (
                         <FormItem className="transition-all duration-300 ease-in-out transform hover:scale-[1.02] group">
-                          <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200">Address</FormLabel>
+                          <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200"><BilingualText {...formT.fields.address} as="span" /></FormLabel>
                           <FormControl>
                             <Input
                               {...field}
-                              placeholder="Enter full address"
+                              value={field.value ?? ""}
+                              placeholder={formT.fields.enterAddress.ar}
                               className="focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 rounded-lg shadow-sm h-12 text-lg"
                             />
                           </FormControl>
@@ -274,7 +292,7 @@ const TeacherRegisterForm = ({ teacher }: { teacher?: Teacher }) => {
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
                       </svg>
                     </div>
-                    Contact & Employment Information
+                    <BilingualText {...formT.fields.contactEmploymentInfo} as="span" />
                   </h3>
 
                   <div className="grid gap-6 sm:grid-cols-2">
@@ -283,11 +301,12 @@ const TeacherRegisterForm = ({ teacher }: { teacher?: Teacher }) => {
                       name="phone"
                       render={({ field }) => (
                         <FormItem className="transition-all duration-300 ease-in-out transform hover:scale-[1.02] group">
-                          <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200">Phone Number</FormLabel>
+                          <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200"><BilingualText {...formT.fields.phoneNumber} as="span" /></FormLabel>
                           <FormControl>
                             <Input
                               {...field}
-                              placeholder="Enter phone number"
+                              value={field.value ?? ""}
+                              placeholder={formT.fields.phone.ar}
                               className="focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 rounded-lg shadow-sm h-12 text-lg"
                             />
                           </FormControl>
@@ -301,11 +320,12 @@ const TeacherRegisterForm = ({ teacher }: { teacher?: Teacher }) => {
                       name="email"
                       render={({ field }) => (
                         <FormItem className="transition-all duration-300 ease-in-out transform hover:scale-[1.02] group">
-                          <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200">Email Address</FormLabel>
+                          <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200"><BilingualText {...formT.fields.email} as="span" /></FormLabel>
                           <FormControl>
                             <Input
                               {...field}
-                              placeholder="teacher@example.com"
+                              value={field.value ?? ""}
+                              placeholder={formT.fields.email.ar}
                               className="focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 rounded-lg shadow-sm h-12 text-lg"
                               type="email"
                             />
@@ -322,18 +342,18 @@ const TeacherRegisterForm = ({ teacher }: { teacher?: Teacher }) => {
                       name="employmentType"
                       render={({ field }) => (
                         <FormItem className="transition-all duration-300 ease-in-out transform hover:scale-[1.02] group">
-                          <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200">Employment Type</FormLabel>
-                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200"><BilingualText {...formT.fields.employmentType} as="span" /></FormLabel>
+                          <Select onValueChange={field.onChange} value={field.value ?? undefined}>
                             <FormControl>
                               <SelectTrigger className="focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 rounded-lg shadow-sm h-12 text-lg">
-                                <SelectValue placeholder="Select employment type" />
+                                <SelectValue placeholder={formT.fields.selectEmploymentType.ar} />
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              <SelectItem value="fullTime">Full time</SelectItem>
-                              <SelectItem value="partTime">Part time</SelectItem>
-                              <SelectItem value="substitute">Substitute</SelectItem>
-                              <SelectItem value="specialNeeds">Special Needs</SelectItem>
+                              <SelectItem value="fullTime"><BilingualText {...formT.fields.fullTime} as="span" /></SelectItem>
+                              <SelectItem value="partTime"><BilingualText {...formT.fields.partTime} as="span" /></SelectItem>
+                              <SelectItem value="substitute"><BilingualText {...formT.fields.substitute} as="span" /></SelectItem>
+                              <SelectItem value="specialNeeds"><BilingualText {...formT.fields.specialNeeds} as="span" /></SelectItem>
                             </SelectContent>
                           </Select>
                           <FormMessage className="text-red-500" />
@@ -346,7 +366,7 @@ const TeacherRegisterForm = ({ teacher }: { teacher?: Teacher }) => {
                       name="hireDate"
                       render={({ field }) => (
                         <FormItem className="transition-all duration-300 ease-in-out transform hover:scale-[1.02] group">
-                          <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200">Hire Date</FormLabel>
+                          <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200"><BilingualText {...formT.fields.hireDate} as="span" /></FormLabel>
                           <FormControl>
                             <Input
                               {...field}
@@ -361,6 +381,11 @@ const TeacherRegisterForm = ({ teacher }: { teacher?: Teacher }) => {
                     />
                   </div>
                 </div>
+
+                <AddressSection control={form.control} />
+                <ClanSection control={form.control} />
+                <GuarantorSection control={form.control} />
+                <AttachmentSection control={form.control} />
               </div>
 
               <div className="flex justify-end mt-10">
@@ -372,21 +397,21 @@ const TeacherRegisterForm = ({ teacher }: { teacher?: Teacher }) => {
                   {loading ? (
                     <>
                       <Loader2 className="animate-spin h-5 w-5 mr-3" />
-                      {isUpdate ? "Updating Teacher..." : "Creating Teacher..."}
+                      <BilingualText {...(isUpdate ? formT.teacher.updating : formT.teacher.creating)} as="span" />
                     </>
                   ) : isUpdate ? (
                     <>
                       <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                       </svg>
-                      Update Teacher
+                      <BilingualText {...formT.teacher.updateButton} as="span" />
                     </>
                   ) : (
                     <>
                       <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
                       </svg>
-                      Create Teacher
+                      <BilingualText {...formT.teacher.createButton} as="span" />
                     </>
                   )}
                 </Button>

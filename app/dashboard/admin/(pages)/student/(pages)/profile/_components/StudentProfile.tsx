@@ -3,9 +3,14 @@ import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
-import { Mail, Phone, MapPin, Calendar, GraduationCap, Users, Award, DollarSign, BookOpen, Clock } from 'lucide-react';
+import { Mail, Phone, MapPin, Calendar, GraduationCap, Users, Award, DollarSign, BookOpen, Clock, FileText } from 'lucide-react';
 import StudentFeesTable from './StudentFeesTable';
 import ProfileImageUpload from './ProfileImageUpload';
+import { BilingualText } from '@/components/ui/BilingualText';
+import { t } from '@/lib/i18n/forms';
+
+const orNotProvided = (v: string | null | undefined) =>
+  (v != null && v !== "" ? v : t.common.notProvided.en);
 
 const StudentProfile = ({ student }: { student: any }) => {
     // Calculate attendance percentage (mock data)
@@ -23,7 +28,6 @@ const StudentProfile = ({ student }: { student: any }) => {
     const averageGrade = 'A';
     // Calculate fee payment status (mock data)
     const feePaymentStatus = 85;
-    console.log('student', student);
 
     // Define state at component level for filtered attendances
     const [filteredAttendances, setFilteredAttendances] = React.useState<any[]>(student.attendances || []);
@@ -167,7 +171,7 @@ const StudentProfile = ({ student }: { student: any }) => {
                                     </div>
                                     <div>
                                         <p className="font-medium text-gray-800">{student.parent.firstName} {student.parent.lastName}</p>
-                                        <p className="text-sm text-gray-500">{student.parent.occupation || 'Not specified'}</p>
+                                        <p className="text-sm text-gray-500">{student.parent.occupation || "Not specified"}</p>
                                     </div>
                                 </div>
                                 <div className="space-y-2 pl-12">
@@ -192,6 +196,92 @@ const StudentProfile = ({ student }: { student: any }) => {
                         </CardContent>
                     </Card>
                 )}
+
+                {/* Address Details */}
+                <Card className="bg-white/80 backdrop-blur-md border-0 shadow-xl hover:shadow-2xl transition-all duration-300">
+                    <CardHeader className="bg-gradient-to-r from-indigo-50 to-blue-50">
+                        <CardTitle className="text-lg font-semibold text-gray-800">
+                            <BilingualText {...t.formSections.addressDetails} as="span" />
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent className="pt-4 space-y-2">
+                        <div className="flex justify-between"><span className="text-gray-600"><BilingualText {...t.fields.region} as="span" />:</span><span className="font-medium">{orNotProvided(student.addressRegion)}</span></div>
+                        <div className="flex justify-between"><span className="text-gray-600"><BilingualText {...t.fields.district} as="span" />:</span><span className="font-medium">{orNotProvided(student.addressDistrict)}</span></div>
+                        <div className="flex justify-between"><span className="text-gray-600"><BilingualText {...t.fields.neighborhood} as="span" />:</span><span className="font-medium">{orNotProvided(student.addressNeighborhood)}</span></div>
+                    </CardContent>
+                </Card>
+
+                {/* Clan Details */}
+                <Card className="bg-white/80 backdrop-blur-md border-0 shadow-xl hover:shadow-2xl transition-all duration-300">
+                    <CardHeader className="bg-gradient-to-r from-indigo-50 to-blue-50">
+                        <CardTitle className="text-lg font-semibold text-gray-800">
+                            <BilingualText {...t.formSections.clanDetails} as="span" />
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent className="pt-4 space-y-2">
+                        <div className="flex justify-between"><span className="text-gray-600"><BilingualText {...t.fields.clan} as="span" />:</span><span className="font-medium">{orNotProvided(student.clanName)}</span></div>
+                        <div className="flex justify-between"><span className="text-gray-600"><BilingualText {...t.fields.subClan} as="span" />:</span><span className="font-medium">{orNotProvided(student.clanSub)}</span></div>
+                        <div className="flex justify-between"><span className="text-gray-600"><BilingualText {...t.fields.lineage} as="span" />:</span><span className="font-medium">{orNotProvided(student.clanLineage)}</span></div>
+                    </CardContent>
+                </Card>
+
+                {/* Guarantor Information */}
+                <Card className="bg-white/80 backdrop-blur-md border-0 shadow-xl hover:shadow-2xl transition-all duration-300">
+                    <CardHeader className="bg-gradient-to-r from-indigo-50 to-blue-50">
+                        <CardTitle className="text-lg font-semibold text-gray-800">
+                            <BilingualText {...t.formSections.guarantorInfo} as="span" />
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent className="pt-4 space-y-2">
+                        <div className="flex justify-between"><span className="text-gray-600"><BilingualText {...t.fields.hasGuarantor} as="span" />:</span><span className="font-medium"><BilingualText {...(student.hasGuarantor ? t.common.yes : t.common.no)} as="span" /></span></div>
+                        {student.hasGuarantor && (
+                            <>
+                                <div className="flex justify-between"><span className="text-gray-600"><BilingualText {...t.fields.guarantorName} as="span" />:</span><span className="font-medium">{orNotProvided(student.guarantorName)}</span></div>
+                                <div className="flex justify-between"><span className="text-gray-600"><BilingualText {...t.fields.guarantorPhone} as="span" />:</span><span className="font-medium">{orNotProvided(student.guarantorPhone)}</span></div>
+                                <div className="flex justify-between"><span className="text-gray-600"><BilingualText {...t.fields.relationship} as="span" />:</span><span className="font-medium">{orNotProvided(student.guarantorRelationship)}</span></div>
+                                <div className="flex justify-between"><span className="text-gray-600"><BilingualText {...t.fields.guarantorAddress} as="span" />:</span><span className="font-medium">{orNotProvided(student.guarantorAddress)}</span></div>
+                                <div className="flex justify-between"><span className="text-gray-600"><BilingualText {...t.fields.idNumber} as="span" />:</span><span className="font-medium">{orNotProvided(student.guarantorIdNumber)}</span></div>
+                            </>
+                        )}
+                    </CardContent>
+                </Card>
+
+                {/* Attachments */}
+                <Card className="bg-white/80 backdrop-blur-md border-0 shadow-xl hover:shadow-2xl transition-all duration-300">
+                    <CardHeader className="bg-gradient-to-r from-indigo-50 to-blue-50">
+                        <CardTitle className="text-lg font-semibold text-gray-800 flex items-center gap-2">
+                            <FileText className="w-5 h-5 text-indigo-600" />
+                            <BilingualText {...t.formSections.attachments} as="span" />
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent className="pt-4 space-y-2">
+                        <div className="flex justify-between items-center">
+                            <span className="text-gray-600"><BilingualText {...t.fields.medicalCertificate} as="span" />:</span>
+                            <span className="font-medium">
+                                {student.medicalCertificateUrl ? (
+                                    <a href={student.medicalCertificateUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline inline-flex items-center gap-1">
+                                        <BilingualText {...t.fields.viewDocument} as="span" />
+                                    </a>
+                                ) : (
+                                    orNotProvided(null)
+                                )}
+                            </span>
+                        </div>
+                        <div className="flex justify-between"><span className="text-gray-600"><BilingualText {...t.fields.identityDocType} as="span" />:</span><span className="font-medium">{orNotProvided(student.identityDocType)}</span></div>
+                        <div className="flex justify-between items-center">
+                            <span className="text-gray-600"><BilingualText {...t.fields.identityDocument} as="span" />:</span>
+                            <span className="font-medium">
+                                {student.identityDocUrl ? (
+                                    <a href={student.identityDocUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline inline-flex items-center gap-1">
+                                        <BilingualText {...t.fields.viewDocument} as="span" />
+                                    </a>
+                                ) : (
+                                    orNotProvided(null)
+                                )}
+                            </span>
+                        </div>
+                    </CardContent>
+                </Card>
             </div>
 
             {/* Right Section - Student Relations */}
@@ -211,7 +301,7 @@ const StudentProfile = ({ student }: { student: any }) => {
                                     <thead>
                                         <tr className="bg-gray-50/50">
                                             <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Class</th>
-                                            <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Grade</th>
+                                            <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Branch</th>
                                             <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Academic Year</th>
                                             <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Enrolled Date</th>
                                         </tr>
@@ -272,7 +362,7 @@ const StudentProfile = ({ student }: { student: any }) => {
                                             <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Exam</th>
                                             <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Subject</th>
                                             <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Score</th>
-                                            <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Grade</th>
+                                            <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Branch</th>
                                             <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Date</th>
                                         </tr>
                                     </thead>

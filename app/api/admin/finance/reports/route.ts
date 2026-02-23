@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/prisma/client";
+import { alwaysFeesDisabledResponse } from "@/lib/systemSettings";
 
-// GET: Generate financial reports
+// GET: Generate financial reports (fee reports disabled - donations only)
 export async function GET(request: NextRequest) {
+  const res = alwaysFeesDisabledResponse();
+  return NextResponse.json(res.json, { status: res.status });
   try {
     const { searchParams } = new URL(request.url);
     const reportType = searchParams.get("type") || "summary";
@@ -10,13 +13,12 @@ export async function GET(request: NextRequest) {
     const startDate = searchParams.get("startDate");
     const endDate = searchParams.get("endDate");
 
-    // Date filters
-    const dateFilter: any = {};
-    if (startDate) {
-      dateFilter.gte = new Date(startDate);
+    const dateFilter: { gte?: Date; lte?: Date } = {};
+    if (startDate != null && startDate !== "") {
+      dateFilter.gte = new Date(startDate as string);
     }
-    if (endDate) {
-      dateFilter.lte = new Date(endDate);
+    if (endDate != null && endDate !== "") {
+      dateFilter.lte = new Date(endDate as string);
     }
 
     // Handle different report types

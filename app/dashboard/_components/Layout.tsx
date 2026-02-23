@@ -10,6 +10,8 @@ import {
     BreadcrumbPage,
     BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+import { BilingualText } from "@/app/dashboard/_components/BilingualText";
+import { t } from "@/lib/i18n/bilingual";
 import {
     SidebarInset,
     SidebarProvider,
@@ -27,7 +29,7 @@ const Layout = async ({ children }: { children: React.ReactNode }) => {
             <AppSidebar user={session.user?.email!} />
             <SidebarInset>
                 <header className="flex h-16 shrink-0 items-center gap-2">
-                    <div className="flex items-center gap-2 px-4">
+                    <div className="flex items-center gap-2 px-4 flex-1">
                         <SidebarTrigger className="-ml-1" />
                         <Separator orientation="vertical" className="mr-2 h-4" />
                         <Breadcrumb>
@@ -39,7 +41,9 @@ const Layout = async ({ children }: { children: React.ReactNode }) => {
                                 </BreadcrumbItem>
                                 <BreadcrumbSeparator className="hidden md:block" />
                                 <BreadcrumbItem>
-                                    <BreadcrumbPage>Data Fetching</BreadcrumbPage>
+                                    <BreadcrumbPage>
+                                        <BilingualText {...t.pages.dataFetching} as="span" />
+                                    </BreadcrumbPage>
                                 </BreadcrumbItem>
                             </BreadcrumbList>
                         </Breadcrumb>

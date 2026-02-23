@@ -43,7 +43,7 @@ const UserRegisterForm = ({ user }: { user?: User }) => {
     defaultValues: {
       studentId: user?.studentId || "",
       email: user?.email || "",
-      role: user?.role || "student",
+      role: (user?.role === "branchAdmin" ? "admin" : (user?.role as "admin" | "teacher" | "student" | "financier" | "parent" | "sponsor" | undefined)) || "student",
       password: "",
     },
   });

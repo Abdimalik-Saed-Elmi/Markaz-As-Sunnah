@@ -151,14 +151,14 @@ export default function List() {
         
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm text-gray-500">Classes by Grade</CardTitle>
+            <CardTitle className="text-sm text-gray-500">Classes by Branch</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-emerald-600">
               {Object.keys(classesByGrade).length}
             </div>
             <p className="text-xs text-gray-500 mt-1">
-              Different grade levels with assigned classes
+              Different branch levels with assigned classes
             </p>
           </CardContent>
         </Card>
@@ -181,21 +181,21 @@ export default function List() {
       <Card className="mb-8">
         <CardHeader>
           <CardTitle className="text-lg">Filters</CardTitle>
-          <CardDescription>Filter classrooms by grade and academic period</CardDescription>
+          <CardDescription>Filter classrooms by branch and academic period</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="space-y-2">
-              <label className="text-sm font-medium">Grade</label>
+              <label className="text-sm font-medium">Branch</label>
               <Select
                 value={filters.gradeId}
                 onValueChange={(value) => setFilters({ ...filters, gradeId: value === "ALL" ? "" : value })}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="All Grades" />
+                  <SelectValue placeholder="All Branches" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ALL">All Grades</SelectItem>
+                  <SelectItem value="ALL">All Branches</SelectItem>
                   {grades?.map((grade: any) => (
                     <SelectItem key={grade.id} value={grade.id}>
                       {grade.gradeName}

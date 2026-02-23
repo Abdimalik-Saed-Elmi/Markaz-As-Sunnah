@@ -201,7 +201,7 @@ export async function GET(request: NextRequest) {
     const netIncome = totalRevenue - totalExpenses;
 
     // Generate monthly trends (last 12 months)
-    const monthlyTrends = [];
+    const monthlyTrends: { month: string; revenue: number; expenses: number; netIncome: number }[] = [];
     for (let i = 11; i >= 0; i--) {
       const monthDate = new Date(now.getFullYear(), now.getMonth() - i, 1);
       const monthStart = new Date(monthDate.getFullYear(), monthDate.getMonth(), 1);

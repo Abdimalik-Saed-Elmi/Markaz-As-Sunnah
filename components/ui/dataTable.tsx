@@ -1,3 +1,5 @@
+"use client";
+
 import { useState } from "react";
 import {
   ColumnDef,
@@ -35,6 +37,8 @@ import { Input } from "./input";
 import { Separator } from "./separator";
 import { DataTablePagination } from "./DataTablePagination";
 import { Badge } from "./badge";
+import { BilingualText } from "@/app/dashboard/_components/BilingualText";
+import { t } from "@/lib/i18n/bilingual";
 
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
@@ -140,7 +144,7 @@ export function DataTable<TData extends Record<string, any>, TValue>({
       <div className="flex justify-between py-4">
         <div className="flex gap-3">
           <Input
-            placeholder="Search in all columns..."
+            placeholder={t.common.searchPlaceholder.ar}
             value={globalFilter ?? ""}
             onChange={(event) => setGlobalFilter(event.target.value)}
             className="max-w-sm"
@@ -150,7 +154,7 @@ export function DataTable<TData extends Record<string, any>, TValue>({
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" className="ml-auto">
-              Select columns
+              <BilingualText {...t.common.selectColumns} as="span" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
@@ -195,7 +199,9 @@ export function DataTable<TData extends Record<string, any>, TValue>({
                   );
                 })}
                 {statusColumn && (
-                  <TableHead className="text-right">Status</TableHead>
+                  <TableHead className="text-right">
+                    <BilingualText {...t.common.status} as="span" />
+                  </TableHead>
                 )}
               </TableRow>
             ))}
@@ -238,7 +244,7 @@ export function DataTable<TData extends Record<string, any>, TValue>({
                   colSpan={columns.length + (statusColumn ? 1 : 0)}
                   className="h-24 text-center"
                 >
-                  No results.
+                  <BilingualText {...t.common.noResultsShort} as="span" />
                 </TableCell>
               </TableRow>
             )}
@@ -248,8 +254,11 @@ export function DataTable<TData extends Record<string, any>, TValue>({
       </div>
       <div className="flex justify-end pt-4">
         <div className="flex-1 text-sm text-muted-foreground">
-          {table.getFilteredSelectedRowModel().rows.length} of{" "}
-          {table.getFilteredRowModel().rows.length} row(s) selected.
+          <BilingualText
+            en={t.common.rowsSelected.en.replace("{0}", String(table.getFilteredSelectedRowModel().rows.length)).replace("{1}", String(table.getFilteredRowModel().rows.length))}
+            ar={t.common.rowsSelected.ar.replace("{0}", String(table.getFilteredSelectedRowModel().rows.length)).replace("{1}", String(table.getFilteredRowModel().rows.length))}
+            as="span"
+          />
         </div>
         <DataTablePagination table={table}></DataTablePagination>
       </div>

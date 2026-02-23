@@ -14,8 +14,8 @@ export async function GET(request: NextRequest) {
     // Get student ID from user
     const student = await prisma.student.findFirst({
       where: {
-        user: {
-          id: session.user.id
+        users: {
+          some: { id: session.user.id }
         }
       },
       include: {
@@ -61,8 +61,8 @@ export async function PUT(request: NextRequest) {
     // Get student ID from user
     const student = await prisma.student.findFirst({
       where: {
-        user: {
-          id: session.user.id
+        users: {
+          some: { id: session.user.id }
         }
       }
     });

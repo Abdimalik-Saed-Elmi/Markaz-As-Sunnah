@@ -32,28 +32,72 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import ParentId from "./ParentId";
 import Link from "next/link";
 import ImageUpload from "./ImageUpload";
+import { parseApiError } from "@/lib/parseApiError";
+import { registrationOptionalDefaults } from "@/lib/registrationFormDefaults";
+import { AddressSection } from "@/app/dashboard/admin/_components/registration/AddressSection";
+import { ClanSection } from "@/app/dashboard/admin/_components/registration/ClanSection";
+import { GuarantorSection } from "@/app/dashboard/admin/_components/registration/GuarantorSection";
+import { AttachmentSection } from "@/app/dashboard/admin/_components/registration/AttachmentSection";
+import { BilingualText } from "@/components/ui/BilingualText";
+import { t as formT, toastMessage } from "@/lib/i18n/forms";
 
 // Using the imported schema to maintain consistency
 type FormValues = CreateStudentInput;
+
+/** Optional registration fields that may come from API but are not on Prisma Student type */
+type StudentRegistrationExtras = {
+  addressRegion?: string | null;
+  addressDistrict?: string | null;
+  addressNeighborhood?: string | null;
+  clanName?: string | null;
+  clanSub?: string | null;
+  clanLineage?: string | null;
+  hasGuarantor?: boolean | null;
+  guarantorName?: string | null;
+  guarantorPhone?: string | null;
+  guarantorRelationship?: string | null;
+  guarantorAddress?: string | null;
+  guarantorIdNumber?: string | null;
+  medicalCertificateUrl?: string | null;
+  identityDocUrl?: string | null;
+  identityDocType?: string | null;
+};
 
 const StudentRegisterForm = ({ student }: { student?: Student }) => {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const queryClient = useQueryClient();
+  const source = student as (Student & StudentRegistrationExtras) | undefined;
 
   const form = useForm<FormValues>({
     resolver: zodResolver(createStudentSchema),
     defaultValues: {
-      firstName: student?.firstName || "",
-      lastName: student?.lastName || "",
-      dateOfBirth: student?.dateOfBirth || undefined,
-      gender: student?.gender || "",
-      address: student?.address || "",
-      admissionDate: student?.admissionDate|| undefined,
-      phone: student?.phone || "",
-      email: student?.email || "",
-      parentId: student?.parentId || undefined,
-      profileImage: null, // For the image upload
+      firstName: source?.firstName ?? "",
+      lastName: source?.lastName ?? "",
+      dateOfBirth: source?.dateOfBirth ?? undefined,
+      gender: source?.gender ?? "",
+      address: source?.address ?? "",
+      admissionDate: source?.admissionDate ?? undefined,
+      phone: source?.phone ?? "",
+      email: source?.email ?? "",
+      parentId: source?.parentId ?? undefined,
+      profileImage: null,
+      ...registrationOptionalDefaults,
+      addressRegion: source?.addressRegion ?? "",
+      addressDistrict: source?.addressDistrict ?? "",
+      addressNeighborhood: source?.addressNeighborhood ?? "",
+      clanName: source?.clanName ?? "",
+      clanSub: source?.clanSub ?? "",
+      clanLineage: source?.clanLineage ?? "",
+      hasGuarantor: source?.hasGuarantor ?? false,
+      guarantorName: source?.guarantorName ?? "",
+      guarantorPhone: source?.guarantorPhone ?? "",
+      guarantorRelationship: source?.guarantorRelationship ?? "",
+      guarantorAddress: source?.guarantorAddress ?? "",
+      guarantorIdNumber: source?.guarantorIdNumber ?? "",
+      medicalCertificateUrl: source?.medicalCertificateUrl ?? "",
+      identityDocUrl: source?.identityDocUrl ?? "",
+      identityDocType: (source?.identityDocType ?? undefined) as FormValues["identityDocType"],
     },
   });
 
@@ -61,10 +105,13 @@ const StudentRegisterForm = ({ student }: { student?: Student }) => {
     setLoading(true);
 
     try {
-      // First create/update the student record
       const studentData = { ...values };
-      delete studentData.profileImage; // Remove image from main payload
-      
+      delete studentData.profileImage;
+      // Coerce empty strings to null for optional URLs
+      if (studentData.medicalCertificateUrl === "") studentData.medicalCertificateUrl = undefined;
+      if (studentData.identityDocUrl === "") studentData.identityDocUrl = undefined;
+      if (String(studentData.identityDocType ?? "").trim() === "") delete (studentData as Record<string, unknown>).identityDocType;
+
       const response = student
         ? await axios.patch(`${API}/admin/student/${student.id}`, studentData)
         : await axios.post(`${API}/admin/student`, studentData);
@@ -90,16 +137,16 @@ const StudentRegisterForm = ({ student }: { student?: Student }) => {
           });
         } else {
           console.error("Failed to get student ID for image upload");
-          toast.error("Student created but profile image upload failed");
+          toast.error(toastMessage(formT.common.error));
         }
       }
       
       queryClient.invalidateQueries({ queryKey: ["student"] });
-      toast.success(student ? "Successfully updated student" : "Successfully registered student");
+      router.refresh();
+      toast.success(toastMessage(student ? formT.student.updateSuccess : formT.student.createSuccess));
       router.push("/dashboard/admin/student");
-    } catch (error: any) {
-      console.log("error occurred", error);
-      toast.error(error.response?.data?.error || "An error occurred while processing your request");
+    } catch (error: unknown) {
+      toast.error(parseApiError(error));
     } finally {
       setLoading(false);
     }
@@ -123,7 +170,7 @@ const StudentRegisterForm = ({ student }: { student?: Student }) => {
           >
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
           </svg>
-          <span className="font-semibold">Back to students</span>
+          <span className="font-semibold"><BilingualText {...formT.fields.backToStudents} as="span" /></span>
         </button>
 
         {!isUpdate && (
@@ -132,7 +179,7 @@ const StudentRegisterForm = ({ student }: { student?: Student }) => {
             className="bg-green-600 hover:bg-green-700 text-white px-4 py-2.5 rounded-lg shadow-sm hover:shadow-md transition-all duration-300 ease-in-out flex items-center space-x-2"
           >
             <Upload className="h-5 w-5" />
-            <span>Import from Excel</span>
+            <span><BilingualText {...formT.fields.importFromExcel} as="span" /></span>
           </Link>
         )}
       </div>
@@ -147,11 +194,11 @@ const StudentRegisterForm = ({ student }: { student?: Student }) => {
               </svg>
             </div>
             <CardTitle className="text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-700">
-              {student ? 'Edit Student Profile' : 'Create New Student'}
+              {student ? <BilingualText {...formT.student.editProfileTitle} as="span" /> : <BilingualText {...formT.student.createNewTitle} as="span" />}
             </CardTitle>
           </div>
           <CardDescription className="text-gray-600 mt-3 ml-14 text-lg">
-            {student ? 'Update the details for this student account' : 'Add a new student to your school system'}
+            {student ? <BilingualText {...formT.fields.updateDetailsStudent} as="span" /> : <BilingualText {...formT.fields.addNewStudentDesc} as="span" />}
           </CardDescription>
         </CardHeader>
 
@@ -166,7 +213,7 @@ const StudentRegisterForm = ({ student }: { student?: Student }) => {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                   </svg>
                 </div>
-                Personal Information
+                <BilingualText {...formT.formSections.personalInfo} as="span" />
                 </h3>
                 
                 {/* Student Photo Upload */}
@@ -174,7 +221,7 @@ const StudentRegisterForm = ({ student }: { student?: Student }) => {
                   <ImageUpload 
                     control={form.control} 
                     defaultImage={student?.profilePicture || null}
-                    label={isUpdate ? "Update Profile Picture" : "Add Profile Picture"} 
+                    label={isUpdate ? formT.fields.updateProfilePicture.en : formT.fields.addProfilePicture.en} 
                   />
                 </div>
 
@@ -184,11 +231,11 @@ const StudentRegisterForm = ({ student }: { student?: Student }) => {
                   name="firstName"
                   render={({ field }) => (
                   <FormItem className="transition-all duration-300 ease-in-out transform hover:scale-[1.02] group">
-                    <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200">First Name</FormLabel>
+                    <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200"><BilingualText {...formT.fields.firstName} as="span" /></FormLabel>
                     <FormControl>
                     <Input
                       {...field}
-                      placeholder="Enter first name"
+                      placeholder={formT.fields.enterFirstName.ar}
                       className="focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 rounded-lg shadow-sm h-12 text-lg"
                     />
                     </FormControl>
@@ -202,11 +249,11 @@ const StudentRegisterForm = ({ student }: { student?: Student }) => {
                   name="lastName"
                   render={({ field }) => (
                   <FormItem className="transition-all duration-300 ease-in-out transform hover:scale-[1.02] group">
-                    <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200">Last Name</FormLabel>
+                    <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200"><BilingualText {...formT.fields.lastName} as="span" /></FormLabel>
                     <FormControl>
                     <Input
                       {...field}
-                      placeholder="Enter last name"
+                      placeholder={formT.fields.enterLastName.ar}
                       className="focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 rounded-lg shadow-sm h-12 text-lg"
                     />
                     </FormControl>
@@ -220,7 +267,7 @@ const StudentRegisterForm = ({ student }: { student?: Student }) => {
                   name="dateOfBirth"
                   render={({ field }) => (
                   <FormItem className="transition-all duration-300 ease-in-out transform hover:scale-[1.02] group">
-                    <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200">Date of Birth</FormLabel>
+                    <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200"><BilingualText {...formT.fields.dateOfBirth} as="span" /></FormLabel>
                     <FormControl>
                     <Input
                       {...field}
@@ -240,20 +287,19 @@ const StudentRegisterForm = ({ student }: { student?: Student }) => {
                   name="gender"
                   render={({ field }) => (
                   <FormItem className="transition-all duration-300 ease-in-out transform hover:scale-[1.02] group">
-                    <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200">Gender</FormLabel>
-                    <Select 
-                    onValueChange={field.onChange} 
-                    defaultValue={field.value}
+                    <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200"><BilingualText {...formT.fields.gender} as="span" /></FormLabel>
+                    <Select
+                    onValueChange={field.onChange}
+                    value={field.value === "Male" || field.value === "Female" ? field.value : undefined}
                     >
                     <FormControl>
                       <SelectTrigger className="focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 rounded-lg shadow-sm h-12 text-lg">
-                      <SelectValue placeholder="Select gender" />
+                      <SelectValue placeholder={formT.fields.selectGender.ar} />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="Male">Male</SelectItem>
-                      <SelectItem value="Female">Female</SelectItem>
-                      <SelectItem value="Other">Other</SelectItem>
+                      <SelectItem value="Male"><BilingualText {...formT.fields.male} as="span" /></SelectItem>
+                      <SelectItem value="Female"><BilingualText {...formT.fields.female} as="span" /></SelectItem>
                     </SelectContent>
                     </Select>
                     <FormMessage className="text-red-500" />
@@ -270,7 +316,7 @@ const StudentRegisterForm = ({ student }: { student?: Student }) => {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
                   </svg>
                 </div>
-                Contact & Enrollment Information
+                <BilingualText {...formT.fields.contactEnrollmentInfo} as="span" />
                 </h3>
 
                 <div className="grid gap-6 sm:grid-cols-2">
@@ -279,11 +325,11 @@ const StudentRegisterForm = ({ student }: { student?: Student }) => {
                   name="address"
                   render={({ field }) => (
                   <FormItem className="transition-all duration-300 ease-in-out transform hover:scale-[1.02] group">
-                    <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200">Address</FormLabel>
+                    <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200"><BilingualText {...formT.fields.address} as="span" /></FormLabel>
                     <FormControl>
                     <Input
                       {...field}
-                      placeholder="Enter address"
+                      placeholder={formT.fields.enterAddress.ar}
                       className="focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 rounded-lg shadow-sm h-12 text-lg"
                     />
                     </FormControl>
@@ -297,7 +343,7 @@ const StudentRegisterForm = ({ student }: { student?: Student }) => {
                   name="admissionDate"
                   render={({ field }) => (
                   <FormItem className="transition-all duration-300 ease-in-out transform hover:scale-[1.02] group">
-                    <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200">Admission Date</FormLabel>
+                    <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200"><BilingualText {...formT.fields.admissionDate} as="span" /></FormLabel>
                     <FormControl>
                     <Input
                       {...field}
@@ -319,11 +365,12 @@ const StudentRegisterForm = ({ student }: { student?: Student }) => {
                   name="phone"
                   render={({ field }) => (
                   <FormItem className="transition-all duration-300 ease-in-out transform hover:scale-[1.02] group">
-                    <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200">Phone Number</FormLabel>
+                    <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200"><BilingualText {...formT.fields.phoneNumber} as="span" /></FormLabel>
                     <FormControl>
                     <Input
                       {...field}
-                      placeholder="Enter phone number"
+                      value={field.value ?? ""}
+                      placeholder={formT.fields.phone.ar}
                       className="focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 rounded-lg shadow-sm h-12 text-lg"
                     />
                     </FormControl>
@@ -337,11 +384,12 @@ const StudentRegisterForm = ({ student }: { student?: Student }) => {
                   name="email"
                   render={({ field }) => (
                   <FormItem className="transition-all duration-300 ease-in-out transform hover:scale-[1.02] group">
-                    <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200">Email Address</FormLabel>
+                    <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200"><BilingualText {...formT.fields.email} as="span" /></FormLabel>
                     <FormControl>
                     <Input
                       {...field}
-                      placeholder="student@example.com"
+                      value={field.value ?? ""}
+                      placeholder={formT.fields.email.ar}
                       type="email"
                       className="focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 rounded-lg shadow-sm h-12 text-lg"
                     />
@@ -353,6 +401,9 @@ const StudentRegisterForm = ({ student }: { student?: Student }) => {
                 </div>
               </div>
 
+              <AddressSection control={form.control} />
+              <ClanSection control={form.control} />
+
               <div className="bg-gradient-to-br from-gray-50 to-white p-7 rounded-2xl border border-gray-100 shadow-sm transform transition-all duration-300 hover:shadow-xl hover:border-indigo-100">
                 <h3 className="text-xl font-bold text-gray-900 mb-5 flex items-center">
                 <div className="p-2 bg-indigo-100 rounded-lg mr-3">
@@ -360,7 +411,7 @@ const StudentRegisterForm = ({ student }: { student?: Student }) => {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
                   </svg>
                 </div>
-                Parent Information
+                <BilingualText {...formT.formSections.parentInformation} as="span" />
                 </h3>
                 
                 <div className="mt-4">
@@ -369,7 +420,7 @@ const StudentRegisterForm = ({ student }: { student?: Student }) => {
                   control={form.control}
                   render={({ field }) => (
                   <FormItem className="transition-all duration-300 ease-in-out transform hover:scale-[1.02] group">
-                    <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200">Parent Association</FormLabel>
+                    <FormLabel className="text-gray-700 font-medium group-hover:text-indigo-600 transition-colors duration-200"><BilingualText {...formT.fields.parentAssociation} as="span" /></FormLabel>
                     <div className="bg-white rounded-lg p-4 border border-gray-200 shadow-sm">
                     <ParentId control={form.control} />
                     </div>
@@ -379,6 +430,9 @@ const StudentRegisterForm = ({ student }: { student?: Student }) => {
                 />
                 </div>
               </div>
+
+              <GuarantorSection control={form.control} />
+              <AttachmentSection control={form.control} />
               </div>
 
               <div className="flex justify-end mt-10">
@@ -390,21 +444,21 @@ const StudentRegisterForm = ({ student }: { student?: Student }) => {
                 {loading ? (
                 <>
                   <Loader2 className="animate-spin h-5 w-5 mr-3" />
-                  {isUpdate ? "Updating Student..." : "Creating Student..."}
+                  <BilingualText {...(isUpdate ? formT.student.updating : formT.student.creating)} as="span" />
                 </>
                 ) : isUpdate ? (
                 <>
                   <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                   </svg>
-                  Update Student
+                  <BilingualText {...formT.student.updateButton} as="span" />
                 </>
                 ) : (
                 <>
                   <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
                   </svg>
-                  Create Student
+                  <BilingualText {...formT.student.createButton} as="span" />
                 </>
                 )}
               </Button>

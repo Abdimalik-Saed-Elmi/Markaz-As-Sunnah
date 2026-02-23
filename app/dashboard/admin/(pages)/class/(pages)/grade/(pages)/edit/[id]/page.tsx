@@ -1,29 +1,28 @@
-import React from 'react'
-import prisma from '@/prisma/client';
-import GradeRegisterForm from '../../add/_components/GradeRegisterForm';
+import React from "react";
+import prisma from "@/prisma/client";
+import { notFound } from "next/navigation";
+import GradeRegisterForm from "../../add/_components/GradeRegisterForm";
+
 const gradeFormId = async ({ params }: { params: Promise<{ id: string }> }) => {
   const { id } = await params;
 
   let grade;
   try {
-    grade = await prisma.grade.findUnique({ where: { id: id } });
+    grade = await prisma.grade.findUnique({ where: { id } });
   } catch (err) {
-    console.error('error', err);
-    grade == null
+    console.error("Error fetching grade:", err);
+    grade = null;
   }
-  // Convert null to undefined if necessary
-  if (grade == undefined) {
-    return (
-      <div>
-        not found
-      </div>
-    );
+
+  if (grade == null) {
+    return notFound();
   }
+
   return (
     <div>
       <GradeRegisterForm grade={grade} />
     </div>
-  )
-}
+  );
+};
 
-export default gradeFormId
+export default gradeFormId;

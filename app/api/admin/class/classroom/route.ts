@@ -2,59 +2,60 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/prisma/client";
 import {
   createClassroomSchema,
-  classroomIdSchema,
 } from "@/app/validationSchema/classroomSchema";
+import { getServerSession } from "next-auth";
+import AuthOptions from "@/app/api/auth/[...nextauth]/AuthOptions";
+import { parseJsonBody, handlePrismaError, hasPayload } from "@/lib/apiHelpers";
 
 // POST: Create a new classroom
 export async function POST(request: NextRequest) {
+  const session = await getServerSession(AuthOptions);
+  if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const parsed = await parseJsonBody(request);
+  if ("response" in parsed) return parsed.response;
+  const body = parsed.body;
+
   try {
-    const body = await request.json();
     const validation = createClassroomSchema.safeParse(body);
+    if (!validation.success) return NextResponse.json(validation.error.format(), { status: 400 });
 
-    if (!validation.success) {
-      return NextResponse.json(validation.error.format(), { status: 400 });
-    }
-
-    // Create the classroom with academic period if provided
+    const { className, gradeId, academicPeriodId } = validation.data;
     const classroom = await prisma.classroom.create({
       data: {
-        className: body.className,
-        gradeId: body.gradeId,
-        academicPeriodId: body.academicPeriodId ,
+        className,
+        gradeId,
+        academicPeriodId,
       },
     });
-
+    if (!hasPayload(classroom)) {
+      return NextResponse.json(
+        { error: "No data returned from server." },
+        { status: 500 }
+      );
+    }
     return NextResponse.json(classroom, { status: 201 });
   } catch (error) {
-    console.error("Error creating classroom:", error);
-    return NextResponse.json(
-      { error: "Failed to create classroom" },
-      { status: 500 }
-    );
+    return handlePrismaError(error);
   }
 }
 
 // GET: Fetch all classrooms
 export async function GET(request: NextRequest) {
   try {
-    // Extract filter parameters from the URL
-    const searchParams = request.nextUrl.searchParams;
-    const gradeId = searchParams.get('gradeId');
-    const academicPeriodId = searchParams.get('academicPeriodId');
+    const session = await getServerSession(AuthOptions);
+    if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    // Build the query based on filters
-    const whereClause: any = {};
-    
-    if (gradeId) {
-      whereClause.gradeId = gradeId;
-    }
-    
-    if (academicPeriodId) {
-      whereClause.academicPeriodId = academicPeriodId;
-    }
+    const searchParams = request.nextUrl.searchParams;
+    const gradeId = searchParams.get("gradeId");
+    const academicPeriodId = searchParams.get("academicPeriodId");
+
+    const whereClause: { gradeId?: string; academicPeriodId?: string } = {};
+    if (gradeId) whereClause.gradeId = gradeId;
+    if (academicPeriodId) whereClause.academicPeriodId = academicPeriodId;
 
     const classrooms = await prisma.classroom.findMany({
-      where: whereClause,
+      where: Object.keys(whereClause).length ? whereClause : undefined,
       include: {
         grade: true,
         AcademicPeriod: true, // Include the academic period data
@@ -82,10 +83,6 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(classroomsWithStudentCount, { status: 200 });
   } catch (error) {
-    console.error("Error fetching classrooms:", error);
-    return NextResponse.json(
-      { error: "Failed to fetch classrooms" },
-      { status: 500 }
-    );
+    return handlePrismaError(error);
   }
 }

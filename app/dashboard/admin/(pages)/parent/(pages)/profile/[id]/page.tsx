@@ -1,32 +1,27 @@
-import React from 'react'
-import prisma from '@/prisma/client';
-import ParentRegisterForm from '../../add/_components/ParentRegisterForm';
-import ParentProfile from '../_components/FinancierProfile';
+import React from "react";
+import prisma from "@/prisma/client";
+import ParentProfileView from "../_components/ParentProfileView";
 
-const parentViewId =  async ({ params }: { params: Promise<{ id: string }> }) => {
+export default async function ParentProfilePage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
   const { id } = await params;
-
-  let parent;
-try {
-    parent = await prisma.parent.findUnique({ where: { id: id }
-    });
-  } catch (err) {
-    console.error('error', err);
-    parent == null
-  }
-  // Convert null to undefined if necessary
-  if (parent == undefined) {
+  const parent = await prisma.parent.findUnique({
+    where: { id },
+    include: { students: true },
+  });
+  if (!parent) {
     return (
-      <div>
-       not found
+      <div className="p-6">
+        <p>Parent not found.</p>
       </div>
     );
   }
   return (
     <div>
-    <ParentProfile parent={parent}/>
+      <ParentProfileView parent={parent} />
     </div>
-  )
+  );
 }
-
-export default parentViewId

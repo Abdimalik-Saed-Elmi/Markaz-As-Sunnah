@@ -14,18 +14,15 @@ export async function POST(request: NextRequest) {
 
     // Check if email already exists
     const existingUser = await prisma.user.findUnique({
-      where: { email: body.email }
+      where: { email: body.email },
     });
 
     if (existingUser) {
-      return NextResponse.json(
-        { error: "Email already in use" },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: "Email already in use" }, { status: 400 });
     }
+
     const hashedPassword = await bcrypt.hash(body.password, 12);
 
-    // Create both admin and user in a transaction
     const result = await prisma.$transaction(async (tx) => {
       // Create admin first
       const admin = await tx.admin.create({
@@ -40,9 +37,9 @@ export async function POST(request: NextRequest) {
       const user = await tx.user.create({
         data: {
           email: body.email,
-          password: hashedPassword, // Make sure password is in the request
+          password: hashedPassword,
           role: "admin",
-          adminId: admin.id
+          admin: { connect: { id: admin.id } },
         },
       });
 
@@ -50,10 +47,12 @@ export async function POST(request: NextRequest) {
     });
 
     return NextResponse.json(result, { status: 201 });
-  } catch (error) {
-    console.error("Error creating admin:", error);
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "Unknown error";
+    console.error("Error creating admin:", message);
+
     return NextResponse.json(
-      { error: "Failed to create admin" },
+      { error: "Failed to create admin", details: message },
       { status: 500 }
     );
   }
@@ -63,22 +62,24 @@ export async function GET(request: NextRequest) {
   try {
     const admins = await prisma.admin.findMany({
       include: {
-        user: {
+        users: {
           select: {
             email: true,
             role: true,
             createdAt: true,
             updatedAt: true,
-          }
-        }
-      }
+          },
+        },
+      },
     });
 
     return NextResponse.json(admins, { status: 200 });
-  } catch (error) {
-    console.error("Error fetching admins:", error);
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "Unknown error";
+    console.error("Error fetching admins:", message);
+
     return NextResponse.json(
-      { error: "Failed to fetch admins" },
+      { error: "Failed to fetch admins", details: message },
       { status: 500 }
     );
   }
