@@ -150,6 +150,9 @@ export const t = {
     education: { en: "Education", ar: "التعليم" },
     markazAsSunnah: { en: "Markaz As-Sunnah", ar: "مركز السنة" },
     dashboard: { en: "Dashboard", ar: "لوحة التحكم" },
+    myProfile: { en: "My Profile", ar: "ملفي الشخصي" },
+    settings: { en: "Settings", ar: "الإعدادات" },
+    myChildren: { en: "My Children", ar: "أبنائي" },
   },
   dashboardStats: {
     totalStudents: { en: "Total Students", ar: "إجمالي الطلاب" },

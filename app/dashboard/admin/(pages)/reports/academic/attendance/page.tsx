@@ -32,9 +32,12 @@ import {
   Minus,
   FileText,
   Target,
-  Circle
+  Circle,
+  FileDown
 } from "lucide-react";
 import Link from "next/link";
+import { useExportReportToPdf } from "@/lib/useExportReportToPdf";
+import toast from "react-hot-toast";
 
 interface AttendanceData {
   id: string;
@@ -72,11 +75,21 @@ interface SubjectAttendance {
 }
 
 export default function AttendanceReport() {
+  const { contentRef, exportToPdf } = useExportReportToPdf();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedGrade, setSelectedGrade] = useState("all");
   const [selectedStatus, setSelectedStatus] = useState("all");
   const [dateRange, setDateRange] = useState("all");
   const [sortBy, setSortBy] = useState("attendanceRate");
+
+  const handleExportPdf = async () => {
+    try {
+      await exportToPdf("Attendance_Report.pdf");
+      toast.success("Report exported as PDF.");
+    } catch {
+      toast.error("Failed to export PDF.");
+    }
+  };
 
   // Fetch attendance data
   const { data: attendanceData, isLoading } = useQuery({
@@ -211,7 +224,7 @@ export default function AttendanceReport() {
   }, [filteredAndSortedRecords]);
 
   return (
-    <div className="space-y-6">
+    <div ref={contentRef} className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
@@ -227,6 +240,10 @@ export default function AttendanceReport() {
           </div>
         </div>
         <div className="flex gap-2">
+          <Button variant="outline" onClick={handleExportPdf}>
+            <FileDown className="w-4 h-4 mr-2" />
+            Export as PDF
+          </Button>
           <Button variant="outline" onClick={exportReport}>
             <Download className="w-4 h-4 mr-2" />
             Export Report

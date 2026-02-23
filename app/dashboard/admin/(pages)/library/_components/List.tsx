@@ -37,7 +37,7 @@ export default function List() {
   // Calculate statistics
   const totalBooks = books?.length || 0;
   const totalCopies = books?.reduce((sum: number, book: any) => sum + book.quantity, 0) || 0;
-  const borrowedCopies = books?.reduce((sum: number, book: any) => sum + book.borrowedQuantity, 0) || 0;
+  const borrowedCopies = books?.reduce((sum: number, book: any) => sum + (book.borrowedQuantity ?? 0), 0) || 0;
   const overdueBooks = borrowedBooks?.filter((book: any) => 
     !book.returnedAt && new Date(book.dueDate) < new Date()
   ).length || 0;

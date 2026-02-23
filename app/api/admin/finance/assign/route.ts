@@ -2,7 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { assignFeeSchema } from '@/app/validationSchema/feeSchema';
 import prisma from '@/prisma/client';
-import { alwaysFeesDisabledResponse } from "@/lib/systemSettings";
+import { getServerSession } from "next-auth";
+import AuthOptions from "@/app/api/auth/[...nextauth]/AuthOptions";
+import { isAdminSession } from "@/lib/auth";
+import { alwaysFeesDisabledResponse, feesDisabled200Response } from "@/lib/systemSettings";
 
 export async function POST(req: NextRequest) {
   const res = alwaysFeesDisabledResponse();
@@ -111,8 +114,11 @@ export async function POST(req: NextRequest) {
 }
 
 export async function GET(req: NextRequest) {
-  const res = alwaysFeesDisabledResponse();
-  return NextResponse.json(res.json, { status: res.status });
+  const session = await getServerSession(AuthOptions);
+  if (!session || !isAdminSession(session))
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const res = feesDisabled200Response();
+  return NextResponse.json({ success: true, ...res.json, summary: [], total: 0 }, { status: res.status });
   try {
     const { searchParams } = new URL(req.url);
     const studentId = searchParams.get('studentId');

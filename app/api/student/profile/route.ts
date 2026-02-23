@@ -55,8 +55,14 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const body = await request.json();
-    const { firstName, lastName, email, phone, address } = body;
+    let body: Record<string, unknown> = {};
+    try {
+      body = await request.json();
+    } catch {
+      body = {};
+    }
+    if (body === null || typeof body !== "object") body = {};
+    const { firstName, lastName, email, phone, address } = body as { firstName?: string; lastName?: string; email?: string; phone?: string; address?: string };
 
     // Get student ID from user
     const student = await prisma.student.findFirst({

@@ -5,6 +5,44 @@ import {
   classroomIdSchema,
 } from "@/app/validationSchema/classroomSchema";
 import { parseJsonBody, handlePrismaError, hasPayload } from "@/lib/apiHelpers";
+import { getServerSession } from "next-auth";
+import AuthOptions from "@/app/api/auth/[...nextauth]/AuthOptions";
+
+// GET: Fetch a single classroom by id
+export async function GET(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const session = await getServerSession(AuthOptions);
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    const { id } = await params;
+    const classroom = await prisma.classroom.findUnique({
+      where: { id },
+      include: {
+        grade: true,
+      },
+    });
+    if (!classroom) {
+      return NextResponse.json({ error: "Classroom not found" }, { status: 404 });
+    }
+    return NextResponse.json({
+      id: classroom.id,
+      className: classroom.className,
+      grade: {
+        id: classroom.grade.id,
+        gradeName: classroom.grade.gradeName,
+      },
+    }, { status: 200 });
+  } catch (error) {
+    return NextResponse.json(
+      { error: "Failed to fetch classroom" },
+      { status: 500 }
+    );
+  }
+}
 
 // PATCH: Update an existing classroom
 export async function PATCH(

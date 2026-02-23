@@ -40,6 +40,15 @@ interface RecentActivity {
   status: 'pending' | 'completed' | 'overdue';
 }
 
+const defaultStats: DashboardStats = {
+  totalClasses: 0,
+  totalStudents: 0,
+  upcomingExams: 0,
+  pendingAssignments: 0,
+  todayAttendance: 0,
+  averageAttendance: 0,
+};
+
 const TeacherDashboard = () => {
   const { data: stats, isLoading: statsLoading } = useQuery({
     queryKey: ['teacher-dashboard-stats'],
@@ -47,7 +56,8 @@ const TeacherDashboard = () => {
       const response = await axios.get(`${API}/teacher/dashboard/stats`);
       return response.data;
     },
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    staleTime: 5 * 60 * 1000,
+    retry: 1,
   });
 
   const { data: recentActivities, isLoading: activitiesLoading } = useQuery({
@@ -56,8 +66,12 @@ const TeacherDashboard = () => {
       const response = await axios.get(`${API}/teacher/dashboard/activities`);
       return response.data;
     },
-    staleTime: 2 * 60 * 1000, // 2 minutes
+    staleTime: 2 * 60 * 1000,
+    retry: 1,
   });
+
+  const safeStats = stats ?? defaultStats;
+  const safeActivities = recentActivities ?? [];
 
   if (statsLoading || activitiesLoading) {
     return <Loading />;
@@ -114,7 +128,7 @@ const TeacherDashboard = () => {
             <BookOpen className="h-4 w-4 text-blue-600" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-blue-600">{stats?.totalClasses || 0}</div>
+            <div className="text-2xl font-bold text-blue-600">{safeStats.totalClasses}</div>
             <p className="text-xs text-gray-500 mt-1">Active classes this semester</p>
           </CardContent>
         </Card>
@@ -125,7 +139,7 @@ const TeacherDashboard = () => {
             <GraduationCap className="h-4 w-4 text-green-600" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">{stats?.totalStudents || 0}</div>
+            <div className="text-2xl font-bold text-green-600">{safeStats.totalStudents}</div>
             <p className="text-xs text-gray-500 mt-1">Students across all classes</p>
           </CardContent>
         </Card>
@@ -136,7 +150,7 @@ const TeacherDashboard = () => {
             <ClipboardList className="h-4 w-4 text-orange-600" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-orange-600">{stats?.upcomingExams || 0}</div>
+            <div className="text-2xl font-bold text-orange-600">{safeStats.upcomingExams}</div>
             <p className="text-xs text-gray-500 mt-1">Exams in next 7 days</p>
           </CardContent>
         </Card>
@@ -147,7 +161,7 @@ const TeacherDashboard = () => {
             <Users className="h-4 w-4 text-purple-600" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-purple-600">{stats?.todayAttendance || 0}%</div>
+            <div className="text-2xl font-bold text-purple-600">{safeStats.todayAttendance}%</div>
             <p className="text-xs text-gray-500 mt-1">Average attendance today</p>
           </CardContent>
         </Card>
@@ -203,7 +217,7 @@ const TeacherDashboard = () => {
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
-              {recentActivities?.slice(0, 5).map((activity) => (
+              {safeActivities.slice(0, 5).map((activity) => (
                 <div key={activity.id} className="flex items-center gap-3 p-2 rounded-lg hover:bg-gray-50 transition-colors">
                   <div className="p-2 rounded-full bg-gray-100">
                     {getActivityIcon(activity.type)}
@@ -217,7 +231,7 @@ const TeacherDashboard = () => {
                   </Badge>
                 </div>
               ))}
-              {(!recentActivities || recentActivities.length === 0) && (
+              {safeActivities.length === 0 && (
                 <p className="text-sm text-gray-500 text-center py-4">No recent activities</p>
               )}
             </div>
@@ -236,12 +250,12 @@ const TeacherDashboard = () => {
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
-            {(stats?.pendingAssignments ?? 0) > 0 && (
+            {safeStats.pendingAssignments > 0 && (
               <div className="flex items-center justify-between p-3 bg-yellow-50 rounded-lg border border-yellow-200">
                 <div className="flex items-center gap-3">
                   <BookOpen className="h-5 w-5 text-yellow-600" />
                   <div>
-                    <p className="font-medium text-yellow-800">{stats?.pendingAssignments ?? 0} assignments to grade</p>
+                    <p className="font-medium text-yellow-800">{safeStats.pendingAssignments} assignments to grade</p>
                     <p className="text-sm text-yellow-600">Students have submitted assignments awaiting your review</p>
                   </div>
                 </div>
@@ -251,12 +265,12 @@ const TeacherDashboard = () => {
               </div>
             )}
 
-            {(stats?.upcomingExams ?? 0) > 0 && (
+            {safeStats.upcomingExams > 0 && (
               <div className="flex items-center justify-between p-3 bg-blue-50 rounded-lg border border-blue-200">
                 <div className="flex items-center gap-3">
                   <ClipboardList className="h-5 w-5 text-blue-600" />
                   <div>
-                    <p className="font-medium text-blue-800">{stats?.upcomingExams ?? 0} upcoming exams</p>
+                    <p className="font-medium text-blue-800">{safeStats.upcomingExams} upcoming exams</p>
                     <p className="text-sm text-blue-600">Prepare and schedule your upcoming examinations</p>
                   </div>
                 </div>
@@ -266,7 +280,7 @@ const TeacherDashboard = () => {
               </div>
             )}
 
-            {(!stats?.pendingAssignments && !stats?.upcomingExams) && (
+            {(!safeStats.pendingAssignments && !safeStats.upcomingExams) && (
               <div className="text-center py-8">
                 <div className="text-green-600 mb-2">
                   <svg className="h-12 w-12 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">

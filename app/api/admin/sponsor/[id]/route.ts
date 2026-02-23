@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/prisma/client";
 import { getServerSession } from "next-auth";
 import AuthOptions from "@/app/api/auth/[...nextauth]/AuthOptions";
+import { isAdminSession } from "@/lib/auth";
 
 // GET - Get sponsor by ID with detailed information
 export async function GET(
@@ -10,7 +11,7 @@ export async function GET(
 ) {
   try {
     const session = await getServerSession(AuthOptions);
-    if (!session || session.user.role !== "admin") {
+    if (!session || !isAdminSession(session)) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -71,7 +72,7 @@ export async function PUT(
 ) {
   try {
     const session = await getServerSession(AuthOptions);
-    if (!session || session.user.role !== "admin") {
+    if (!session || !isAdminSession(session)) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -158,7 +159,7 @@ export async function DELETE(
 ) {
   try {
     const session = await getServerSession(AuthOptions);
-    if (!session || session.user.role !== "admin") {
+    if (!session || !isAdminSession(session)) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 

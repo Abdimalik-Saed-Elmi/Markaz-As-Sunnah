@@ -35,7 +35,7 @@ const ExistingParentSelect = ({ control }: ExistingParentSelectProps) => {
             name="parentId"
             render={({ field }) => (
                 <Select 
-                    value={field.value} 
+                    value={field.value ?? ""} 
                     onValueChange={field.onChange}
                 >
                     <SelectTrigger className="h-10">

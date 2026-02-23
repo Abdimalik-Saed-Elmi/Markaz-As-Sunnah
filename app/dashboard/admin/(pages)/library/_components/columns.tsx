@@ -126,7 +126,7 @@ export const columns: ColumnDef<Library>[] = [
     header: "Available",
     cell: ({ row }) => {
       const availableQuantity = row.getValue("availableQuantity") as number;
-      const borrowedQuantity = row.getValue("borrowedQuantity") as number;
+      const borrowedQuantity = (row.original?.borrowedQuantity ?? 0) as number;
 
       return (
         <div className="flex items-center gap-2">

@@ -21,38 +21,43 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Teacher not found" }, { status: 404 });
     }
 
-    // Get classes assigned to this teacher
-    const teacherClasses = await prisma.classroom.findMany({
+    // Get classroom-subjects assigned to this teacher (one row per class-subject)
+    const teacherClassroomSubjects = await prisma.classroomSubject.findMany({
       where: {
-        classroomSubjects: {
-          some: {
-            teacherId: teacherUser.teacher.id
-          }
-        }
+        teacherId: teacherUser.teacher.id
       },
       include: {
-        grade: true,
-        classroomSubjects: {
-          where: {
-            teacherId: teacherUser.teacher.id
-          },
+        classroom: {
           include: {
-            subject: true
+            grade: true,
+            _count: { select: { StudentClassroom: true } }
           }
-        }
+        },
+        subject: true
       }
     });
 
-    // Transform the data to match the expected interface
-    const transformedClasses = teacherClasses.map(cls => ({
-      id: cls.id,
-      name: cls.className,
-      grade: cls.grade.gradeName,
-      subjects: cls.classroomSubjects.map(cs => ({
+    // Transform to the shape expected by TeacherClasses (one entry per class-subject)
+    const transformedClasses = teacherClassroomSubjects.map(cs => ({
+      id: cs.id,
+      classroomId: cs.classroomId,
+      subjectId: cs.subjectId,
+      teacherId: cs.teacherId,
+      status: cs.status ?? 'ACTIVE',
+      classroom: {
+        id: cs.classroom.id,
+        name: cs.classroom.className,
+        grade: {
+          id: cs.classroom.grade.id,
+          name: cs.classroom.grade.gradeName
+        },
+        totalStudents: cs.classroom._count.StudentClassroom
+      },
+      subject: {
         id: cs.subject.id,
         name: cs.subject.subjectName,
-        code: cs.subject.subjectCode || ''
-      }))
+        code: cs.subject.subjectCode ?? ''
+      }
     }));
 
     return NextResponse.json(transformedClasses, { status: 200 });

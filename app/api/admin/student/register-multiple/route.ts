@@ -20,20 +20,50 @@ const studentItemSchema = z
   .merge(guarantorSchema)
   .merge(attachmentFieldsSchema);
 
-const multiStudentSchema = z.object({
-  students: z.array(studentItemSchema).min(1, "At least one student is required"),
-  parentType: z.enum(["existing", "new"]),
-  parentId: z.string().optional(),
-  parent: z
-    .object({
-      firstName: z.string().min(1, "First name is required"),
-      lastName: z.string().min(1, "Last name is required"),
-      email: z.string().email("Invalid email"),
-      phone: z.string().min(1, "Phone number is required"),
-      occupation: z.string().optional(),
-    })
-    .optional(),
+const newParentSchema = z.object({
+  firstName: z.string().min(1, "First name is required"),
+  lastName: z.string().min(1, "Last name is required"),
+  email: z.string().min(1, "Email is required").email("Invalid email"),
+  phone: z.string().min(1, "Phone number is required"),
+  occupation: z.string().optional(),
 });
+
+const multiStudentSchema = z
+  .object({
+    students: z.array(studentItemSchema).min(1, "At least one student is required"),
+    parentType: z.enum(["existing", "new"]),
+    parentId: z.string().optional(),
+    parent: z
+      .object({
+        firstName: z.string().optional(),
+        lastName: z.string().optional(),
+        email: z.string().optional(),
+        phone: z.string().optional(),
+        occupation: z.string().optional(),
+      })
+      .optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.parentType === "existing") {
+      if (!data.parentId || String(data.parentId).trim() === "") {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["parentId"],
+          message: "Please select an existing parent.",
+        });
+      }
+    } else if (data.parentType === "new") {
+      const result = newParentSchema.safeParse(data.parent);
+      if (!result.success) {
+        result.error.issues.forEach((issue) => {
+          ctx.addIssue({
+            ...issue,
+            path: ["parent", ...(Array.isArray(issue.path) ? issue.path : [])],
+          });
+        });
+      }
+    }
+  });
 
 type StudentItem = z.infer<typeof studentItemSchema>;
 
@@ -51,33 +81,67 @@ export async function POST(request: NextRequest) {
     const validation = multiStudentSchema.safeParse(body);
     
     if (!validation.success) {
-      return NextResponse.json({
-        error: "Validation failed",
-        details: validation.error.format()
-      }, { status: 400 });
+      return NextResponse.json(
+        {
+          error: "Validation failed",
+          details: validation.error.format(),
+        },
+        { status: 400 }
+      );
     }
-    
+
     const validatedData = validation.data;
-    
-    // Get the current student count
-    const studentCount = await prisma.student.count();
-    
-    // Handle parent information
-    let parentId = validatedData.parentType === 'existing' ? validatedData.parentId : null;
-    
-    // Create new parent if needed
-    if (validatedData.parentType === 'new' && validatedData.parent) {
+    const parentType = validatedData.parentType;
+    const parentIdRaw = validatedData.parentId;
+    const parentPayload = validatedData.parent;
+
+    if (parentType !== "existing" && parentType !== "new") {
+      return NextResponse.json(
+        { error: "Invalid parent type. Use 'existing' or 'new'." },
+        { status: 400 }
+      );
+    }
+
+    let parentId: string | null = null;
+
+    if (parentType === "existing") {
+      const id = parentIdRaw?.trim();
+      if (!id) {
+        return NextResponse.json(
+          { error: "Existing parent selection is required when using an existing parent." },
+          { status: 400 }
+        );
+      }
+      parentId = id;
+    } else {
+      if (
+        !parentPayload ||
+        !String(parentPayload.firstName ?? "").trim() ||
+        !String(parentPayload.lastName ?? "").trim() ||
+        !String(parentPayload.email ?? "").trim() ||
+        !String(parentPayload.phone ?? "").trim()
+      ) {
+        return NextResponse.json(
+          {
+            error:
+              "New parent details (first name, last name, email, phone) are required when adding a new parent.",
+          },
+          { status: 400 }
+        );
+      }
       const newParent = await prisma.parent.create({
         data: {
-          firstName: validatedData.parent.firstName,
-          lastName: validatedData.parent.lastName,
-          email: validatedData.parent.email,
-          phone: validatedData.parent.phone,
-          occupation: validatedData.parent.occupation || "",
-        }
+          firstName: parentPayload.firstName!.trim(),
+          lastName: parentPayload.lastName!.trim(),
+          email: parentPayload.email!.trim(),
+          phone: parentPayload.phone!.trim(),
+          occupation: (parentPayload.occupation ?? "").trim() || "",
+        },
       });
       parentId = newParent.id;
     }
+
+    const studentCount = await prisma.student.count();
     
     // Create all students in a transaction
     const createdStudents = await prisma.$transaction(async (prismaClient) => {

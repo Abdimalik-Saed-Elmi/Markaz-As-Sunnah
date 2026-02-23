@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/prisma/client";
 import { getServerSession } from "next-auth";
 import AuthOptions from "@/app/api/auth/[...nextauth]/AuthOptions";
+import { isAdminSession } from "@/lib/auth";
 import { z } from "zod";
 
 const createDonationSchema = z.object({
@@ -18,7 +19,7 @@ const createDonationSchema = z.object({
 export async function GET(request: NextRequest) {
   try {
     const session = await getServerSession(AuthOptions);
-    if (!session || session.user.role !== "admin") {
+    if (!session || !isAdminSession(session)) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -85,7 +86,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const session = await getServerSession(AuthOptions);
-    if (!session || session.user.role !== "admin") {
+    if (!session || !isAdminSession(session)) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 

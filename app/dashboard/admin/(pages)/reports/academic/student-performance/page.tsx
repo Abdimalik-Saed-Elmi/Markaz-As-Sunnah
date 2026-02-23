@@ -30,9 +30,12 @@ import {
   AlertCircle,
   CheckCircle,
   Clock,
-  FileText
+  FileText,
+  FileDown
 } from "lucide-react";
 import Link from "next/link";
+import { useExportReportToPdf } from "@/lib/useExportReportToPdf";
+import toast from "react-hot-toast";
 
 interface StudentPerformance {
   id: string;
@@ -85,11 +88,21 @@ interface ProgressRecord {
 }
 
 export default function StudentPerformanceReport() {
+  const { contentRef, exportToPdf } = useExportReportToPdf();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedGrade, setSelectedGrade] = useState("all");
   const [selectedSubject, setSelectedSubject] = useState("all");
   const [dateRange, setDateRange] = useState("all");
   const [sortBy, setSortBy] = useState("overallAverage");
+
+  const handleExportPdf = async () => {
+    try {
+      await exportToPdf("Student_Performance_Report.pdf");
+      toast.success("Report exported as PDF.");
+    } catch {
+      toast.error("Failed to export PDF.");
+    }
+  };
 
   // Fetch student performance data
   const { data: performanceData, isLoading } = useQuery({
@@ -106,7 +119,15 @@ export default function StudentPerformanceReport() {
     },
   });
 
-  const students: StudentPerformance[] = performanceData?.data || [];
+  const students: StudentPerformance[] = useMemo(() => {
+    const raw = performanceData?.data;
+    if (!Array.isArray(raw)) return [];
+    return raw.map((s: any) => ({
+      ...s,
+      subjects: s.subjects ?? [],
+      progressRecords: s.progressRecords ?? [],
+    }));
+  }, [performanceData?.data]);
 
   // Filter and sort students
   const filteredAndSortedStudents = useMemo(() => {
@@ -127,7 +148,7 @@ export default function StudentPerformanceReport() {
 
     if (selectedSubject !== "all") {
       filtered = filtered.filter(student => 
-        student.subjects.some(subject => subject.subjectId === selectedSubject)
+        (student.subjects ?? []).some((subject: SubjectPerformance) => subject.subjectId === selectedSubject)
       );
     }
 
@@ -195,7 +216,7 @@ export default function StudentPerformanceReport() {
   }, [filteredAndSortedStudents]);
 
   return (
-    <div className="space-y-6">
+    <div ref={contentRef} className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
@@ -211,6 +232,10 @@ export default function StudentPerformanceReport() {
           </div>
         </div>
         <div className="flex gap-2">
+          <Button variant="outline" onClick={handleExportPdf}>
+            <FileDown className="w-4 h-4 mr-2" />
+            Export as PDF
+          </Button>
           <Button variant="outline" onClick={exportReport}>
             <Download className="w-4 h-4 mr-2" />
             Export Report
@@ -426,7 +451,7 @@ export default function StudentPerformanceReport() {
                       </TableCell>
                       <TableCell>
                         <div className="space-y-1">
-                          {student.subjects.slice(0, 2).map((subject) => (
+                          {(student.subjects ?? []).slice(0, 2).map((subject) => (
                             <div key={subject.subjectId} className="text-sm">
                               <span className="font-medium">{subject.subjectName}:</span>
                               <span className={`ml-1 ${getPerformanceColor(subject.averageScore)}`}>
@@ -434,9 +459,9 @@ export default function StudentPerformanceReport() {
                               </span>
                             </div>
                           ))}
-                          {student.subjects.length > 2 && (
+                          {(student.subjects ?? []).length > 2 && (
                             <div className="text-xs text-gray-500">
-                              +{student.subjects.length - 2} more subjects
+                              +{(student.subjects ?? []).length - 2} more subjects
                             </div>
                           )}
                         </div>
@@ -445,7 +470,7 @@ export default function StudentPerformanceReport() {
                         <div className="flex items-center gap-2">
                           <Target className="w-4 h-4 text-green-500" />
                           <span className="text-sm">
-                            {student.progressRecords.length} records
+                            {(student.progressRecords ?? []).length} records
                           </span>
                         </div>
                       </TableCell>

@@ -1,11 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/prisma/client";
+import { getServerSession } from "next-auth";
+import AuthOptions from "@/app/api/auth/[...nextauth]/AuthOptions";
+import { isAdminSession } from "@/lib/auth";
 import { createFeeCategorySchema } from "@/app/validationSchema/financialSchema";
-import { alwaysFeesDisabledResponse } from "@/lib/systemSettings";
+import { alwaysFeesDisabledResponse, feesDisabled200Response } from "@/lib/systemSettings";
 
-// GET: Fetch all fee categories (disabled - donations only)
+// GET: Fetch all fee categories (disabled - donations only; returns 200 so UI can show message)
 export async function GET(request: NextRequest) {
-  const res = alwaysFeesDisabledResponse();
+  const session = await getServerSession(AuthOptions);
+  if (!session || !isAdminSession(session))
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const res = feesDisabled200Response();
   return NextResponse.json(res.json, { status: res.status });
   try {
     const categories = await prisma.feeCategory.findMany({

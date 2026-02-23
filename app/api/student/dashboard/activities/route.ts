@@ -21,7 +21,7 @@ export async function GET(request: NextRequest) {
     });
 
     if (!student) {
-      return NextResponse.json({ error: "Student not found" }, { status: 404 });
+      return NextResponse.json([], { status: 200 });
     }
 
     // Get recent activities (last 30 days)

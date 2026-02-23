@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import AuthOptions from "@/app/api/auth/[...nextauth]/AuthOptions";
 import Layout from "@/app/dashboard/_components/Layout";
+import { getDashboardForRole } from "@/lib/dashboardRoutes";
 
 export default async function StudentLayout({
   children,
@@ -11,11 +12,12 @@ export default async function StudentLayout({
   const session = await getServerSession(AuthOptions);
 
   if (!session) {
-    redirect("/auth/signin");
+    redirect("/auth/sign-in");
   }
 
-  if ((session.user.role as string) !== "student") {
-    redirect("/dashboard");
+  const role = session.user?.role as string;
+  if (role !== "student") {
+    redirect(getDashboardForRole(role));
   }
 
   return <Layout>{children}</Layout>;

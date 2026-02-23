@@ -44,10 +44,18 @@ export function feesDisabledResponse() {
   };
 }
 
-/** Always return 403 for fee routes (system is donations-only). */
+/** Always return 403 for fee routes (system is donations-only). Use for POST. */
 export function alwaysFeesDisabledResponse() {
   return {
     json: { error: FEES_DISABLED_MESSAGE, code: "FEES_DISABLED" },
     status: 403 as const,
+  };
+}
+
+/** Return 200 with disabled payload for GET so UI can show message instead of error. */
+export function feesDisabled200Response() {
+  return {
+    json: { code: "FEES_DISABLED" as const, message: FEES_DISABLED_MESSAGE, data: [] },
+    status: 200 as const,
   };
 }

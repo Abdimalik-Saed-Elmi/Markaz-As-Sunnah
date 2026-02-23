@@ -2,14 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/prisma/client";
 import { getServerSession } from "next-auth";
 import AuthOptions from "@/app/api/auth/[...nextauth]/AuthOptions";
+import { isAdminSession } from "@/lib/auth";
 
 // GET: Donation summary by date range and optionally by unit
 export async function GET(request: NextRequest) {
   try {
     const session = await getServerSession(AuthOptions);
-    const role = session?.user?.role as string;
-    const allowedRoles = ["admin", "GLOBAL_SUPER_ADMIN", "BRANCH_SUPER_ADMIN", "BRANCH_ADMIN", "branchAdmin"];
-    if (!session || !allowedRoles.includes(role)) {
+    if (!session || !isAdminSession(session)) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 

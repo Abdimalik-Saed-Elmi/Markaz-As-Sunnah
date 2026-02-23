@@ -49,22 +49,52 @@ const multiStudentItemSchema = z
   .merge(guarantorSchema)
   .merge(attachmentFieldsSchema);
 
-const multiStudentSchema = z.object({
-  students: z
-    .array(multiStudentItemSchema)
-    .min(1, "At least one student is required"),
-  parentType: z.enum(["existing", "new"]),
-  parentId: z.string().optional(),
-  parent: z
-    .object({
-      firstName: z.string().min(1, "First name is required"),
-      lastName: z.string().min(1, "Last name is required"),
-      email: z.string().email("Invalid email"),
-      phone: z.string().min(1, "Phone number is required"),
-      occupation: z.string().optional(),
-    })
-    .optional(),
+const newParentSchema = z.object({
+  firstName: z.string().min(1, "First name is required"),
+  lastName: z.string().min(1, "Last name is required"),
+  email: z.string().min(1, "Email is required").email("Invalid email"),
+  phone: z.string().min(1, "Phone number is required"),
+  occupation: z.string().optional(),
 });
+
+const multiStudentSchema = z
+  .object({
+    students: z
+      .array(multiStudentItemSchema)
+      .min(1, "At least one student is required"),
+    parentType: z.enum(["existing", "new"]),
+    parentId: z.string().optional(),
+    parent: z
+      .object({
+        firstName: z.string().optional(),
+        lastName: z.string().optional(),
+        email: z.string().optional(),
+        phone: z.string().optional(),
+        occupation: z.string().optional(),
+      })
+      .optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.parentType === "existing") {
+      if (!data.parentId || String(data.parentId).trim() === "") {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["parentId"],
+          message: "Please select an existing parent.",
+        });
+      }
+    } else if (data.parentType === "new") {
+      const result = newParentSchema.safeParse(data.parent);
+      if (!result.success) {
+        result.error.issues.forEach((issue) => {
+          ctx.addIssue({
+            ...issue,
+            path: ["parent", ...(Array.isArray(issue.path) ? issue.path : [])],
+          });
+        });
+      }
+    }
+  });
 
 type FormValues = z.infer<typeof multiStudentSchema>;
 
@@ -94,6 +124,7 @@ const MultiStudentRegisterForm = () => {
     defaultValues: {
       students: [getDefaultStudent()],
       parentType: "new",
+      parentId: "",
       parent: {
         firstName: "",
         lastName: "",
@@ -114,8 +145,8 @@ const MultiStudentRegisterForm = () => {
     try {
       const payload = {
         parentType: data.parentType,
-        parentId: data.parentId,
-        parent: data.parent,
+        parentId: data.parentType === "existing" ? (data.parentId ?? "").trim() || undefined : undefined,
+        parent: data.parentType === "new" ? data.parent : undefined,
         students: data.students.map(({ profileImage, ...s }) => s),
       };
       const res = await axios.post(
@@ -145,6 +176,7 @@ const MultiStudentRegisterForm = () => {
       form.reset({
         students: [getDefaultStudent()],
         parentType: "new",
+        parentId: "",
         parent: {
           firstName: "",
           lastName: "",
@@ -232,7 +264,11 @@ const MultiStudentRegisterForm = () => {
                   </div>
                   <BilingualText {...formT.formSections.parentInformation} as="span" />
                 </h3>
-                <ParentSection control={form.control} />
+                <ParentSection
+                  control={form.control}
+                  setValue={form.setValue}
+                  clearErrors={form.clearErrors}
+                />
               </div>
 
               <div className="space-y-6">

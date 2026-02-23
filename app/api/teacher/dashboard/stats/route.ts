@@ -21,7 +21,14 @@ export async function GET(request: NextRequest) {
     });
 
     if (!teacher) {
-      return NextResponse.json({ error: "Teacher not found" }, { status: 404 });
+      return NextResponse.json({
+        totalClasses: 0,
+        totalStudents: 0,
+        upcomingExams: 0,
+        pendingAssignments: 0,
+        todayAttendance: 0,
+        averageAttendance: 0,
+      }, { status: 200 });
     }
 
     // Get active academic period
@@ -30,7 +37,14 @@ export async function GET(request: NextRequest) {
     });
 
     if (!activePeriod) {
-      return NextResponse.json({ error: "No active academic period" }, { status: 400 });
+      return NextResponse.json({
+        totalClasses: 0,
+        totalStudents: 0,
+        upcomingExams: 0,
+        pendingAssignments: 0,
+        todayAttendance: 0,
+        averageAttendance: 0,
+      }, { status: 200 });
     }
 
     // Get teacher's classes

@@ -21,7 +21,7 @@ export async function GET(request: NextRequest) {
     });
 
     if (!teacher) {
-      return NextResponse.json({ error: "Teacher not found" }, { status: 404 });
+      return NextResponse.json([], { status: 200 });
     }
 
     // Get recent activities (last 30 days)
@@ -179,7 +179,7 @@ export async function GET(request: NextRequest) {
       activities.push({
         id: `attendance-${dateKey}`,
         type: 'attendance',
-        title: `Attendance: ${record.classroom.grade.name}`,
+        title: `Attendance: ${record.classroom?.grade?.gradeName ?? "Class"}`,
         description: `${record.present}/${record.total} students present`,
         timestamp: record.date.toISOString(),
         status: 'completed'

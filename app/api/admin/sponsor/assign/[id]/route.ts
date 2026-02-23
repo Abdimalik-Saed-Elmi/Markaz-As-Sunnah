@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/prisma/client";
 import { getServerSession } from "next-auth";
 import AuthOptions from "@/app/api/auth/[...nextauth]/AuthOptions";
+import { isAdminSession } from "@/lib/auth";
 
 const ASSIGN_DISABLED_MSG = "Sponsor-student assignments are disabled. Donors contribute to the institution only.";
 
@@ -13,10 +14,7 @@ export async function PUT(
   return NextResponse.json({ error: ASSIGN_DISABLED_MSG }, { status: 403 });
   try {
     const session = await getServerSession(AuthOptions);
-    if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    const s = session;
-    const user = s.user;
-    if (user?.role !== "admin") return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    if (!session || !isAdminSession(session)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     const { id } = await params;
     const body = await request.json();
@@ -98,10 +96,7 @@ export async function DELETE(
   return NextResponse.json({ error: ASSIGN_DISABLED_MSG }, { status: 403 });
   try {
     const session = await getServerSession(AuthOptions);
-    if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    const s = session;
-    const sessionUser = s.user;
-    if (sessionUser?.role !== "admin") return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    if (!session || !isAdminSession(session)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     const { id } = await params;
 

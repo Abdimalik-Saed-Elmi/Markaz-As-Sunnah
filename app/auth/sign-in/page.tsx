@@ -73,7 +73,8 @@ const SignInPage = () => {
         }
         setError(errorMessage);
       } else {
-        const redirectUrl = searchParams.get("callbackUrl") || "/dashboard/admin";
+        const callbackUrl = searchParams.get("callbackUrl");
+        const redirectUrl = callbackUrl && callbackUrl.startsWith("/") ? callbackUrl : "/dashboard";
         router.push(redirectUrl);
         router.refresh();
       }

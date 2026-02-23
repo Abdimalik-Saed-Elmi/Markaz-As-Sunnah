@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/prisma/client";
 import { getServerSession } from "next-auth";
 import AuthOptions from "@/app/api/auth/[...nextauth]/AuthOptions";
+import { isAdminSession } from "@/lib/auth";
 import { getSystemSettings } from "@/lib/systemSettings";
 import { z } from "zod";
 
@@ -14,7 +15,7 @@ const updateSettingsSchema = z.object({
 export async function GET() {
   try {
     const session = await getServerSession(AuthOptions);
-    if (!session || session.user.role !== "admin") {
+    if (!session || !isAdminSession(session)) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
     const settings = await getSystemSettings();
@@ -32,7 +33,7 @@ export async function GET() {
 export async function PUT(request: NextRequest) {
   try {
     const session = await getServerSession(AuthOptions);
-    if (!session || session.user.role !== "admin") {
+    if (!session || !isAdminSession(session)) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 

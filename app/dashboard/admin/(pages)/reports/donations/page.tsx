@@ -8,11 +8,23 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { DollarSign, Calendar, BarChart3 } from "lucide-react";
+import { DollarSign, Calendar, BarChart3, FileDown } from "lucide-react";
+import { useExportReportToPdf } from "@/lib/useExportReportToPdf";
+import toast from "react-hot-toast";
 
 export default function DonationsReportPage() {
+  const { contentRef, exportToPdf } = useExportReportToPdf();
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
+
+  const handleExportPdf = async () => {
+    try {
+      await exportToPdf("Donation_Report.pdf");
+      toast.success("Report exported as PDF.");
+    } catch {
+      toast.error("Failed to export PDF.");
+    }
+  };
 
   const { data, isLoading, refetch } = useQuery({
     queryKey: ["donations-report", from, to],
@@ -28,10 +40,16 @@ export default function DonationsReportPage() {
   const report = data?.data;
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold text-gray-900">Donation Report</h1>
-        <p className="text-gray-600 mt-2">Summary of donations and allocations by unit and date range</p>
+    <div ref={contentRef} className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold text-gray-900">Donation Report</h1>
+          <p className="text-gray-600 mt-2">Summary of donations and allocations by unit and date range</p>
+        </div>
+        <Button variant="outline" onClick={handleExportPdf}>
+          <FileDown className="w-4 h-4 mr-2" />
+          Export as PDF
+        </Button>
       </div>
 
       <Card>

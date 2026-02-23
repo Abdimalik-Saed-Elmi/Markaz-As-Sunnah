@@ -1,22 +1,24 @@
 "use client";
-import React from 'react';
-import { Control, Controller } from 'react-hook-form';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { 
-  FormControl, 
-  FormField, 
-  FormItem, 
-  FormLabel, 
-  FormMessage 
-} from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
-import ExistingParentSelect from './ExistingParentSelect';
+import React from "react";
+import { Control, Controller, UseFormSetValue, UseFormClearErrors } from "react-hook-form";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import {
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import ExistingParentSelect from "./ExistingParentSelect";
 
 interface ParentSectionProps {
   control: Control<any>;
+  setValue: UseFormSetValue<any>;
+  clearErrors: UseFormClearErrors<any>;
 }
 
-const ParentSection = ({ control }: ParentSectionProps) => {
+const ParentSection = ({ control, setValue, clearErrors }: ParentSectionProps) => {
   return (
     <div className="space-y-6">
       <FormField
@@ -27,8 +29,21 @@ const ParentSection = ({ control }: ParentSectionProps) => {
             <FormLabel className="text-base font-medium">Parent Information</FormLabel>
             <FormControl>
               <RadioGroup
-                onValueChange={field.onChange}
-                defaultValue={field.value}
+                value={field.value ?? "new"}
+                onValueChange={(value) => {
+                  field.onChange(value);
+                  if (value === "existing") {
+                    setValue("parent.firstName", "");
+                    setValue("parent.lastName", "");
+                    setValue("parent.email", "");
+                    setValue("parent.phone", "");
+                    setValue("parent.occupation", "");
+                    clearErrors("parent");
+                  } else {
+                    setValue("parentId", "");
+                    clearErrors("parentId");
+                  }
+                }}
                 className="flex flex-col space-y-1 sm:flex-row sm:space-y-0 sm:space-x-6"
               >
                 <FormItem className="flex items-center space-x-3 space-y-0">
@@ -50,13 +65,12 @@ const ParentSection = ({ control }: ParentSectionProps) => {
         )}
       />
 
-      {/* Existing Parent Selection */}
       <Controller
         control={control}
         name="parentType"
-        render={({ field }) => (
+        render={({ field: parentTypeField }) => (
           <>
-            {field.value === 'existing' && (
+            {parentTypeField.value === "existing" && (
               <FormField
                 control={control}
                 name="parentId"
@@ -72,7 +86,7 @@ const ParentSection = ({ control }: ParentSectionProps) => {
               />
             )}
 
-            {field.value === 'new' && (
+            {parentTypeField.value === "new" && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <FormField
                   control={control}
@@ -81,13 +95,16 @@ const ParentSection = ({ control }: ParentSectionProps) => {
                     <FormItem>
                       <FormLabel>First Name</FormLabel>
                       <FormControl>
-                        <Input {...field} placeholder="Enter first name" />
+                        <Input
+                          {...field}
+                          value={field.value ?? ""}
+                          placeholder="Enter first name"
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
-
                 <FormField
                   control={control}
                   name="parent.lastName"
@@ -95,13 +112,16 @@ const ParentSection = ({ control }: ParentSectionProps) => {
                     <FormItem>
                       <FormLabel>Last Name</FormLabel>
                       <FormControl>
-                        <Input {...field} placeholder="Enter last name" />
+                        <Input
+                          {...field}
+                          value={field.value ?? ""}
+                          placeholder="Enter last name"
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
-
                 <FormField
                   control={control}
                   name="parent.email"
@@ -109,13 +129,17 @@ const ParentSection = ({ control }: ParentSectionProps) => {
                     <FormItem>
                       <FormLabel>Email</FormLabel>
                       <FormControl>
-                        <Input {...field} type="email" placeholder="parent@example.com" />
+                        <Input
+                          {...field}
+                          value={field.value ?? ""}
+                          type="email"
+                          placeholder="parent@example.com"
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
-
                 <FormField
                   control={control}
                   name="parent.phone"
@@ -123,13 +147,16 @@ const ParentSection = ({ control }: ParentSectionProps) => {
                     <FormItem>
                       <FormLabel>Phone Number</FormLabel>
                       <FormControl>
-                        <Input {...field} placeholder="Enter phone number" />
+                        <Input
+                          {...field}
+                          value={field.value ?? ""}
+                          placeholder="Enter phone number"
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
-
                 <FormField
                   control={control}
                   name="parent.occupation"
@@ -137,7 +164,11 @@ const ParentSection = ({ control }: ParentSectionProps) => {
                     <FormItem>
                       <FormLabel>Occupation (Optional)</FormLabel>
                       <FormControl>
-                        <Input {...field} placeholder="Enter occupation" />
+                        <Input
+                          {...field}
+                          value={field.value ?? ""}
+                          placeholder="Enter occupation"
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>

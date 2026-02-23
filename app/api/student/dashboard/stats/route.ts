@@ -21,7 +21,18 @@ export async function GET(request: NextRequest) {
     });
 
     if (!student) {
-      return NextResponse.json({ error: "Student not found" }, { status: 404 });
+      return NextResponse.json(
+        {
+          totalExams: 0,
+          completedExams: 0,
+          averageScore: 0,
+          attendanceRate: 0,
+          upcomingExams: 0,
+          pendingAssignments: 0,
+          subjectsCount: 0,
+        },
+        { status: 200 }
+      );
     }
 
     // Get total exams assigned to student
@@ -100,13 +111,29 @@ export async function GET(request: NextRequest) {
     // Get pending assignments (placeholder - can be expanded later)
     const pendingAssignments = 0;
 
+    // Subjects count: distinct subjects across student's classrooms
+    const studentClassrooms = await prisma.studentClassroom.findMany({
+      where: { studentId: student.id },
+      select: { classroomId: true },
+    });
+    const classroomIds = studentClassrooms.map((c) => c.classroomId);
+    const classroomSubjects =
+      classroomIds.length === 0
+        ? []
+        : await prisma.classroomSubject.findMany({
+            where: { classroomId: { in: classroomIds } },
+            select: { subjectId: true },
+          });
+    const subjectsCount = new Set(classroomSubjects.map((s) => s.subjectId)).size;
+
     return NextResponse.json({
       totalExams,
       completedExams,
       averageScore,
       attendanceRate,
       upcomingExams,
-      pendingAssignments
+      pendingAssignments,
+      subjectsCount,
     });
 
   } catch (error) {

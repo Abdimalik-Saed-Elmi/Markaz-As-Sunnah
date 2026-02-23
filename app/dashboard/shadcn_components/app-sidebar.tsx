@@ -156,16 +156,6 @@ const teacherNav: NavigationItem[] = [
     icon: BookOpen,
     items: [
       { titleKey: "sidebar.classSchedule", url: "/dashboard/teacher/class" },
-      { titleKey: "sidebar.attendance", url: "/dashboard/teacher/class/attendance" },
-    ],
-  },
-  {
-    titleKey: "sidebar.courses",
-    url: "/dashboard/teacher/course",
-    icon: Book,
-    items: [
-      { titleKey: "sidebar.myCourses", url: "/dashboard/teacher/course" },
-      { titleKey: "sidebar.assignments", url: "/dashboard/teacher/course/assignment" },
     ],
   },
   {
@@ -177,34 +167,16 @@ const teacherNav: NavigationItem[] = [
       { titleKey: "sidebar.gradeExams", url: "/dashboard/teacher/exam/grading" },
     ],
   },
-  {
-    titleKey: "sidebar.students",
-    url: "/dashboard/teacher/student",
-    icon: GraduationCap,
-    items: [
-      { titleKey: "sidebar.studentRoster", url: "/dashboard/teacher/student" },
-      { titleKey: "sidebar.progressReports", url: "/dashboard/teacher/students/progress" },
-    ],
-  },
 ];
 
 const studentNav: NavigationItem[] = [
   {
-    titleKey: "sidebar.myClasses",
-    url: "/dashboard/student/class",
+    titleKey: "sidebar.dashboard",
+    url: "/dashboard/student",
     icon: BookOpen,
     items: [
-      { titleKey: "sidebar.schedule", url: "/dashboard/student/classes" },
-      { titleKey: "sidebar.attendance", url: "/dashboard/student/classes/attendance" },
-    ],
-  },
-  {
-    titleKey: "sidebar.assignments",
-    url: "/dashboard/student/assignments",
-    icon: ClipboardList,
-    items: [
-      { titleKey: "sidebar.currentAssignments", url: "/dashboard/student/assignment" },
-      { titleKey: "sidebar.submissionHistory", url: "/dashboard/student/assignment/history" },
+      { titleKey: "sidebar.myProfile", url: "/dashboard/student/profile" },
+      { titleKey: "sidebar.settings", url: "/dashboard/student/settings" },
     ],
   },
   {
@@ -212,17 +184,16 @@ const studentNav: NavigationItem[] = [
     url: "/dashboard/student/exams",
     icon: School,
     items: [
-      { titleKey: "sidebar.upcomingExams", url: "/dashboard/student/exam" },
-      { titleKey: "sidebar.results", url: "/dashboard/student/exams/result" },
+      { titleKey: "sidebar.myExams", url: "/dashboard/student/exams" },
+      { titleKey: "sidebar.results", url: "/dashboard/student/results" },
     ],
   },
   {
-    titleKey: "sidebar.library",
-    url: "/dashboard/student/library",
-    icon: Library,
+    titleKey: "sidebar.attendance",
+    url: "/dashboard/student/attendance",
+    icon: Calendar,
     items: [
-      { titleKey: "sidebar.browseBooks", url: "/dashboard/student/library" },
-      { titleKey: "sidebar.myBorrowings", url: "/dashboard/student/library/borrowing" },
+      { titleKey: "sidebar.attendance", url: "/dashboard/student/attendance" },
     ],
   },
 ];
@@ -230,40 +201,43 @@ const studentNav: NavigationItem[] = [
 const financeNav: NavigationItem[] = [
   {
     titleKey: "sidebar.financeDashboard",
-    url: "/dashboard/finance",
+    url: "/dashboard/admin/finance",
     icon: DollarSign,
     items: [
-      { titleKey: "sidebar.dashboard", url: "/dashboard/finance" },
+      { titleKey: "sidebar.dashboard", url: "/dashboard/admin/finance" },
+      { titleKey: "sidebar.allDonations", url: "/dashboard/admin/donations" },
+      { titleKey: "sidebar.addDonation", url: "/dashboard/admin/donations/add" },
+      { titleKey: "sidebar.donationReport", url: "/dashboard/admin/reports/donations" },
     ],
   },
   {
     titleKey: "sidebar.feeManagement",
-    url: "/dashboard/finance/fee",
+    url: "/dashboard/admin/finance/fee",
     icon: DollarSign,
     items: [
-      { titleKey: "sidebar.feeCategories", url: "/dashboard/finance/category" },
-      { titleKey: "sidebar.feeRecords", url: "/dashboard/finance/fee" },
-      { titleKey: "sidebar.createFee", url: "/dashboard/finance/create" },
-      { titleKey: "sidebar.assignFee", url: "/dashboard/finance/assign" },
+      { titleKey: "sidebar.feeCategories", url: "/dashboard/admin/finance/category" },
+      { titleKey: "sidebar.feeRecords", url: "/dashboard/admin/finance/fee" },
+      { titleKey: "sidebar.assignFee", url: "/dashboard/admin/finance/assign" },
     ],
   },
   {
-    titleKey: "sidebar.invoicesPayments",
-    url: "/dashboard/finance/invoice",
+    titleKey: "sidebar.sponsorsDonors",
+    url: "/dashboard/admin/finance/sponsor-payments",
     icon: FileText,
     items: [
-      { titleKey: "sidebar.invoices", url: "/dashboard/finance/invoice" },
-      { titleKey: "sidebar.payments", url: "/dashboard/finance/payments" },
-      { titleKey: "sidebar.outstandingBalances", url: "/dashboard/finance/balance" },
+      { titleKey: "sidebar.manageDonors", url: "/dashboard/admin/sponsor" },
+      { titleKey: "sidebar.payments", url: "/dashboard/admin/finance/sponsor-payments" },
     ],
   },
+];
+
+const parentNav: NavigationItem[] = [
   {
-    titleKey: "sidebar.reports",
-    url: "/dashboard/finance/report",
-    icon: LineChart,
+    titleKey: "sidebar.dashboard",
+    url: "/dashboard/parent",
+    icon: Users,
     items: [
-      { titleKey: "sidebar.financialSummary", url: "/dashboard/finance/report/summary" },
-      { titleKey: "sidebar.paymentHistory", url: "/dashboard/finance/report/payments" },
+      { titleKey: "sidebar.myChildren", url: "/dashboard/parent" },
     ],
   },
 ];
@@ -300,8 +274,11 @@ const getNavigationItems = (
       return teacherNav;
     case "student":
       return studentNav;
+    case "financier":
     case "financeManager":
       return financeNav;
+    case "parent":
+      return parentNav;
     default:
       return [];
   }

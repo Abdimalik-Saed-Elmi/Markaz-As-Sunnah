@@ -33,9 +33,12 @@ import {
   Award,
   Target,
   BookOpen,
-  Circle
+  Circle,
+  FileDown
 } from "lucide-react";
 import Link from "next/link";
+import { useExportReportToPdf } from "@/lib/useExportReportToPdf";
+import toast from "react-hot-toast";
 
 interface ExamResultData {
   id: string;
@@ -93,11 +96,21 @@ interface GradeDistribution {
 }
 
 export default function ExamResultsReport() {
+  const { contentRef, exportToPdf } = useExportReportToPdf();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedExam, setSelectedExam] = useState("all");
   const [selectedSubject, setSelectedSubject] = useState("all");
   const [selectedGrade, setSelectedGrade] = useState("all");
   const [dateRange, setDateRange] = useState("all");
+
+  const handleExportPdf = async () => {
+    try {
+      await exportToPdf("Exam_Results_Report.pdf");
+      toast.success("Report exported as PDF.");
+    } catch {
+      toast.error("Failed to export PDF.");
+    }
+  };
   const [sortBy, setSortBy] = useState("averageScore");
 
   // Fetch exam types for filter dropdown
@@ -241,7 +254,7 @@ export default function ExamResultsReport() {
   }, [filteredAndSortedResults]);
 
   return (
-    <div className="space-y-6">
+    <div ref={contentRef} className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
@@ -257,6 +270,10 @@ export default function ExamResultsReport() {
           </div>
         </div>
         <div className="flex gap-2">
+          <Button variant="outline" onClick={handleExportPdf}>
+            <FileDown className="w-4 h-4 mr-2" />
+            Export as PDF
+          </Button>
           <Button variant="outline" onClick={exportReport}>
             <Download className="w-4 h-4 mr-2" />
             Export Report

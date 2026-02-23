@@ -76,7 +76,7 @@ interface TeacherExam {
   id: string;
   name: string;
   description: string;
-  examType: string;
+  examType: string | { id: string; name: string; description?: string; weight?: number; createdAt?: string; updatedAt?: string };
   academicPeriod: string;
   term: string;
   status: string;
@@ -302,11 +302,16 @@ const ExamGrading = () => {
                   <SelectValue placeholder="Select an exam" />
                 </SelectTrigger>
                 <SelectContent>
-                  {teacherExams?.map((exam: TeacherExam) => (
-                    <SelectItem key={exam.id} value={exam.id}>
-                      {exam.name} - {exam.examType} ({exam.academicPeriod} {exam.term})
-                    </SelectItem>
-                  ))}
+                  {teacherExams?.map((exam: TeacherExam) => {
+                    const examTypeLabel = typeof exam.examType === "string"
+                      ? exam.examType
+                      : (exam.examType as { name?: string })?.name ?? "Unknown";
+                    return (
+                      <SelectItem key={exam.id} value={exam.id}>
+                        {exam.name} - {examTypeLabel} ({exam.academicPeriod} {exam.term})
+                      </SelectItem>
+                    );
+                  })}
                 </SelectContent>
               </Select>
             </div>

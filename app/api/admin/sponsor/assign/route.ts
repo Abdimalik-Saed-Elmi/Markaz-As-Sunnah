@@ -2,17 +2,24 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/prisma/client";
 import { getServerSession } from "next-auth";
 import AuthOptions from "@/app/api/auth/[...nextauth]/AuthOptions";
+import { isAdminSession } from "@/lib/auth";
 
 const ASSIGN_DISABLED_MSG = "Sponsor-student assignments are disabled. Donors contribute to the institution only.";
 
-// GET - Get sponsor assignments (disabled)
+// GET - Get sponsor assignments (disabled; return 200 so UI can show message)
 export async function GET(request: NextRequest) {
-  return NextResponse.json({ error: ASSIGN_DISABLED_MSG }, { status: 403 });
+  const session = await getServerSession(AuthOptions);
+  if (!session || !isAdminSession(session)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  return NextResponse.json({
+    success: true,
+    code: "ASSIGN_DISABLED",
+    message: ASSIGN_DISABLED_MSG,
+    data: [],
+    pagination: { page: 1, limit: 10, total: 0, totalPages: 0 },
+  }, { status: 200 });
   try {
     const session = await getServerSession(AuthOptions);
-    if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    const s = session;
-    if (s.user?.role !== "admin") return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    if (!session || !isAdminSession(session)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     const { searchParams } = new URL(request.url);
     const sponsorId = searchParams.get("sponsorId");
@@ -94,9 +101,7 @@ export async function POST(request: NextRequest) {
   return NextResponse.json({ error: ASSIGN_DISABLED_MSG }, { status: 403 });
   try {
     const session = await getServerSession(AuthOptions);
-    if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    const s = session;
-    if (s.user?.role !== "admin") return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    if (!session || !isAdminSession(session)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     const body = await request.json();
     const {

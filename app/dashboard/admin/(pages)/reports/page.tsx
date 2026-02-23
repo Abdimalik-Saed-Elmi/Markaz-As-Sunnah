@@ -24,9 +24,12 @@ import {
   Eye,
   Download,
   Filter,
-  Folder
+  Folder,
+  FileDown
 } from "lucide-react";
 import Link from "next/link";
+import { useExportReportToPdf } from "@/lib/useExportReportToPdf";
+import toast from "react-hot-toast";
 
 interface ReportCategory {
   id: string;
@@ -166,12 +169,22 @@ const getPriorityIcon = (priority: string) => {
 };
 
 export default function ReportsPage() {
+  const { contentRef, exportToPdf } = useExportReportToPdf();
   const totalReports = reportCategories.reduce((sum, category) => sum + category.reports.length, 0);
   const highPriorityReports = reportCategories.reduce((sum, category) => 
     sum + category.reports.filter(report => report.priority === "high").length, 0);
 
+  const handleExportPdf = async () => {
+    try {
+      await exportToPdf("Reports_Dashboard.pdf");
+      toast.success("Report exported as PDF.");
+    } catch (e) {
+      toast.error("Failed to export PDF.");
+    }
+  };
+
   return (
-    <div className="space-y-6">
+    <div ref={contentRef} className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -181,6 +194,10 @@ export default function ReportsPage() {
           </p>
         </div>
         <div className="flex gap-2">
+          <Button variant="outline" onClick={handleExportPdf}>
+            <FileDown className="w-4 h-4 mr-2" />
+            Export as PDF
+          </Button>
           <Button variant="outline">
             <Download className="w-4 h-4 mr-2" />
             Export All
