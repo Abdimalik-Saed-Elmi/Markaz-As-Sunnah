@@ -137,6 +137,7 @@ export async function POST(request: NextRequest) {
             medicalCertificateUrl: studentData.medicalCertificateUrl ?? null,
             identityDocUrl: studentData.identityDocUrl ?? null,
             identityDocType: studentData.identityDocType ?? null,
+            otherAttachments: Array.isArray(studentData.otherAttachments) ? studentData.otherAttachments : null,
           },
         });
 

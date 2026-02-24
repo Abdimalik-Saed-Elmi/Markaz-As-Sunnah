@@ -27,10 +27,11 @@ import { t } from "@/lib/i18n/forms";
 
 interface StudentFormSectionProps {
   control: Control<any>;
+  setValue?: (name: string, value: unknown, options?: { shouldDirty?: boolean }) => void;
   index: number;
 }
 
-const StudentFormSection = ({ control, index }: StudentFormSectionProps) => {
+const StudentFormSection = ({ control, setValue, index }: StudentFormSectionProps) => {
   const prefix = `students.${index}`;
   return (
     <div className="space-y-6">
@@ -218,7 +219,7 @@ const StudentFormSection = ({ control, index }: StudentFormSectionProps) => {
       <AddressSection control={control} prefix={prefix} />
       <ClanSection control={control} prefix={prefix} />
       <GuarantorSection control={control} prefix={prefix} />
-      <AttachmentSection control={control} prefix={prefix} />
+      <AttachmentSection control={control} setValue={setValue} prefix={prefix} />
       <ImageUpload
         control={control}
         name={`${prefix}.profileImage`}

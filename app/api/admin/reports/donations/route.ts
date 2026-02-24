@@ -1,27 +1,42 @@
 import { NextRequest, NextResponse } from "next/server";
+import type { Prisma } from "@prisma/client";
 import prisma from "@/prisma/client";
 import { getServerSession } from "next-auth";
 import AuthOptions from "@/app/api/auth/[...nextauth]/AuthOptions";
-import { isAdminSession } from "@/lib/auth";
+import { isFinanceAllowed } from "@/lib/auth";
+import { getBranchIdFromSession, requireBranchIdForRole } from "@/lib/apiHelpers";
+import { startOfDay, endOfDay } from "date-fns";
 
-// GET: Donation summary by date range and optionally by unit
+// GET: Donation summary by date range (ADMIN/FINANCIER, branch-scoped). Same branch logic as finance summary.
 export async function GET(request: NextRequest) {
   try {
     const session = await getServerSession(AuthOptions);
-    if (!session || !isAdminSession(session)) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    if (!session?.user?.id) {
+      return NextResponse.json({ success: false, message: "Unauthorized" }, { status: 401 });
     }
+    if (!isFinanceAllowed(session)) {
+      return NextResponse.json({ success: false, message: "Forbidden" }, { status: 403 });
+    }
+    const forbidden = requireBranchIdForRole(session);
+    if (forbidden) return forbidden;
 
+    const branchId = getBranchIdFromSession(session);
     const { searchParams } = new URL(request.url);
-    const from = searchParams.get("from");
-    const to = searchParams.get("to");
+    const fromRaw = searchParams.get("from")?.trim() || null;
+    const toRaw = searchParams.get("to")?.trim() || null;
     const unitId = searchParams.get("unitId");
 
-    const whereDonation: Record<string, unknown> = {};
-    if (from || to) {
-      whereDonation.donatedAt = {};
-      if (from) (whereDonation.donatedAt as Record<string, Date>).gte = new Date(from);
-      if (to) (whereDonation.donatedAt as Record<string, Date>).lte = new Date(to);
+    const whereDonation: Prisma.DonationWhereInput = {};
+    if (branchId) whereDonation.OR = [{ branchId }, { branchId: null }];
+    const fromDate = fromRaw ? new Date(fromRaw) : null;
+    const toDate = toRaw ? new Date(toRaw) : null;
+    const fromValid = fromDate && !Number.isNaN(fromDate.getTime());
+    const toValid = toDate && !Number.isNaN(toDate.getTime());
+    if (fromValid || toValid) {
+      const range: { gte?: Date; lte?: Date } = {};
+      if (fromValid) range.gte = startOfDay(fromDate!);
+      if (toValid) range.lte = endOfDay(toDate!);
+      if (Object.keys(range).length > 0) whereDonation.donatedAt = range;
     }
 
     const donations = await prisma.donation.findMany({
@@ -67,7 +82,7 @@ export async function GET(request: NextRequest) {
           donationCount: donations.length,
         },
         byUnit,
-        dateRange: { from: from || null, to: to || null },
+        dateRange: { from: fromRaw || null, to: toRaw || null },
       },
     });
   } catch (error) {

@@ -47,6 +47,8 @@ model User {
   recordedAttendance   Attendance[]
   modifiedAttendance   Attendance[]    @relation("AttendanceModifications")
   attendanceLogEntries AttendanceLog[]
+  // Finance: expenses created by this user
+  expensesCreated Expense[]
 }
 
 // Fixed branches for data isolation (replaces "Classes" scope)
@@ -73,6 +75,7 @@ model Branch {
   parents     Parent[]
   sponsors    Sponsor[]
   donations   Donation[]
+  expenses    Expense[]
   libraries   Library[]
 }
 enum UserRole {
@@ -147,6 +150,7 @@ model Teacher {
   medicalCertificateUrl String?
   identityDocUrl        String?
   identityDocType       String?
+  otherAttachments      Json?   // [{ label: string, url: string }, ...]
 }
 
 enum TeacherType {
@@ -224,6 +228,7 @@ model Student {
   medicalCertificateUrl String?
   identityDocUrl        String?
   identityDocType       String?
+  otherAttachments      Json?   // [{ label: string, url: string }, ...]
 }
 
 model Sponsor {
@@ -266,6 +271,49 @@ model Donation {
 
   @@index([sponsorId])
   @@index([donatedAt])
+  @@index([branchId])
+}
+
+enum ExpenseCategory {
+  UTILITIES
+  RENT
+  SALARIES
+  SUPPLIES
+  MAINTENANCE
+  TRANSPORT
+  ADMIN
+  OTHER
+}
+
+enum ExpensePaymentMethod {
+  CASH
+  BANK
+  MOBILE_MONEY
+  CHEQUE
+  OTHER
+}
+
+model Expense {
+  id               String                @id @default(auto()) @map("_id") @db.ObjectId
+  branchId         String?               @db.ObjectId
+  branch           Branch?              @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  amount           Float                 // must be > 0
+  title            String
+  category         ExpenseCategory
+  description      String?
+  vendorPayee      String?
+  paymentMethod   ExpensePaymentMethod?
+  expenseDate      DateTime             @default(now())
+  createdByUserId  String               @db.ObjectId
+  createdByUser    User                  @relation(fields: [createdByUserId], references: [id], onDelete: Restrict)
+  deletedAt        DateTime?            // soft delete
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+
+  @@index([branchId])
+  @@index([category])
+  @@index([expenseDate])
+  @@index([createdAt])
 }
 
 model DonationAllocation {

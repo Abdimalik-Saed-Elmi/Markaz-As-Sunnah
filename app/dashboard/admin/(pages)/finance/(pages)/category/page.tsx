@@ -1,10 +1,6 @@
-import React from 'react'
-import CategoryList from './_components/List'
+import { redirect } from "next/navigation";
 
-const Page = () => {
-  return (
-    <CategoryList />
-  )
+// Fee categories removed – students are free. Finance is donations + expenses only.
+export default function CategoryPage() {
+  redirect("/dashboard/admin/finance");
 }
-
-export default Page

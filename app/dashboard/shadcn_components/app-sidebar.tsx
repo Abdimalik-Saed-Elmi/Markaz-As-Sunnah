@@ -123,7 +123,9 @@ const adminNav: NavigationItem[] = [
       { titleKey: "sidebar.donationsDashboard", url: "/dashboard/admin/finance" },
       { titleKey: "sidebar.allDonations", url: "/dashboard/admin/donations" },
       { titleKey: "sidebar.addDonation", url: "/dashboard/admin/donations/add" },
-      { titleKey: "sidebar.donationReport", url: "/dashboard/admin/reports/donations" },
+      { titleKey: "sidebar.allExpenses", url: "/dashboard/admin/finance/expenses" },
+      { titleKey: "sidebar.addExpense", url: "/dashboard/admin/finance/expenses/add" },
+      { titleKey: "sidebar.financeReport", url: "/dashboard/admin/reports/finance" },
     ],
   },
   {
@@ -141,10 +143,10 @@ const adminNav: NavigationItem[] = [
     icon: LineChart,
     items: [
       { titleKey: "sidebar.reportsDashboard", url: "/dashboard/admin/reports" },
+      { titleKey: "sidebar.financeReport", url: "/dashboard/admin/reports/finance" },
       { titleKey: "sidebar.studentPerformance", url: "/dashboard/admin/reports/academic/student-performance" },
       { titleKey: "sidebar.attendanceReports", url: "/dashboard/admin/reports/academic/attendance" },
       { titleKey: "sidebar.examResults", url: "/dashboard/admin/reports/academic/exam-results" },
-      { titleKey: "sidebar.donationReport", url: "/dashboard/admin/reports/donations" },
     ],
   },
 ];
@@ -198,35 +200,19 @@ const studentNav: NavigationItem[] = [
   },
 ];
 
-const financeNav: NavigationItem[] = [
+/** Finance menu: donations + expenses + report only (no fees/invoices/sponsor payments). */
+const financeOnlyNav: NavigationItem[] = [
   {
     titleKey: "sidebar.financeDashboard",
     url: "/dashboard/admin/finance",
     icon: DollarSign,
     items: [
-      { titleKey: "sidebar.dashboard", url: "/dashboard/admin/finance" },
+      { titleKey: "sidebar.donationsDashboard", url: "/dashboard/admin/finance" },
       { titleKey: "sidebar.allDonations", url: "/dashboard/admin/donations" },
       { titleKey: "sidebar.addDonation", url: "/dashboard/admin/donations/add" },
-      { titleKey: "sidebar.donationReport", url: "/dashboard/admin/reports/donations" },
-    ],
-  },
-  {
-    titleKey: "sidebar.feeManagement",
-    url: "/dashboard/admin/finance/fee",
-    icon: DollarSign,
-    items: [
-      { titleKey: "sidebar.feeCategories", url: "/dashboard/admin/finance/category" },
-      { titleKey: "sidebar.feeRecords", url: "/dashboard/admin/finance/fee" },
-      { titleKey: "sidebar.assignFee", url: "/dashboard/admin/finance/assign" },
-    ],
-  },
-  {
-    titleKey: "sidebar.sponsorsDonors",
-    url: "/dashboard/admin/finance/sponsor-payments",
-    icon: FileText,
-    items: [
-      { titleKey: "sidebar.manageDonors", url: "/dashboard/admin/sponsor" },
-      { titleKey: "sidebar.payments", url: "/dashboard/admin/finance/sponsor-payments" },
+      { titleKey: "sidebar.allExpenses", url: "/dashboard/admin/finance/expenses" },
+      { titleKey: "sidebar.addExpense", url: "/dashboard/admin/finance/expenses/add" },
+      { titleKey: "sidebar.financeReport", url: "/dashboard/admin/reports/finance" },
     ],
   },
 ];
@@ -242,26 +228,19 @@ const parentNav: NavigationItem[] = [
   },
 ];
 
-const sidebarDashboardKey = "sidebar.donationsDashboard";
+/** Money access only for admin and financier. Other roles do not see finance. */
+const FINANCE_MENU_ROLES = ["admin", "financier"] as const;
 
-function getAdminNavWithSettings(
-  settings: { feesEnabled?: boolean } | null
-): NavigationItem[] {
+function getAdminNavFilteredByFinance(role: string): NavigationItem[] {
   const base = [...adminNav];
-  if (settings && settings.feesEnabled === false) {
-    return base.map((item) => {
-      if (item.titleKey === "sidebar.financeDonations") {
-        return { ...item, items: [{ titleKey: sidebarDashboardKey, url: "/dashboard/admin/finance" }] };
-      }
-      return item;
-    });
-  }
-  return base;
+  const showFinance = (FINANCE_MENU_ROLES as readonly string[]).includes(role);
+  if (showFinance) return base;
+  return base.filter((item) => item.titleKey !== "sidebar.financeDonations");
 }
 
 const getNavigationItems = (
   role: string,
-  adminSettings?: { feesEnabled?: boolean } | null
+  _adminSettings?: { feesEnabled?: boolean } | null
 ): NavigationItem[] => {
   switch (role) {
     case "admin":
@@ -269,14 +248,14 @@ const getNavigationItems = (
     case "BRANCH_SUPER_ADMIN":
     case "BRANCH_ADMIN":
     case "branchAdmin":
-      return getAdminNavWithSettings(adminSettings ?? null);
+      return getAdminNavFilteredByFinance(role);
     case "teacher":
       return teacherNav;
     case "student":
       return studentNav;
     case "financier":
     case "financeManager":
-      return financeNav;
+      return financeOnlyNav;
     case "parent":
       return parentNav;
     default:
@@ -288,18 +267,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { data: session } = useSession();
   const role = session?.user.role || "guest";
 
-  const { data: settingsData } = useQuery({
-    queryKey: ["admin-settings"],
-    queryFn: async () => {
-      const res = await fetch("/api/admin/settings");
-      if (res.status === 401) return null;
-      const json = await res.json();
-      return json.success ? json.data : null;
-    },
-    enabled: ["admin", "GLOBAL_SUPER_ADMIN", "BRANCH_SUPER_ADMIN", "BRANCH_ADMIN", "branchAdmin"].includes(role),
-  });
-
-  const navItems = getNavigationItems(role ?? "guest", settingsData);
+  const navItems = getNavigationItems(role ?? "guest", null);
 
   return (
     <Sidebar collapsible="icon" {...props}>

@@ -181,6 +181,7 @@ export async function POST(request: NextRequest) {
             medicalCertificateUrl: optStr(s.medicalCertificateUrl),
             identityDocUrl: optStr(s.identityDocUrl),
             identityDocType: s.identityDocType ?? null,
+            otherAttachments: Array.isArray(s.otherAttachments) ? s.otherAttachments : null,
           },
         });
         

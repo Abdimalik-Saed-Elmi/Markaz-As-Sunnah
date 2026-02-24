@@ -61,6 +61,7 @@ type StudentRegistrationExtras = {
   medicalCertificateUrl?: string | null;
   identityDocUrl?: string | null;
   identityDocType?: string | null;
+  otherAttachments?: { label: string; url: string }[] | null;
 };
 
 const StudentRegisterForm = ({ student }: { student?: Student }) => {
@@ -98,6 +99,7 @@ const StudentRegisterForm = ({ student }: { student?: Student }) => {
       medicalCertificateUrl: source?.medicalCertificateUrl ?? "",
       identityDocUrl: source?.identityDocUrl ?? "",
       identityDocType: (source?.identityDocType ?? undefined) as FormValues["identityDocType"],
+      otherAttachments: Array.isArray(source?.otherAttachments) ? source.otherAttachments : [],
     },
   });
 
@@ -111,6 +113,8 @@ const StudentRegisterForm = ({ student }: { student?: Student }) => {
       if (studentData.medicalCertificateUrl === "") studentData.medicalCertificateUrl = undefined;
       if (studentData.identityDocUrl === "") studentData.identityDocUrl = undefined;
       if (String(studentData.identityDocType ?? "").trim() === "") delete (studentData as Record<string, unknown>).identityDocType;
+      const others = Array.isArray(studentData.otherAttachments) ? studentData.otherAttachments.filter((a) => a?.label?.trim() && a?.url?.trim()) : [];
+      (studentData as Record<string, unknown>).otherAttachments = others.length ? others : undefined;
 
       const response = student
         ? await axios.patch(`${API}/admin/student/${student.id}`, studentData)
@@ -432,7 +436,7 @@ const StudentRegisterForm = ({ student }: { student?: Student }) => {
               </div>
 
               <GuarantorSection control={form.control} />
-              <AttachmentSection control={form.control} />
+              <AttachmentSection control={form.control} setValue={form.setValue as (name: string, value: unknown, options?: { shouldDirty?: boolean }) => void} />
               </div>
 
               <div className="flex justify-end mt-10">

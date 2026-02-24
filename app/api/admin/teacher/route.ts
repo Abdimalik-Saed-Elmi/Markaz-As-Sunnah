@@ -3,7 +3,7 @@ import prisma from "@/prisma/client";
 import { teacherSchema } from "@/app/validationSchema/teacherSchema";
 import { getServerSession } from "next-auth";
 import AuthOptions from "@/app/api/auth/[...nextauth]/AuthOptions";
-import { parseJsonBody, handlePrismaError, hasPayload } from "@/lib/apiHelpers";
+import { parseJsonBody, handlePrismaError, hasPayload, getBranchIdFromSession, requireBranchIdForRole, apiJson } from "@/lib/apiHelpers";
 
 // POST: Create a new teacher
 export async function POST(request: NextRequest) {
@@ -45,6 +45,7 @@ export async function POST(request: NextRequest) {
         medicalCertificateUrl: data.medicalCertificateUrl ?? null,
         identityDocUrl: data.identityDocUrl ?? null,
         identityDocType: data.identityDocType ?? null,
+        otherAttachments: Array.isArray(data.otherAttachments) ? data.otherAttachments : null,
       },
     });
 
@@ -60,16 +61,43 @@ export async function POST(request: NextRequest) {
   }
 }
 
-// GET: Fetch all teachers
+// GET: Fetch teachers with optional pagination (?page=1&limit=20) and branch scope
 export async function GET(request: NextRequest) {
   try {
     const session = await getServerSession(AuthOptions);
-    if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    if (!session?.user?.id) return NextResponse.json({ success: false, message: "Unauthorized" }, { status: 401 });
+    const forbidden = requireBranchIdForRole(session);
+    if (forbidden) return forbidden;
+
+    const branchId = getBranchIdFromSession(session);
+    const where = { ...(branchId && { branchId }) };
+    const { searchParams } = new URL(request.url);
+    const pageParam = searchParams.get("page");
+    const limitParam = searchParams.get("limit");
+    const usePagination = pageParam != null || limitParam != null;
+    const page = Math.max(1, parseInt(pageParam ?? "1", 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(limitParam ?? "20", 10) || 20));
+    const skip = (page - 1) * limit;
+
+    if (usePagination) {
+      const [teachers, total] = await Promise.all([
+        prisma.teacher.findMany({
+          where,
+          include: { users: true },
+          orderBy: { createdAt: "desc" },
+          skip,
+          take: limit,
+        }),
+        prisma.teacher.count({ where }),
+      ]);
+      return apiJson({ items: teachers, total, page, limit });
+    }
 
     const teachers = await prisma.teacher.findMany({
+      where,
       include: { users: true },
+      orderBy: { createdAt: "desc" },
     });
-
     return NextResponse.json(teachers, { status: 200 });
   } catch (error) {
     return handlePrismaError(error);

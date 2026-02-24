@@ -2,11 +2,16 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/prisma/client";
 import { getServerSession } from "next-auth";
 import AuthOptions from "@/app/api/auth/[...nextauth]/AuthOptions";
+import { getBranchIdFromSession, requireBranchIdForRole } from "@/lib/apiHelpers";
 
 export async function GET(request: NextRequest) {
   try {
     const session = await getServerSession(AuthOptions);
     if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const forbidden = requireBranchIdForRole(session);
+    if (forbidden) return forbidden;
+
+    const branchId = getBranchIdFromSession(session);
 
     const activePeriod = await prisma.academicPeriod.findFirst({
       where: { status: "ACTIVE" }
@@ -15,7 +20,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ totalStudents: 0, totalTeachers: 0, totalClasses: 0, totalSubjects: 0, attendanceToday: 0, overdueBooks: 0, upcomingExams: 0, unpaidFees: 0 });
     }
 
-    const classroomWhere = { status: "ACTIVE" as const, academicPeriodId: activePeriod.id };
+    const classroomWhere = { status: "ACTIVE" as const, academicPeriodId: activePeriod.id, ...(branchId && { branchId }) };
 
     const enrollments = await prisma.studentClassroom.findMany({
       where: { classroom: classroomWhere },
@@ -34,7 +39,9 @@ export async function GET(request: NextRequest) {
       where: classroomWhere
     });
 
-    const totalSubjects = await prisma.subject.count();
+    const totalSubjects = await prisma.subject.count({
+      where: { ...(branchId && { branchId }) }
+    });
 
     // Get today's attendance percentage
     const today = new Date();
@@ -55,13 +62,12 @@ export async function GET(request: NextRequest) {
       ? Math.round((presentToday / totalTodayAttendance) * 100) 
       : 0;
 
-    // Get overdue books
+    // Get overdue books (branch-scoped via library)
     const overdueBooks = await prisma.borrowedBook.count({
       where: {
-        dueDate: {
-          lt: new Date()
-        },
-        returnedAt: null
+        dueDate: { lt: new Date() },
+        returnedAt: null,
+        ...(branchId && { book: { branchId } })
       }
     });
 
@@ -72,14 +78,16 @@ export async function GET(request: NextRequest) {
     const upcomingExams = await prisma.exam.count({
       where: {
         startDate: { gte: new Date(), lte: thirtyDaysFromNow },
-        status: { in: ["SCHEDULED", "DRAFT"] }
+        status: { in: ["SCHEDULED", "DRAFT"] },
+        ...(branchId && { branchId })
       }
     });
 
-    // Get unpaid fees total
+    // Get unpaid fees total (branch-scoped via student)
     const unpaidFees = await prisma.fee.aggregate({
       where: {
-        status: "UNPAID"
+        status: "UNPAID",
+        ...(branchId && { student: { branchId } })
       },
       _sum: {
         amount: true

@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
       },
       update: {
         amount,
-        effectiveTo: effectiveTo ? new Date(effectiveTo) : undefined,
+        effectiveTo: effectiveTo != null ? new Date(effectiveTo) : undefined,
       },
       create: {
         studentId,
@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
         amount,
         academicPeriodId,
         effectiveFrom: new Date(effectiveFrom),
-        effectiveTo: effectiveTo ? new Date(effectiveTo) : undefined,
+        effectiveTo: effectiveTo != null ? new Date(effectiveTo) : undefined,
       },
       
     });
@@ -53,7 +53,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(studentFee);
   } catch (error: unknown) {
-    const msg = error instanceof Error ? error.message : String(error);
+    const msg = error instanceof Error ? (error as Error).message : String(error);
     return NextResponse.json({ error: msg }, { status: 500 });
   }
 }

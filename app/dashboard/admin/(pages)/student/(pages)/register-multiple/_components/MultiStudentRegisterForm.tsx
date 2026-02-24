@@ -301,7 +301,7 @@ const MultiStudentRegisterForm = () => {
                     <h4 className="text-lg font-semibold text-indigo-700 mb-4">
                       <BilingualText {...formT.family.studentN} as="span" /> {index + 1}
                     </h4>
-                    <StudentFormSection control={form.control} index={index} />
+                    <StudentFormSection control={form.control} setValue={form.setValue as (name: string, value: unknown, options?: { shouldDirty?: boolean }) => void} index={index} />
                   </div>
                 ))}
 

@@ -56,6 +56,7 @@ type TeacherRegistrationExtras = {
   medicalCertificateUrl?: string | null;
   identityDocUrl?: string | null;
   identityDocType?: string | null;
+  otherAttachments?: { label: string; url: string }[] | null;
 };
 
 const TeacherRegisterForm = ({ teacher }: { teacher?: Teacher }) => {
@@ -92,6 +93,7 @@ const TeacherRegisterForm = ({ teacher }: { teacher?: Teacher }) => {
       medicalCertificateUrl: source?.medicalCertificateUrl ?? "",
       identityDocUrl: source?.identityDocUrl ?? "",
       identityDocType: (source?.identityDocType ?? undefined) as z.infer<typeof teacherSchema>["identityDocType"],
+      otherAttachments: Array.isArray(source?.otherAttachments) ? source.otherAttachments : [],
     },
   });
 
@@ -101,6 +103,8 @@ const TeacherRegisterForm = ({ teacher }: { teacher?: Teacher }) => {
     if (payload.medicalCertificateUrl === "") payload.medicalCertificateUrl = undefined;
     if (payload.identityDocUrl === "") payload.identityDocUrl = undefined;
     if (String(payload.identityDocType ?? "").trim() === "") delete (payload as Record<string, unknown>).identityDocType;
+    const others = Array.isArray(payload.otherAttachments) ? payload.otherAttachments.filter((a) => a?.label?.trim() && a?.url?.trim()) : [];
+    (payload as Record<string, unknown>).otherAttachments = others.length ? others : undefined;
     try {
       await (teacher
         ? axios.patch(`${API}/admin/teacher/${teacher.id}`, payload)
@@ -385,7 +389,7 @@ const TeacherRegisterForm = ({ teacher }: { teacher?: Teacher }) => {
                 <AddressSection control={form.control} />
                 <ClanSection control={form.control} />
                 <GuarantorSection control={form.control} />
-                <AttachmentSection control={form.control} />
+                <AttachmentSection control={form.control} setValue={form.setValue as (name: string, value: unknown, options?: { shouldDirty?: boolean }) => void} />
               </div>
 
               <div className="flex justify-end mt-10">

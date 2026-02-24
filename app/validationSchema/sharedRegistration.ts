@@ -32,11 +32,18 @@ export const identityDocTypeEnum = z.enum([
   "OTHER",
 ]);
 
+// One custom attachment: label + url (e.g. "Transcript", "https://..."). Both optional so empty rows don't fail validation; filter on submit.
+export const otherAttachmentItemSchema = z.object({
+  label: z.string().optional(),
+  url: z.string().optional(),
+});
+
 // Plain object for merging into base schemas (no .refine), so .partial().extend() works
 export const attachmentFieldsSchema = z.object({
   medicalCertificateUrl: z.string().optional(),
   identityDocUrl: z.string().optional(),
   identityDocType: identityDocTypeEnum.optional(),
+  otherAttachments: z.array(otherAttachmentItemSchema).optional(),
 });
 
 // Attachments with conditional validation (use only where refine is needed, e.g. create)

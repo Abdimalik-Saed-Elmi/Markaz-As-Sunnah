@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/prisma/client";
 import { getServerSession } from "next-auth";
 import AuthOptions from "@/app/api/auth/[...nextauth]/AuthOptions";
-import { isAdminSession } from "@/lib/auth";
+import { isFinanceAllowed } from "@/lib/auth";
+import { getBranchIdFromSession, requireBranchIdForRole } from "@/lib/apiHelpers";
 import { z } from "zod";
 
 const updateDonationSchema = z.object({
@@ -14,20 +15,26 @@ const updateDonationSchema = z.object({
   notes: z.string().optional(),
 });
 
-// GET: Fetch a single donation with allocations
+// GET: Fetch a single donation with allocations (ADMIN/FINANCIER, branch-scoped)
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getServerSession(AuthOptions);
-    if (!session || !isAdminSession(session)) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    if (!session?.user?.id) {
+      return NextResponse.json({ success: false, message: "Unauthorized" }, { status: 401 });
+    }
+    if (!isFinanceAllowed(session)) {
+      return NextResponse.json({ success: false, message: "Forbidden" }, { status: 403 });
     }
 
     const { id } = await params;
-    const donation = await prisma.donation.findUnique({
-      where: { id },
+    const branchId = getBranchIdFromSession(session);
+    const where: { id: string; branchId?: string | null } = { id };
+    if (branchId) where.branchId = branchId;
+    const donation = await prisma.donation.findFirst({
+      where,
       include: {
         sponsor: true,
         allocations: { include: { unit: true } },
@@ -48,26 +55,34 @@ export async function GET(
   }
 }
 
-// PATCH: Update donation (non-amount fields or amount if no allocations yet)
+// PATCH: Update donation (ADMIN/FINANCIER, branch-scoped)
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getServerSession(AuthOptions);
-    if (!session || !isAdminSession(session)) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    if (!session?.user?.id) {
+      return NextResponse.json({ success: false, message: "Unauthorized" }, { status: 401 });
     }
+    if (!isFinanceAllowed(session)) {
+      return NextResponse.json({ success: false, message: "Forbidden" }, { status: 403 });
+    }
+    const forbidden = requireBranchIdForRole(session);
+    if (forbidden) return forbidden;
 
     const { id } = await params;
+    const branchId = getBranchIdFromSession(session);
+    const where: { id: string; branchId?: string | null } = { id };
+    if (branchId) where.branchId = branchId;
     const body = await request.json();
     const validation = updateDonationSchema.safeParse(body);
     if (!validation.success) {
       return NextResponse.json(validation.error.format(), { status: 400 });
     }
 
-    const donation = await prisma.donation.findUnique({
-      where: { id },
+    const donation = await prisma.donation.findFirst({
+      where,
       include: { allocations: true },
     });
     if (!donation) {
@@ -119,19 +134,27 @@ export async function PATCH(
   }
 }
 
-// DELETE: Delete donation (cascades to allocations)
+// DELETE: Delete donation (ADMIN/FINANCIER, branch-scoped)
 export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getServerSession(AuthOptions);
-    if (!session || !isAdminSession(session)) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    if (!session?.user?.id) {
+      return NextResponse.json({ success: false, message: "Unauthorized" }, { status: 401 });
     }
+    if (!isFinanceAllowed(session)) {
+      return NextResponse.json({ success: false, message: "Forbidden" }, { status: 403 });
+    }
+    const forbidden = requireBranchIdForRole(session);
+    if (forbidden) return forbidden;
 
     const { id } = await params;
-    const donation = await prisma.donation.findUnique({ where: { id } });
+    const branchId = getBranchIdFromSession(session);
+    const where: { id: string; branchId?: string | null } = { id };
+    if (branchId) where.branchId = branchId;
+    const donation = await prisma.donation.findFirst({ where });
     if (!donation) {
       return NextResponse.json({ error: "Donation not found" }, { status: 404 });
     }

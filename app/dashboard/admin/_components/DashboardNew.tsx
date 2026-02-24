@@ -301,8 +301,8 @@ const navItems = [
     url: "/dashboard/admin/finance",
     icon: DollarSign,
     items: [
-      { title: "Fee Management", url: "/dashboard/admin/finance/fee" },
-      { title: "Payment Records", url: "/dashboard/admin/finance/payment" },
+      { title: "Donations & Expenses", url: "/dashboard/admin/finance" },
+      { title: "Finance Report", url: "/dashboard/admin/reports/finance" },
     ],
   },
   {
@@ -799,7 +799,7 @@ const DashboardImproved = () => {
             icon={<BarChart4 className="text-purple-500" size={20} />}
             bgColor="bg-gradient-to-r from-purple-50 to-violet-50"
             buttonColor="hover:bg-purple-100"
-            url="/dashboard/admin/students"
+            url="/dashboard/admin/student"
             loading={gradeLoading}
             error={gradeError}
             retry={refetchGrade}
@@ -845,7 +845,7 @@ const DashboardImproved = () => {
             icon={<GraduationCap className="text-yellow-500" size={20} />}
             bgColor="bg-gradient-to-r from-yellow-50 to-amber-50"
             buttonColor="hover:bg-yellow-100"
-            url="/dashboard/admin/students"
+            url="/dashboard/admin/student"
             loading={studentsLoading}
             error={studentsError}
             retry={refetchStudents}
@@ -896,21 +896,21 @@ const DashboardImproved = () => {
             )}
           </TableCard>
 
-          {/* Donations (fees disabled) */}
+          {/* Donations & Expenses */}
           <TableCard
-            title="Donations"
+            title="Finance"
             icon={<DollarSign className="text-emerald-500" size={20} />}
             bgColor="bg-gradient-to-r from-emerald-50 to-teal-50"
             buttonColor="hover:bg-emerald-100"
-            url="/dashboard/admin/donations"
+            url="/dashboard/admin/finance"
             loading={false}
             error={undefined}
           >
             <div className="text-center py-6">
-              <p className="text-sm text-gray-600 mb-2">Education is free. Fees module is disabled.</p>
-              <Link href="/dashboard/admin/donations">
+              <p className="text-sm text-gray-600 mb-2">Donations and expenses. Balance = Donations − Expenses.</p>
+              <Link href="/dashboard/admin/finance">
                 <Button size="sm" variant="outline" className="mt-2">
-                  View Donations
+                  Finance Dashboard
                 </Button>
               </Link>
             </div>
@@ -946,7 +946,7 @@ const DashboardImproved = () => {
               url="/dashboard/admin/student/attendance"
             />
             <QuickAccessCard
-              title="Collect Fees"
+              title="Finance"
               icon={<DollarSign size={24} />}
               bgColor="bg-gradient-to-br from-purple-50 to-violet-50"
               textColor="text-purple-600"
@@ -1000,14 +1000,6 @@ const DashboardImproved = () => {
                 value={stats?.overdueBooks || 0}
                 icon={<Book className="text-red-500" size={24} />}
                 bgColor="bg-gradient-to-br from-red-50 to-rose-50"
-                error={statsError}
-                retry={refetchStats}
-              />
-              <StatsCard
-                titleKey="dashboardStats.unpaidFees"
-                value={`$${(stats?.unpaidFees || 0).toLocaleString()}`}
-                icon={<FiDollarSign className="text-orange-500" size={24} />}
-                bgColor="bg-gradient-to-br from-orange-50 to-amber-50"
                 error={statsError}
                 retry={refetchStats}
               />

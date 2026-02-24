@@ -182,7 +182,7 @@ export async function GET(req: NextRequest) {
 
   } catch (error: unknown) {
     console.error('Error calculating student fees:', error);
-    const msg = error instanceof Error ? error.message : 'Internal server error';
+    const msg = error instanceof Error ? (error as Error).message : 'Internal server error';
     return NextResponse.json({ error: msg }, { status: 500 });
   }
 }

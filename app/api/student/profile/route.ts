@@ -6,9 +6,11 @@ import AuthOptions from "@/app/api/auth/[...nextauth]/AuthOptions";
 export async function GET(request: NextRequest) {
   try {
     const session = await getServerSession(AuthOptions);
-    
     if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ success: false, message: "Unauthorized" }, { status: 401 });
+    }
+    if ((session.user as { role?: string }).role !== "student") {
+      return NextResponse.json({ success: false, message: "Forbidden" }, { status: 403 });
     }
 
     // Get student ID from user
@@ -33,7 +35,7 @@ export async function GET(request: NextRequest) {
     });
 
     if (!student) {
-      return NextResponse.json({ error: "Student not found" }, { status: 404 });
+      return NextResponse.json({ success: false, message: "Student not found" }, { status: 404 });
     }
 
     return NextResponse.json(student);
@@ -41,7 +43,7 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     console.error("Error fetching student profile:", error);
     return NextResponse.json(
-      { error: "Internal server error" },
+      { success: false, message: "Internal server error" },
       { status: 500 }
     );
   }

@@ -78,6 +78,8 @@ export default function DonationDetailPage() {
       await axios.post(`${API}/admin/donations/${id}/allocations`, { allocations: payload });
       toast.success("Allocations updated.");
       queryClient.invalidateQueries({ queryKey: ["donation", id] });
+      queryClient.invalidateQueries({ queryKey: ["finance-summary"] });
+      queryClient.invalidateQueries({ queryKey: ["donations-report"] });
     } catch (err: any) {
       toast.error(err.response?.data?.error || "Failed to save allocations.");
     } finally {

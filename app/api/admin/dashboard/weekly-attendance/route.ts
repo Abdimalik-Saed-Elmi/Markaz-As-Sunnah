@@ -2,11 +2,16 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/prisma/client";
 import { getServerSession } from "next-auth";
 import AuthOptions from "@/app/api/auth/[...nextauth]/AuthOptions";
+import { getBranchIdFromSession, requireBranchIdForRole } from "@/lib/apiHelpers";
 
 export async function GET(request: NextRequest) {
   try {
     const session = await getServerSession(AuthOptions);
     if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const forbidden = requireBranchIdForRole(session);
+    if (forbidden) return forbidden;
+
+    const branchId = getBranchIdFromSession(session);
 
     const today = new Date();
     const daysOfWeek = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -25,6 +30,7 @@ export async function GET(request: NextRequest) {
       const dayAttendance = await prisma.attendance.findMany({
         where: {
           date: { gte: startOfDay, lte: endOfDay },
+          ...(branchId && { classroom: { branchId } })
         },
       });
 

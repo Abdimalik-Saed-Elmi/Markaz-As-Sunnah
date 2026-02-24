@@ -31,8 +31,22 @@ export async function getSystemSettings(): Promise<SystemSettingsResult> {
   };
 }
 
-/** Message returned when fees module is disabled (education is free). */
-export const FEES_DISABLED_MESSAGE = "Education is free. Fees module is disabled.";
+/** Message returned when tuition-based finance is removed (donations + expenses only). */
+export const FEES_DISABLED_MESSAGE = "Feature disabled: tuition-based finance removed.";
+
+/** Message for 410 Gone – paid finance removed. */
+export const PAID_FINANCE_GONE_MESSAGE = "Disabled: students are free.";
+
+/**
+ * Return 410 Gone for removed paid-finance APIs (fee, invoice, assign, sponsor payments, etc.).
+ * Use in all fee/invoice/assign/category/financial-summary/sponsor-payments routes.
+ */
+export function paidFinanceGoneResponse() {
+  return {
+    json: { success: false, message: PAID_FINANCE_GONE_MESSAGE },
+    status: 410 as const,
+  };
+}
 
 /**
  * Return 403 JSON response when fees are disabled. Use in fee/invoice routes.
@@ -44,12 +58,9 @@ export function feesDisabledResponse() {
   };
 }
 
-/** Always return 403 for fee routes (system is donations-only). Use for POST. */
+/** Always return 410 Gone for fee routes (system is donations-only). */
 export function alwaysFeesDisabledResponse() {
-  return {
-    json: { error: FEES_DISABLED_MESSAGE, code: "FEES_DISABLED" },
-    status: 403 as const,
-  };
+  return paidFinanceGoneResponse();
 }
 
 /** Return 200 with disabled payload for GET so UI can show message instead of error. */

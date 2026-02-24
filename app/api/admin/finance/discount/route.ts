@@ -13,8 +13,7 @@ export async function POST(req: NextRequest) {
     if (!parsed.success) {
       return NextResponse.json({ error: parsed.error?.errors ?? [] }, { status: 400 });
     }
-    const data = parsed.success ? (parsed.data as z.infer<typeof assignFeeSchema>) : undefined;
-    if (!data) return NextResponse.json({ error: "Invalid data" }, { status: 400 });
+    const data = parsed.data;
     const { studentId, amount, academicPeriodId, effectiveFrom, effectiveTo } = data;
     
     // Find the existing fee by studentId and effectiveFrom
@@ -26,7 +25,7 @@ export async function POST(req: NextRequest) {
     });
     
     let studentFee;
-    if (existingFee) {
+    if (existingFee != null) {
       studentFee = await prisma.studentFee.update({
         where: { id: existingFee.id },
         data: {
@@ -55,7 +54,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(studentFee);
   } catch (error: unknown) {
-    const msg = error instanceof Error ? error.message : String(error);
+    const msg = error instanceof Error ? (error as Error).message : String(error);
     return NextResponse.json({ error: msg }, { status: 500 });
   }
 }

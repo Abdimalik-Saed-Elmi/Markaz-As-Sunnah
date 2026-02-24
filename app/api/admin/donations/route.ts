@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
+import type { Prisma } from "@prisma/client";
 import prisma from "@/prisma/client";
 import { getServerSession } from "next-auth";
 import AuthOptions from "@/app/api/auth/[...nextauth]/AuthOptions";
-import { isAdminSession } from "@/lib/auth";
+import { isFinanceAllowed } from "@/lib/auth";
+import { getBranchIdFromSession, requireBranchIdForRole } from "@/lib/apiHelpers";
 import { z } from "zod";
+import { startOfDay, endOfDay } from "date-fns";
 
 const createDonationSchema = z.object({
   sponsorId: z.string().min(1, "Donor (sponsor) ID is required"),
@@ -15,28 +18,40 @@ const createDonationSchema = z.object({
   notes: z.string().optional(),
 });
 
-// GET: List donations with optional filters
+// GET: List donations with optional filters (ADMIN/FINANCIER, branch-scoped)
 export async function GET(request: NextRequest) {
   try {
     const session = await getServerSession(AuthOptions);
-    if (!session || !isAdminSession(session)) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    if (!session?.user?.id) {
+      return NextResponse.json({ success: false, message: "Unauthorized" }, { status: 401 });
     }
+    if (!isFinanceAllowed(session)) {
+      return NextResponse.json({ success: false, message: "Forbidden" }, { status: 403 });
+    }
+    const forbidden = requireBranchIdForRole(session);
+    if (forbidden) return forbidden;
 
+    const branchId = getBranchIdFromSession(session);
     const { searchParams } = new URL(request.url);
     const sponsorId = searchParams.get("sponsorId");
-    const from = searchParams.get("from");
-    const to = searchParams.get("to");
+    const fromRaw = searchParams.get("from")?.trim() || null;
+    const toRaw = searchParams.get("to")?.trim() || null;
     const page = parseInt(searchParams.get("page") || "1");
     const limit = parseInt(searchParams.get("limit") || "10");
     const skip = (page - 1) * limit;
 
-    const where: Record<string, unknown> = {};
+    const where: Prisma.DonationWhereInput = {};
+    if (branchId) where.OR = [{ branchId }, { branchId: null }];
     if (sponsorId) where.sponsorId = sponsorId;
-    if (from || to) {
-      where.donatedAt = {};
-      if (from) (where.donatedAt as Record<string, Date>).gte = new Date(from);
-      if (to) (where.donatedAt as Record<string, Date>).lte = new Date(to);
+    const fromDate = fromRaw ? new Date(fromRaw) : null;
+    const toDate = toRaw ? new Date(toRaw) : null;
+    const fromValid = fromDate && !Number.isNaN(fromDate.getTime());
+    const toValid = toDate && !Number.isNaN(toDate.getTime());
+    if (fromValid || toValid) {
+      const range: { gte?: Date; lte?: Date } = {};
+      if (fromValid) range.gte = startOfDay(fromDate!);
+      if (toValid) range.lte = endOfDay(toDate!);
+      if (Object.keys(range).length > 0) where.donatedAt = range;
     }
 
     const [donations, total] = await Promise.all([
@@ -82,13 +97,18 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// POST: Create a donation
+// POST: Create a donation (ADMIN/FINANCIER, branch from session)
 export async function POST(request: NextRequest) {
   try {
     const session = await getServerSession(AuthOptions);
-    if (!session || !isAdminSession(session)) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    if (!session?.user?.id) {
+      return NextResponse.json({ success: false, message: "Unauthorized" }, { status: 401 });
     }
+    if (!isFinanceAllowed(session)) {
+      return NextResponse.json({ success: false, message: "Forbidden" }, { status: 403 });
+    }
+    const forbidden = requireBranchIdForRole(session);
+    if (forbidden) return forbidden;
 
     const body = await request.json();
     const validation = createDonationSchema.safeParse(body);
@@ -96,6 +116,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(validation.error.format(), { status: 400 });
     }
 
+    const branchId = getBranchIdFromSession(session);
     const sponsor = await prisma.sponsor.findUnique({
       where: { id: validation.data.sponsorId },
     });
@@ -116,6 +137,7 @@ export async function POST(request: NextRequest) {
         reference: validation.data.reference,
         donatedAt,
         notes: validation.data.notes,
+        branchId: branchId ?? undefined,
       },
       include: {
         sponsor: {

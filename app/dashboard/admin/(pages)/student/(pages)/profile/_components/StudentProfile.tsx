@@ -280,6 +280,24 @@ const StudentProfile = ({ student }: { student: any }) => {
                                 )}
                             </span>
                         </div>
+                        {Array.isArray(student.otherAttachments) && student.otherAttachments.length > 0 && (
+                            <>
+                                {student.otherAttachments.map((att: { label?: string; url?: string }, i: number) => (
+                                    <div key={i} className="flex justify-between items-center">
+                                        <span className="text-gray-600">{att?.label ?? "Attachment"}:</span>
+                                        <span className="font-medium">
+                                            {att?.url ? (
+                                                <a href={att.url} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline inline-flex items-center gap-1">
+                                                    <BilingualText {...t.fields.viewDocument} as="span" />
+                                                </a>
+                                            ) : (
+                                                orNotProvided(null)
+                                            )}
+                                        </span>
+                                    </div>
+                                ))}
+                            </>
+                        )}
                     </CardContent>
                 </Card>
             </div>

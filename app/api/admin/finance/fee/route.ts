@@ -1,14 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { alwaysFeesDisabledResponse } from "@/lib/systemSettings";
+import { paidFinanceGoneResponse } from "@/lib/systemSettings";
 
-// GET: Fetch fees (disabled - donations only)
-export async function GET(request: NextRequest) {
-  const res = alwaysFeesDisabledResponse();
+// GET / POST: Fees disabled – students are free (donations + expenses only).
+export async function GET() {
+  const res = paidFinanceGoneResponse();
   return NextResponse.json(res.json, { status: res.status });
 }
 
-// POST: Create a new fee record (disabled - donations only)
-export async function POST(request: NextRequest) {
-  const res = alwaysFeesDisabledResponse();
+export async function POST() {
+  const res = paidFinanceGoneResponse();
   return NextResponse.json(res.json, { status: res.status });
 }

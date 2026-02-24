@@ -10,6 +10,9 @@ export async function GET(request: NextRequest) {
     if (!session?.user?.id) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+    if ((session.user as { role?: string }).role !== "student") {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
 
     // Get student ID from user
     const student = await prisma.student.findFirst({

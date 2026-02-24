@@ -80,6 +80,7 @@ export async function PATCH(
         medicalCertificateUrl: d.medicalCertificateUrl ?? null,
         identityDocUrl: d.identityDocUrl ?? null,
         identityDocType: d.identityDocType ?? null,
+        otherAttachments: Array.isArray(d.otherAttachments) ? d.otherAttachments : null,
       },
     });
 

@@ -58,6 +58,9 @@ export default function AddDonationPage() {
         notes: notes || undefined,
       });
       queryClient.invalidateQueries({ queryKey: ["donations"] });
+      queryClient.invalidateQueries({ queryKey: ["finance-summary"] });
+      queryClient.invalidateQueries({ queryKey: ["donations-report"] });
+      queryClient.invalidateQueries({ queryKey: ["donations-report-for-finance"] });
       router.refresh();
       toast.success("Donation recorded successfully.");
       router.push("/dashboard/admin/donations");

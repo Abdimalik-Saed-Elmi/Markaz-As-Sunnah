@@ -1,10 +1,6 @@
-import React from 'react'
-import FeeList from './_components/List'
+import { redirect } from "next/navigation";
 
-const FeesPage = () => {
-  return (
-    <FeeList />
-  )
+// Fees removed – students are free. Finance is donations + expenses only.
+export default function FeePage() {
+  redirect("/dashboard/admin/finance");
 }
-
-export default FeesPage

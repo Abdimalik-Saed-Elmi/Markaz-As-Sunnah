@@ -27,6 +27,7 @@ export const attachmentDefaults = {
   medicalCertificateUrl: "",
   identityDocUrl: "",
   identityDocType: undefined as string | undefined,
+  otherAttachments: [] as { label: string; url: string }[],
 };
 
 export const registrationOptionalDefaults = {

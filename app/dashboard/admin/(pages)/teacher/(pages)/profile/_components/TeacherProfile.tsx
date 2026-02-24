@@ -149,6 +149,9 @@ const TeacherProfile = ({ teacher }: { teacher: any }) => {
                 <div className="flex justify-between"><span className="text-gray-600">Medical Certificate:</span><span className="font-medium">{teacher.medicalCertificateUrl ? <a href={teacher.medicalCertificateUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">View</a> : "Not provided"}</span></div>
                 <div className="flex justify-between"><span className="text-gray-600">Identity Doc Type:</span><span className="font-medium">{orNotProvided(teacher.identityDocType)}</span></div>
                 <div className="flex justify-between"><span className="text-gray-600">Identity Document:</span><span className="font-medium">{teacher.identityDocUrl ? <a href={teacher.identityDocUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">View</a> : "Not provided"}</span></div>
+                {Array.isArray(teacher.otherAttachments) && teacher.otherAttachments.length > 0 && teacher.otherAttachments.map((att: { label?: string; url?: string }, i: number) => (
+                  <div key={i} className="flex justify-between"><span className="text-gray-600">{att?.label ?? "Attachment"}:</span><span className="font-medium">{att?.url ? <a href={att.url} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">View</a> : "Not provided"}</span></div>
+                ))}
                 </CardContent>
             </Card>
             </div>
