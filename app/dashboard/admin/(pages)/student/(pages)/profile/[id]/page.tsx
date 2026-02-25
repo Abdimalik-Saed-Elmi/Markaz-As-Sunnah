@@ -23,7 +23,6 @@ const UserViewId = async ({
             },
           },
         },
-        fees: true,
         parent: true,
         attendances: {
           include: {

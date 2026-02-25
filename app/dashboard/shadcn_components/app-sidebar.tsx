@@ -4,6 +4,7 @@ import * as React from "react";
 import { useSession } from "next-auth/react";
 import { useQuery } from "@tanstack/react-query";
 import { LucideIcon, Users, Book, School, Calendar, ClipboardList, Library, GraduationCap, BookOpen, Clock, FileText, DollarSign, LineChart, UserIcon, UsersRound, TestTube, ShieldQuestion, Gift } from "lucide-react";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
 import {
   Sidebar,
   SidebarContent,
@@ -265,6 +266,7 @@ const getNavigationItems = (
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { data: session } = useSession();
+  const { t } = useLanguage();
   const role = session?.user.role || "guest";
 
   const navItems = getNavigationItems(role ?? "guest", null);
@@ -272,7 +274,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   return (
     <Sidebar collapsible="icon" {...props}>
       <SidebarHeader>
-        <TeamSwitcher teams={[{ name: "Markaz As-Sunnah", logo: School, plan: "Education" }]} />
+        <TeamSwitcher teams={[{ name: t("sidebar.markazAsSunnah"), logo: School, plan: t("sidebar.education") }]} />
       </SidebarHeader>
       <SidebarContent>
         <NavMain items={navItems} />

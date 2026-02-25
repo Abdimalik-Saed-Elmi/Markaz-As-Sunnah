@@ -4,7 +4,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Mail, Phone, MapPin, Calendar, GraduationCap, Users, Award, DollarSign, BookOpen, Clock, FileText } from 'lucide-react';
-import StudentFeesTable from './StudentFeesTable';
 import ProfileImageUpload from './ProfileImageUpload';
 import { BilingualText } from '@/components/ui/BilingualText';
 import { t } from '@/lib/i18n/forms';
@@ -26,8 +25,6 @@ const StudentProfile = ({ student }: { student: any }) => {
     }, [student.attendances]);
     // Calculate average grade (mock data)
     const averageGrade = 'A';
-    // Calculate fee payment status (mock data)
-    const feePaymentStatus = 85;
 
     // Define state at component level for filtered attendances
     const [filteredAttendances, setFilteredAttendances] = React.useState<any[]>(student.attendances || []);
@@ -143,13 +140,6 @@ const StudentProfile = ({ student }: { student: any }) => {
                                 <span className="font-medium text-green-600">{averageGrade}</span>
                             </div>
                             <Progress value={90} className="h-2" />
-                        </div>
-                        <div className="space-y-2">
-                            <div className="flex justify-between text-sm">
-                                <span className="text-gray-600">Fee Payment</span>
-                                <span className="font-medium text-purple-600">{feePaymentStatus}%</span>
-                            </div>
-                            <Progress value={feePaymentStatus} className="h-2" />
                         </div>
                     </CardContent>
                 </Card>
@@ -428,70 +418,6 @@ const StudentProfile = ({ student }: { student: any }) => {
                         )}
                     </CardContent>
                 </Card>
-
-                {/* Fee Information */}
-                <Card className="bg-white/80 backdrop-blur-md border-0 shadow-xl hover:shadow-2xl transition-all duration-300">
-                    <CardHeader className="bg-gradient-to-r from-emerald-50 to-green-50">
-                        <CardTitle className="text-lg font-semibold text-gray-800 flex items-center gap-2">
-                            <DollarSign className="w-5 h-5 text-emerald-600" />
-                            Fee Records
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        {student.fees && student.fees.length > 0 ? (
-                            <div className="overflow-x-auto">
-                                <table className="min-w-full divide-y divide-gray-200">
-                                    <thead>
-                                        <tr className="bg-gray-50/50">
-                                            <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Term</th>
-                                            <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Amount</th>
-                                            <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Due Date</th>
-                                            <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Status</th>
-                                            <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Payment Method</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-gray-200">
-                                        {student.fees.map((fee: any) => (
-                                            <tr key={fee.id} className="hover:bg-emerald-50/50 transition-colors duration-200">
-                                                <td className="px-4 py-3 whitespace-nowrap">
-                                                    <div className="flex items-center gap-2">
-                                                        <div className="p-1.5 rounded-full bg-emerald-50">
-                                                            <DollarSign className="w-4 h-4 text-emerald-600" />
-                                                        </div>
-                                                        <span className="font-medium text-emerald-600">{fee.term}</span>
-                                                    </div>
-                                                </td>
-                                                <td className="px-4 py-3 whitespace-nowrap font-semibold text-gray-800">${fee.amount.toLocaleString()}</td>
-                                                <td className="px-4 py-3 whitespace-nowrap">
-                                                    <div className="flex items-center gap-2 text-gray-500">
-                                                        <Calendar className="w-4 h-4" />
-                                                        {new Date(fee.dueDate).toLocaleDateString()}
-                                                    </div>
-                                                </td>
-                                                <td className="px-4 py-3 whitespace-nowrap">
-                                                    <Badge className={fee.paidDate ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}>
-                                                        {fee.paidDate ? 'Paid' : 'Unpaid'}
-                                                    </Badge>
-                                                </td>
-                                                <td className="px-4 py-3 whitespace-nowrap text-gray-500">{fee.paymentMethod || '-'}</td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
-                        ) : (
-                            <div className="text-center py-8">
-                                <div className="mx-auto w-12 h-12 rounded-full bg-emerald-50 flex items-center justify-center mb-4">
-                                    <DollarSign className="w-6 h-6 text-emerald-600" />
-                                </div>
-                                <p className="text-gray-600">No fee records found.</p>
-                            </div>
-                        )}
-                    </CardContent>
-                </Card>
-
-                {/* Fee Management Section */}
-                <StudentFeesTable fees={student.fees || []} studentId={student.id} />
 
                 {/* Attendance Records */}
                 <Card className="bg-white/80 backdrop-blur-md border-0 shadow-xl hover:shadow-2xl transition-all duration-300">

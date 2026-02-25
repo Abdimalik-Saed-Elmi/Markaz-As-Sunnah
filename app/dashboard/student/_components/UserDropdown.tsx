@@ -5,6 +5,17 @@ import Link from "next/link";
 import { createPortal } from "react-dom";
 import { signOut } from "next-auth/react";
 import { User, Settings, LogOut, ChevronDown } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
 
 type UserDropdownProps = {
   user: {
@@ -16,9 +27,11 @@ type UserDropdownProps = {
 
 const UserDropdown = ({ user }: UserDropdownProps) => {
   const [isOpen, setIsOpen] = useState(false);
+  const [logoutOpen, setLogoutOpen] = useState(false);
   const [dropdownPosition, setDropdownPosition] = useState({ top: 0, right: 0 });
   const buttonRef = useRef<HTMLButtonElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const { t } = useLanguage();
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -47,6 +60,7 @@ const UserDropdown = ({ user }: UserDropdownProps) => {
   };
 
   const handleLogout = async () => {
+    setLogoutOpen(false);
     setIsOpen(false);
     await signOut({ callbackUrl: "/auth/sign-in" });
   };
@@ -107,15 +121,33 @@ const UserDropdown = ({ user }: UserDropdownProps) => {
               <button
                 type="button"
                 className="flex items-center space-x-3 w-full px-4 py-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-all duration-200 group border-0 bg-transparent cursor-pointer text-left"
-                onClick={handleLogout}
+                onClick={() => setLogoutOpen(true)}
               >
                 <LogOut className="w-4 h-4 group-hover:scale-110 transition-transform" />
-                <span>Logout</span>
+                <span>{t("sidebar.logOut")}</span>
               </button>
             </div>
           </div>,
           document.body
         )}
+
+      <AlertDialog open={logoutOpen} onOpenChange={setLogoutOpen}>
+        <AlertDialogContent className="bg-background text-foreground border-border">
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("common.confirmLogoutTitle")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("common.confirmLogoutMsg")}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2 sm:gap-0">
+            <AlertDialogCancel className="mt-0">{t("common.cancel")}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => void handleLogout()}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {t("sidebar.logOut")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 };

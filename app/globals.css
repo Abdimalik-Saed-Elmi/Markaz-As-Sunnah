@@ -117,3 +117,40 @@ body {
 .sidebar:hover {
   scrollbar-color: rgba(158, 146, 146, 0.448) transparent;
 }
+
+/* RTL layout overrides (minimal, targeted) */
+[dir="rtl"] .group[data-side="left"] > div:nth-child(2) {
+  left: auto;
+  right: 0;
+  border-right-width: 0;
+  border-left-width: 1px;
+  border-left-color: hsl(var(--sidebar-border));
+}
+[dir="rtl"] .group[data-side="left"][data-collapsible="offcanvas"] > div:nth-child(2) {
+  right: calc(var(--sidebar-width) * -1);
+  left: auto;
+}
+[dir="rtl"] [data-sidebar="menu-sub"] {
+  border-left-width: 0;
+  border-right-width: 1px;
+  border-right-color: hsl(var(--sidebar-border));
+  transform: translate(-1px, 0);
+}
+[dir="rtl"] [data-sidebar="menu-item"]:has([data-sidebar="menu-action"]) [data-sidebar="menu-button"] {
+  padding-right: 0.5rem;
+  padding-left: 2rem;
+}
+[dir="rtl"] .sidebar [data-sidebar="menu-button"] {
+  text-align: right;
+}
+[dir="rtl"] .sidebar [data-sidebar="group-label"] {
+  text-align: right;
+}
+/* RTL: put nav icons on the right of text, chevron at end */
+[dir="rtl"] .sidebar [data-sidebar="menu-button"] {
+  flex-direction: row-reverse;
+}
+[dir="rtl"] .sidebar [data-sidebar="menu-button"] > *:last-child {
+  margin-inline-start: 0;
+  margin-inline-end: auto;
+}

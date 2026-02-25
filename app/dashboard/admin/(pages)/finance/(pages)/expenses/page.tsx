@@ -54,10 +54,10 @@ export default function ExpensesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center flex-wrap gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Expenses</h1>
-          <p className="text-gray-600 mt-2">Track and manage expenses</p>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">Expenses</h1>
+          <p className="text-muted-foreground text-sm mt-1">Track and manage expenses</p>
         </div>
         <Link href="/dashboard/admin/finance/expenses/add">
           <Button className="flex items-center gap-2">
@@ -68,8 +68,8 @@ export default function ExpensesPage() {
       </div>
 
       <Card>
-        <CardHeader>
-          <div className="flex flex-wrap gap-3 items-center">
+        <CardHeader className="pb-4">
+          <div className="flex flex-wrap items-center gap-4">
             <Input
               type="date"
               value={from}

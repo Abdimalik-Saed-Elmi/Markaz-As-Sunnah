@@ -49,12 +49,12 @@ export default function FinanceDashboard() {
   const cardsLoading = summaryLoading || reportLoading;
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-8">
+    <div className="max-w-7xl mx-auto space-y-8">
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-gray-900">Finance Dashboard</h1>
-          <p className="text-gray-500 text-sm mt-1">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">Finance Dashboard</h1>
+          <p className="text-muted-foreground text-sm mt-1">
             Donations (money in) and expenses (money out). All data is synced with the Finance Report.
           </p>
         </div>

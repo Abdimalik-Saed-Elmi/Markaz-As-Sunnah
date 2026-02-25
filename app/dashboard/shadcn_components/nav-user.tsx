@@ -1,16 +1,7 @@
 "use client";
 
-import {
-  BadgeCheck,
-  Bell,
-  ChevronsUpDown,
-  CreditCard,
-  LogOut,
-  Moon,
-  Sparkles,
-  Sun,
-} from "lucide-react";
-
+import React, { useState } from "react";
+import { ChevronsUpDown, LogOut, Settings } from "lucide-react";
 import {
   Avatar,
   AvatarFallback,
@@ -29,9 +20,19 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { signOut } from "next-auth/react";
-import { useTheme } from "next-themes";
-import { Button } from "@/components/ui/button";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { useSettingsDialog } from "@/components/settings/SettingsDialogContext";
 
 export function NavUser({
   user,
@@ -43,14 +44,16 @@ export function NavUser({
   };
 }) {
   const { isMobile } = useSidebar();
-  const { setTheme } = useTheme();
+  const { t } = useLanguage();
+  const { openSettings } = useSettingsDialog();
+  const [logoutOpen, setLogoutOpen] = useState(false);
 
   const handleLogout = async () => {
-    await signOut({ redirect: false }); // Prevent immediate redirect
-    document.cookie = "next-auth.session-token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT"; // Clear session cookie
-    window.location.href = "/auth/sign-in"; // Redirect manually after clearing cookies
+    setLogoutOpen(false);
+    await signOut({ redirect: false });
+    document.cookie = "next-auth.session-token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
+    window.location.href = "/auth/sign-in";
   };
-  
 
   return (
     <SidebarMenu>
@@ -64,11 +67,11 @@ export function NavUser({
               <Avatar className="h-8 w-8 rounded-lg">
                 <AvatarFallback className="rounded-lg text-lg">{user.avatar}</AvatarFallback>
               </Avatar>
-              <div className="grid flex-1 text-left text-sm leading-tight">
+              <div className="grid flex-1 text-start text-sm leading-tight">
                 <span className="truncate font-semibold">{user.name}</span>
-                <span className="truncate text-xs">{user.email}</span>
+                <span className="truncate text-xs text-muted-foreground">{user.email}</span>
               </div>
-              <ChevronsUpDown className="ml-auto size-4" />
+              <ChevronsUpDown className="ms-auto size-4" />
             </SidebarMenuButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent
@@ -78,29 +81,46 @@ export function NavUser({
             sideOffset={4}
           >
             <DropdownMenuLabel className="p-0 font-normal">
-              <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
+              <div className="flex items-center gap-2 px-1 py-1.5 text-start text-sm">
                 <Avatar className="h-8 w-8 rounded-lg">
                   <AvatarFallback className="rounded-lg text-lg">{user.avatar}</AvatarFallback>
                 </Avatar>
-                <div className="grid flex-1 text-left text-sm leading-tight">
+                <div className="grid flex-1 text-start text-sm leading-tight">
                   <span className="truncate font-semibold">{user.name}</span>
-                  <span className="truncate text-xs">{user.email}</span>
+                  <span className="truncate text-xs text-muted-foreground">{user.email}</span>
                 </div>
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={handleLogout}>
-              <LogOut className="mr-2 h-4 w-4" />
-              Log out
+            <DropdownMenuItem onClick={openSettings}>
+              <Settings className="me-2 h-4 w-4" />
+              {t("settings.title")}
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setLogoutOpen(true)}>
+              <LogOut className="me-2 h-4 w-4" />
+              {t("sidebar.logOut")}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </SidebarMenuItem>
 
-      {/* ✅ Separate Theme Toggle Button */}
-      <SidebarMenuItem>
-        
-      </SidebarMenuItem>
+      <AlertDialog open={logoutOpen} onOpenChange={setLogoutOpen}>
+        <AlertDialogContent className="bg-background text-foreground border-border">
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("common.confirmLogoutTitle")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("common.confirmLogoutMsg")}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2 sm:gap-0">
+            <AlertDialogCancel className="mt-0">{t("common.cancel")}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => void handleLogout()}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {t("sidebar.logOut")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </SidebarMenu>
   );
 }

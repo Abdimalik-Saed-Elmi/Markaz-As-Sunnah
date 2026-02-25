@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
       where: { status: "ACTIVE" }
     });
     if (!activePeriod) {
-      return NextResponse.json({ totalStudents: 0, totalTeachers: 0, totalClasses: 0, totalSubjects: 0, attendanceToday: 0, overdueBooks: 0, upcomingExams: 0, unpaidFees: 0 });
+      return NextResponse.json({ totalStudents: 0, totalTeachers: 0, totalClasses: 0, totalSubjects: 0, attendanceToday: 0, overdueBooks: 0, upcomingExams: 0 });
     }
 
     const classroomWhere = { status: "ACTIVE" as const, academicPeriodId: activePeriod.id, ...(branchId && { branchId }) };
@@ -83,19 +83,6 @@ export async function GET(request: NextRequest) {
       }
     });
 
-    // Get unpaid fees total (branch-scoped via student)
-    const unpaidFees = await prisma.fee.aggregate({
-      where: {
-        status: "UNPAID",
-        ...(branchId && { student: { branchId } })
-      },
-      _sum: {
-        amount: true
-      }
-    });
-
-    const unpaidFeesAmount = unpaidFees._sum.amount || 0;
-
     return NextResponse.json({
       totalStudents,
       totalTeachers,
@@ -104,7 +91,6 @@ export async function GET(request: NextRequest) {
       attendanceToday,
       overdueBooks,
       upcomingExams,
-      unpaidFees: unpaidFeesAmount
     });
 
   } catch (error) {

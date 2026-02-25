@@ -3,11 +3,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 import SessionProviderWrapper from "./_components/SessionProviderWrapper";
 import ReactQueryClientProvider from "./_components/ReactQueryClientProvider";
-import { Toaster } from "react-hot-toast"; // Keeping the import
-
-
-
-
+import { ClientProviders } from "./_components/ClientProviders";
+import { Toaster } from "react-hot-toast";
 
 export const metadata: Metadata = {
   title: "School Management System",
@@ -17,18 +14,42 @@ export const metadata: Metadata = {
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  const langScript = `
+    (function() {
+      try {
+        var s = localStorage.getItem('app-lang');
+        var root = document.documentElement;
+        var body = document.body;
+        if (s === 'ar') {
+          root.setAttribute('dir', 'rtl');
+          root.setAttribute('lang', 'ar');
+          root.classList.add('rtl');
+          if (body) body.classList.add('rtl');
+        } else {
+          root.setAttribute('dir', 'ltr');
+          root.setAttribute('lang', 'en');
+          root.classList.remove('rtl');
+          if (body) body.classList.remove('rtl');
+        }
+      } catch (e) {}
+    })();
+  `;
+
   return (
     <html lang="en" suppressHydrationWarning>
-      <ReactQueryClientProvider>
-        <body className={` antialiased`}>
-          <Toaster />
-          <SessionProviderWrapper>
-            <ReactQueryClientProvider>
-              {children}
-            </ReactQueryClientProvider>
-          </SessionProviderWrapper>
-        </body>
-      </ReactQueryClientProvider>
+      <body className="antialiased" suppressHydrationWarning>
+        <script dangerouslySetInnerHTML={{ __html: langScript }} />
+        <ClientProviders>
+          <ReactQueryClientProvider>
+            <Toaster />
+            <SessionProviderWrapper>
+              <ReactQueryClientProvider>
+                {children}
+              </ReactQueryClientProvider>
+            </SessionProviderWrapper>
+          </ReactQueryClientProvider>
+        </ClientProviders>
+      </body>
     </html>
   );
 }
