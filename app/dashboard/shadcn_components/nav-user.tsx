@@ -52,7 +52,7 @@ export function NavUser({
     setLogoutOpen(false);
     await signOut({ redirect: false });
     document.cookie = "next-auth.session-token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
-    window.location.href = "/auth/sign-in";
+    window.location.href = "/";
   };
 
   return (

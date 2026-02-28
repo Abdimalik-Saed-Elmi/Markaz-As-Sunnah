@@ -38,7 +38,7 @@ const MobileMenu = () => {
   const handleLogout = async () => {
     setLogoutOpen(false);
     setIsOpen(false);
-    await signOut({ callbackUrl: '/auth/sign-in' });
+    await signOut({ callbackUrl: '/' });
   };
 
   return (

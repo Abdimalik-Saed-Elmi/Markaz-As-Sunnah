@@ -62,7 +62,7 @@ const UserDropdown = ({ user }: UserDropdownProps) => {
   const handleLogout = async () => {
     setLogoutOpen(false);
     setIsOpen(false);
-    await signOut({ callbackUrl: "/auth/sign-in" });
+    await signOut({ callbackUrl: "/" });
   };
 
   const displayName = user?.name || user?.email || "User";
