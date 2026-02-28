@@ -43,14 +43,19 @@ export async function GET(request: NextRequest) {
     const fromRaw = searchParams.get("from")?.trim() || null;
     const toRaw = searchParams.get("to")?.trim() || null;
     const category = searchParams.get("category");
+    const search = searchParams.get("search")?.trim() || null;
     const page = Math.max(1, parseInt(searchParams.get("page") ?? "1", 10) || 1);
-    const limit = Math.min(100, Math.max(1, parseInt(searchParams.get("limit") ?? "20", 10) || 20));
+    const limit = Math.min(100, Math.max(1, parseInt(searchParams.get("limit") ?? "10", 10) || 10));
     const skip = (page - 1) * limit;
 
     const andConditions: Prisma.ExpenseWhereInput[] = [EXPENSE_NOT_DELETED];
 
     if (branchId) {
       andConditions.push({ OR: [{ branchId }, ...mongoNullOrUnset("branchId").OR] });
+    }
+
+    if (search) {
+      andConditions.push({ title: { contains: search } });
     }
 
     const fromDate = fromRaw ? new Date(fromRaw) : null;

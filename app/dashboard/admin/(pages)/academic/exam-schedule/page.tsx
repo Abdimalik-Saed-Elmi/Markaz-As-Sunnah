@@ -57,6 +57,7 @@ interface ExamSchedule {
 export default function ExamSchedulePage() {
   const [exams, setExams] = useState<Exam[]>([]);
   const [classrooms, setClassrooms] = useState<Classroom[]>([]);
+  const [subjects, setSubjects] = useState<{ id: string; subjectId: string; subjectName: string; subjectCode?: string }[]>([]);
   const [schedules, setSchedules] = useState<ExamSchedule[]>([]);
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
@@ -99,6 +100,8 @@ export default function ExamSchedulePage() {
   const handleExamChange = async (examId: string) => {
     setSelectedExam(examId);
     setSelectedClassroom("");
+    setSelectedSubject("");
+    setSubjects([]);
     try {
       const response = await fetch(`/api/exams/${examId}/classrooms`);
       if (!response.ok) throw new Error("Failed to fetch classrooms");
@@ -106,6 +109,24 @@ export default function ExamSchedulePage() {
       setClassrooms(data);
     } catch (error) {
       console.error(error);
+    }
+  };
+
+  const handleClassroomChange = async (classroomId: string) => {
+    setSelectedClassroom(classroomId);
+    setSelectedSubject("");
+    if (!selectedExam || !classroomId) {
+      setSubjects([]);
+      return;
+    }
+    try {
+      const response = await fetch(`/api/admin/exams/${selectedExam}/classrooms/${classroomId}/subjects`);
+      if (!response.ok) throw new Error("Failed to fetch subjects");
+      const data = await response.json();
+      setSubjects(data);
+    } catch (error) {
+      console.error(error);
+      setSubjects([]);
     }
   };
 
@@ -188,7 +209,7 @@ export default function ExamSchedulePage() {
                   <Label>Classroom</Label>
                   <Select
                     value={selectedClassroom}
-                    onValueChange={setSelectedClassroom}
+                    onValueChange={handleClassroomChange}
                     disabled={!selectedExam}
                   >
                     <SelectTrigger>
@@ -198,6 +219,27 @@ export default function ExamSchedulePage() {
                       {classrooms.map((classroom) => (
                         <SelectItem key={classroom.id} value={classroom.id}>
                           {classroom.grade.gradeName} - {classroom.className}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Subject</Label>
+                  <Select
+                    value={selectedSubject}
+                    onValueChange={setSelectedSubject}
+                    disabled={!selectedClassroom || subjects.length === 0}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select a subject" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {subjects.map((subj) => (
+                        <SelectItem key={subj.id} value={subj.subjectId}>
+                          {subj.subjectName}
+                          {subj.subjectCode ? ` (${subj.subjectCode})` : ""}
                         </SelectItem>
                       ))}
                     </SelectContent>

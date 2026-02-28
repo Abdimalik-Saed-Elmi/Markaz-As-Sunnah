@@ -47,22 +47,27 @@ export const columns: ColumnDef<User>[] = [
     accessorKey: "name",
     header: "Student",
     cell: ({ row }) => {
-      const student = row.original.student;
-      if (!student) return null;
+      const raw = row?.original;
+      if (!raw || typeof raw !== "object") return <span className="text-muted-foreground">—</span>;
+      const student = raw.student;
+      if (!student) return <span className="text-muted-foreground">—</span>;
+      const firstName = student.firstName != null ? String(student.firstName) : "";
+      const lastName = student.lastName != null ? String(student.lastName) : "";
+      const initials = (firstName.charAt(0) || "") + (lastName.charAt(0) || "") || "?";
 
       return (
         <div className="flex items-center space-x-3">
           <Avatar className="h-9 w-9 border-2 border-blue-100">
-            <AvatarImage src={row.original.image || undefined} />
+            <AvatarImage src={raw.image || undefined} />
             <AvatarFallback className="bg-gradient-to-br from-blue-50 to-indigo-50 text-blue-600">
-            {student.firstName?.charAt(0) || ''}{student.lastName?.charAt(0) || ''}
+              {initials}
             </AvatarFallback>
           </Avatar>
           <div className="space-y-1">
             <div className="flex items-center space-x-2">
-              <p className="font-medium text-sm">{student.firstName} {student.lastName}</p>
+              <p className="font-medium text-sm">{[firstName, lastName].filter(Boolean).join(" ") || "—"}</p>
               <Badge variant="outline" className="text-xs font-normal bg-blue-50/50 text-blue-600 border-blue-200">
-                {student.studentId}
+                {student.studentId != null ? String(student.studentId) : "—"}
               </Badge>
             </div>
             <div className="flex items-center text-xs text-muted-foreground">
@@ -78,8 +83,10 @@ export const columns: ColumnDef<User>[] = [
     accessorKey: "contact",
     header: "Contact Information",
     cell: ({ row }) => {
-      const student = row.original.student;
-      if (!student) return null;
+      const raw = row?.original;
+      if (!raw || typeof raw !== "object") return <span className="text-muted-foreground">—</span>;
+      const student = raw.student;
+      if (!student) return <span className="text-muted-foreground">—</span>;
 
       return (
         <div className="space-y-2">
@@ -106,59 +113,83 @@ export const columns: ColumnDef<User>[] = [
   {
     accessorKey: "userAccount",
     header: "User Account",
-    cell: ({ row }) => (
-      <div className="space-y-2">
-        <div className="flex items-center gap-2">
-          <div className="p-1.5 rounded-full bg-purple-50">
-            <Shield className="h-3.5 w-3.5 text-purple-600" />
+    cell: ({ row }) => {
+      const raw = row?.original;
+      if (!raw || typeof raw !== "object") return <span className="text-muted-foreground">—</span>;
+      const role = raw.role != null ? String(raw.role) : "";
+      const roleDisplay = role ? role.charAt(0).toUpperCase() + role.slice(1) : "—";
+      let createdAtStr = "—";
+      if (raw.createdAt != null) {
+        try {
+          const d = new Date(raw.createdAt as string);
+          createdAtStr = Number.isNaN(d.getTime()) ? "—" : format(d, "MMM d, yyyy");
+        } catch {
+          createdAtStr = "—";
+        }
+      }
+      return (
+        <div className="space-y-2">
+          <div className="flex items-center gap-2">
+            <div className="p-1.5 rounded-full bg-purple-50">
+              <Shield className="h-3.5 w-3.5 text-purple-600" />
+            </div>
+            <span className="text-sm font-medium text-gray-800">{raw.email != null ? String(raw.email) : "—"}</span>
           </div>
-          <span className="text-sm font-medium text-gray-800">{row.original.email}</span>
-        </div>
-        <div className="flex flex-wrap gap-1.5">
-          <Badge variant="outline" className="bg-purple-50/50 text-purple-600 border-purple-200">
-            {row.original.role.charAt(0).toUpperCase() + row.original.role.slice(1)}
-          </Badge>
-          <Badge variant="outline" className="bg-blue-50/50 text-blue-600 border-blue-200">
-            {format(new Date(row.original.createdAt), "MMM d, yyyy")}
-          </Badge>
-          {row.original.failedAttempts > 0 && (
-            <Badge variant="outline" className="bg-amber-50/50 text-amber-600 border-amber-200">
-              <AlertCircle className="h-3 w-3 mr-1" />
-              {row.original.failedAttempts} failed attempts
+          <div className="flex flex-wrap gap-1.5">
+            <Badge variant="outline" className="bg-purple-50/50 text-purple-600 border-purple-200">
+              {roleDisplay}
             </Badge>
-          )}
-          {row.original.lockoutUntil && (
-            <Badge variant="outline" className="bg-red-50/50 text-red-600 border-red-200">
-              <Lock className="h-3 w-3 mr-1" />
-              Locked
+            <Badge variant="outline" className="bg-blue-50/50 text-blue-600 border-blue-200">
+              {createdAtStr}
             </Badge>
-          )}
+            {(raw.failedAttempts ?? 0) > 0 && (
+              <Badge variant="outline" className="bg-amber-50/50 text-amber-600 border-amber-200">
+                <AlertCircle className="h-3 w-3 mr-1" />
+                {raw.failedAttempts} failed attempts
+              </Badge>
+            )}
+            {raw.lockoutUntil && (
+              <Badge variant="outline" className="bg-red-50/50 text-red-600 border-red-200">
+                <Lock className="h-3 w-3 mr-1" />
+                Locked
+              </Badge>
+            )}
+          </div>
         </div>
-      </div>
-    ),
+      );
+    },
   },
   {
     accessorKey: "details",
     header: "Student Details",
     cell: ({ row }) => {
-      const student = row.original.student;
-      if (!student) return null;
-
+      const raw = row?.original;
+      if (!raw || typeof raw !== "object") return <span className="text-muted-foreground">—</span>;
+      const student = raw.student;
+      if (!student) return <span className="text-muted-foreground">—</span>;
+      const gender = student.gender != null ? String(student.gender) : "—";
+      let dateStr = "—";
+      if (student.admissionDate != null) {
+        try {
+          const d = new Date(student.admissionDate);
+          dateStr = Number.isNaN(d.getTime()) ? "—" : format(d, "MMM d, yyyy");
+        } catch {
+          dateStr = "—";
+        }
+      }
       return (
         <div className="space-y-2">
           <div className="flex items-center">
             <div className="p-1.5 rounded-full bg-purple-50 mr-2">
               <UserCircle className="h-3.5 w-3.5 text-purple-600" />
             </div>
-            <span className="text-sm text-gray-600">{student.gender}</span>
+            <span className="text-sm text-gray-600">{gender}</span>
           </div>
           <div className="flex items-center">
             <div className="p-1.5 rounded-full bg-amber-50 mr-2">
               <CalendarDays className="h-3.5 w-3.5 text-amber-600" />
             </div>
-            <span className="text-sm text-gray-600">
-              {format(new Date(student.admissionDate), "MMM d, yyyy")}
-            </span>
+            <span className="text-sm text-gray-600">{dateStr}</span>
           </div>
         </div>
       );
@@ -168,7 +199,8 @@ export const columns: ColumnDef<User>[] = [
     id: "actions",
     header: "Actions",
     cell: ({ row }) => {
-      const user = row.original;
+      const user = row?.original;
+      if (!user || typeof user !== "object") return null;
       const student = user.student;
       if (!student) return null;
 

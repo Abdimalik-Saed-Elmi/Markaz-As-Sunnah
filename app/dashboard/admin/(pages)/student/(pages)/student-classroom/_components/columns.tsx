@@ -46,16 +46,19 @@ export const columns: ColumnDef<StudentClassroom>[] = [
     accessorKey: "student",
     header: () => <div className="text-sm font-semibold">Student Information</div>,
     cell: ({ row }) => {
-      const student = row.original.student;
-      const initials = `${student.firstName[0]}${student.lastName[0]}`;
-      
+      const raw = row?.original;
+      if (!raw?.student) return <span className="text-muted-foreground">—</span>;
+      const student = raw.student;
+      const first = student.firstName != null ? String(student.firstName) : "";
+      const last = student.lastName != null ? String(student.lastName) : "";
+      const initials = (first.charAt(0) || "") + (last.charAt(0) || "") || "?";
       return (
         <div className="flex items-center gap-3 py-2">
           <Avatar className="h-10 w-10 border-2 border-primary/10 bg-gradient-to-br from-violet-500 to-indigo-700">
             <AvatarFallback className="text-black font-extrabold">{initials.toUpperCase()}</AvatarFallback>
           </Avatar>
           <div>
-            <div className="font-medium text-sm">{student.firstName} {student.lastName}</div>
+            <div className="font-medium text-sm">{[first, last].filter(Boolean).join(" ") || "—"}</div>
             <div className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
               <User className="h-3 w-3" />
               <span>ID: {student.studentId || "N/A"}</span>

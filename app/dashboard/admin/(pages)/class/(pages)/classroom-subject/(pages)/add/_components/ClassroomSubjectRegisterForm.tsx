@@ -1,6 +1,5 @@
 "use client";
-import { z } from "zod";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -40,6 +39,155 @@ import ClassroomIdSelect from "./ClassroomId";
 import SubjectIdSelect from "./SubjectId";
 import TeacherIdSelect from "./TeacherId";
 import { AssignClassroomSubjectsSchema } from "@/app/validationSchema/AssignClassroomSubjectsSchema";
+
+const SCHEDULE_DAYS = [
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+  "Sunday",
+] as const;
+
+const SLOT_SEP = ", ";
+
+type ScheduleSlot = { day: string; time: string };
+
+function parseOneSlot(s: string): ScheduleSlot {
+  try {
+    const t = s.trim();
+    if (!t) return { day: "", time: "" };
+    const parts = t.split(/\s+/);
+    const first = parts[0];
+    const day = first && SCHEDULE_DAYS.includes(first as (typeof SCHEDULE_DAYS)[number]) ? first : "";
+    const timePart = parts[1] ?? "";
+    const time = /^\d{1,2}:\d{2}(:\d{2})?$/.test(timePart) ? timePart.slice(0, 5) : "";
+    return { day, time };
+  } catch {
+    return { day: "", time: "" };
+  }
+}
+
+function parseScheduleSlots(schedule: string | undefined | null): ScheduleSlot[] {
+  try {
+    if (schedule == null || typeof schedule !== "string" || !schedule.trim()) return [{ day: "", time: "" }];
+    const parts = schedule.split(",").map((p) => p.trim()).filter(Boolean);
+    if (parts.length === 0) return [{ day: "", time: "" }];
+    return parts.map(parseOneSlot);
+  } catch {
+    return [{ day: "", time: "" }];
+  }
+}
+
+function formatScheduleSlots(slots: ScheduleSlot[]): string {
+  const out = slots
+    .filter((s) => s.day && s.time)
+    .map((s) => `${s.day} ${s.time}`)
+    .join(SLOT_SEP);
+  return out;
+}
+
+function ScheduleFields({
+  value,
+  onChange,
+  disabled,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  disabled?: boolean;
+}) {
+  const safeValue = value != null && typeof value === "string" ? value : "";
+  const [slots, setSlots] = useState<ScheduleSlot[]>(() => parseScheduleSlots(safeValue));
+
+  useEffect(() => {
+    const parsed = parseScheduleSlots(safeValue);
+    const formattedFromValue = formatScheduleSlots(parsed);
+    setSlots((prev) => {
+      const formattedFromPrev = formatScheduleSlots(prev);
+      if (formattedFromValue === formattedFromPrev && prev.length >= parsed.length) return prev;
+      return parsed.length > 0 ? parsed : [{ day: "", time: "" }];
+    });
+  }, [safeValue]);
+
+  const updateSlot = (index: number, updates: Partial<ScheduleSlot>) => {
+    const next = slots.map((s, i) => (i === index ? { ...s, ...updates } : s));
+    setSlots(next);
+    onChange(formatScheduleSlots(next));
+  };
+
+  const addSlot = () => {
+    const next = [...slots, { day: "", time: "" }];
+    setSlots(next);
+    onChange(formatScheduleSlots(next));
+  };
+
+  const removeSlot = (index: number) => {
+    if (slots.length <= 1) {
+      const empty = [{ day: "", time: "" }];
+      setSlots(empty);
+      onChange("");
+      return;
+    }
+    const next = slots.filter((_, i) => i !== index);
+    setSlots(next);
+    onChange(formatScheduleSlots(next));
+  };
+
+  return (
+    <div className="flex flex-col gap-2">
+      {slots.map((slot, index) => (
+        <div key={index} className="flex items-center gap-2">
+          <div className="grid grid-cols-2 gap-2 flex-1 min-w-0">
+            <Select
+              value={slot.day || "_none"}
+              onValueChange={(v) => updateSlot(index, { day: v === "_none" ? "" : v })}
+              disabled={disabled}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="Day" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="_none">Select day</SelectItem>
+                {SCHEDULE_DAYS.map((d) => (
+                  <SelectItem key={d} value={d}>{d}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Input
+              type="time"
+              value={slot.time ?? ""}
+              onChange={(e) => updateSlot(index, { time: e.target.value })}
+              disabled={disabled}
+              className="w-full"
+            />
+          </div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8 shrink-0 text-red-500 hover:text-red-700 hover:bg-red-50"
+            onClick={() => removeSlot(index)}
+            disabled={disabled || slots.length <= 1}
+            aria-label="Remove time slot"
+          >
+            ✕
+          </Button>
+        </div>
+      ))}
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="w-full mt-1"
+        onClick={addSlot}
+        disabled={disabled}
+      >
+        + Add another time slot
+      </Button>
+    </div>
+  );
+}
 
 // Define the form input type based on the classroom subject schema
 type Assignment = {
@@ -191,7 +339,11 @@ const ClassroomSubjectRegisterForm = ({ classroomSubject }: { classroomSubject?:
                             <FormItem>
                               <FormLabel>Schedule (Optional)</FormLabel>
                               <FormControl>
-                                <Input placeholder="e.g., Monday 10:00" {...field} />
+                                <ScheduleFields
+                                  value={field.value || ""}
+                                  onChange={field.onChange}
+                                  disabled={form.formState.isSubmitting}
+                                />
                               </FormControl>
                               <FormMessage />
                             </FormItem>

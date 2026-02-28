@@ -24,7 +24,10 @@ export default function List() {
   if (isError) {
     return <div>Error loading data</div>;
   }
-  console.log('data', data);
+
+  const raw = data ?? null;
+  const list = Array.isArray(raw) ? raw : raw?.data ?? raw?.users ?? [];
+  const tableData = Array.isArray(list) ? list : [];
 
   return (
     <div className="my-4 space-y-4 sm:p-6 lg:p-2">
@@ -37,7 +40,7 @@ export default function List() {
         </div>
       </div>
 
-      <DataTable columns={columns} data={data} search={'name'} />
+      <DataTable columns={columns} data={tableData} search={'name'} />
     </div>
   );
 }

@@ -65,8 +65,15 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
 
   const t = useCallback(
     (path: string): string => {
-      const pair = getT(path);
-      return locale === "ar" ? pair.ar : pair.en;
+      try {
+        const pair = getT(path);
+        if (pair && typeof pair.ar === "string" && typeof pair.en === "string") {
+          return locale === "ar" ? pair.ar : pair.en;
+        }
+      } catch (_) {
+        // ignore
+      }
+      return typeof path === "string" ? path : "";
     },
     [locale]
   );
@@ -86,11 +93,15 @@ export function useLanguage(): LanguageContextValue {
   const ctx = React.useContext(LanguageContext);
   if (!ctx) {
     return {
-      locale: "en",
+      locale: "en" as const,
       setLocale: () => {},
       t: (path: string) => {
-        const pair = getT(path);
-        return pair.en;
+        try {
+          const pair = getT(path);
+          return pair?.en ?? path ?? "";
+        } catch {
+          return typeof path === "string" ? path : "";
+        }
       },
       direction: "ltr" as const,
       lang: "en" as const,

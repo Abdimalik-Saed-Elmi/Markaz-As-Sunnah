@@ -27,26 +27,31 @@ export default function FinanceDashboard() {
     staleTime: 0,
   });
 
-  const { data: donationsReport, isLoading: reportLoading } = useQuery({
+  const { data: donationsReport } = useQuery({
     queryKey: ["donations-report", from, to],
     queryFn: async () => {
       const params = new URLSearchParams();
       if (from) params.set("from", from);
       if (to) params.set("to", to);
       const res = await axios.get(`${API}/admin/reports/donations?${params}`);
-      return res.data?.data ?? null;
+      if (!res.data?.success && res.status >= 400) return null;
+      return res.data?.data ?? res.data ?? null;
     },
     staleTime: 60 * 1000,
   });
 
-  const totalDonations = financeSummary?.totalDonations ?? 0;
-  const totalExpenses = financeSummary?.totalExpenses ?? 0;
-  const balance = financeSummary?.balance ?? totalDonations - totalExpenses;
-  const donationCount = financeSummary?.donationCount ?? donationsReport?.summary?.donationCount ?? 0;
-  const expenseCount = financeSummary?.expenseCount ?? 0;
-  const totalAllocated = donationsReport?.summary?.totalAllocated ?? 0;
+  const totalDonations = Number(financeSummary?.totalDonations ?? 0);
+  const totalExpenses = Number(financeSummary?.totalExpenses ?? 0);
+  const balance = Number(financeSummary?.balance ?? totalDonations - totalExpenses);
+  const donationCount = Number(financeSummary?.donationCount ?? donationsReport?.summary?.donationCount ?? 0);
+  const expenseCount = Number(financeSummary?.expenseCount ?? 0);
+  const totalAllocated = Number(
+    financeSummary?.totalAllocated ??
+    donationsReport?.summary?.totalAllocated ??
+    0
+  );
   const byUnit = (donationsReport?.byUnit ?? []) as { unitId: string; unitName: string; unitType: string; total: number }[];
-  const cardsLoading = summaryLoading || reportLoading;
+  const cardsLoading = summaryLoading;
 
   return (
     <div className="max-w-7xl mx-auto space-y-8">
@@ -145,7 +150,7 @@ export default function FinanceDashboard() {
           </CardHeader>
           <CardContent className="pb-5">
             <div className="text-2xl font-bold text-sky-900 dark:text-sky-100">
-              {reportLoading ? "—" : `$${Number(totalAllocated).toLocaleString()}`}
+              {cardsLoading ? "—" : `$${Number(totalAllocated).toLocaleString()}`}
             </div>
             <p className="text-xs text-sky-700/80 dark:text-sky-300/80 mt-0.5">To units</p>
           </CardContent>

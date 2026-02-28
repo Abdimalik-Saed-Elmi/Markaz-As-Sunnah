@@ -205,7 +205,7 @@ export const t = {
     region: { en: "Region", ar: "المنطقة" },
     district: { en: "District", ar: "المقاطعة" },
     neighborhood: { en: "Neighborhood", ar: "الحي" },
-    clan: { en: "Clan", ar: "العشيرة" },
+    clan: { en: "Clan (Qabiil)", ar: "العشيرة (قبيلة)" },
     subClan: { en: "Sub-clan (Jufo)", ar: "العشيرة الفرعية (جوفو)" },
     lineage: { en: "Lineage (Laf)", ar: "النسب (لاف)" },
     addGuarantor: { en: "Add Guarantor", ar: "إضافة كفيل" },
@@ -358,18 +358,23 @@ export const t = {
   },
 } as const;
 
-/** Get bilingual pair by dot path, e.g. getT("common.save") */
+/** Get bilingual pair by dot path, e.g. getT("common.save"). Never throws. */
 export function getT(path: string): Bilingual {
-  const keys = path.split(".");
-  let cur: unknown = t;
-  for (const k of keys) {
-    cur = (cur as Record<string, unknown>)?.[k];
+  try {
+    if (typeof path !== "string" || !path.trim()) return { en: "", ar: "" };
+    const keys = path.trim().split(".");
+    let cur: unknown = t;
+    for (const k of keys) {
+      cur = (cur as Record<string, unknown>)?.[k];
+    }
+    const pair = cur as Bilingual | undefined;
+    if (pair && typeof pair.en === "string" && typeof pair.ar === "string") {
+      return pair;
+    }
+    return { en: path, ar: path };
+  } catch {
+    return { en: path ?? "", ar: path ?? "" };
   }
-  const pair = cur as Bilingual | undefined;
-  if (pair && typeof pair.en === "string" && typeof pair.ar === "string") {
-    return pair;
-  }
-  return { en: path, ar: path };
 }
 
 /** Format page-of for pagination: pageOf(1, 5) => "Page 1 of 5" / "صفحة 1 من 5" */

@@ -28,26 +28,32 @@ export const columns: ColumnDef<Student>[] = [
   {
     accessorKey: "firstName",
     header: () => <BilingualText {...getT("pages.student")} as="span" />,
-    cell: ({ row }) => (
+    cell: ({ row }) => {
+      const raw = row?.original;
+      if (!raw || typeof raw !== "object") return <span className="text-muted-foreground">—</span>;
+      const firstName = raw.firstName != null ? String(raw.firstName) : "";
+      const lastName = raw.lastName != null ? String(raw.lastName) : "";
+      const initials = (firstName.charAt(0) || "") + (lastName.charAt(0) || "") || "?";
+      return (
       <div className="flex items-center space-x-3">
         <Avatar className="h-9 w-9 border-2 border-blue-100">
-          {row.original.profilePicture ? (
+          {raw.profilePicture ? (
             <img 
-              src={row.original.profilePicture} 
-              alt={`${row.original.firstName} ${row.original.lastName}`} 
+              src={raw.profilePicture} 
+              alt={[firstName, lastName].filter(Boolean).join(" ") || "Student"} 
               className="h-full w-full object-cover"
             />
           ) : (
             <AvatarFallback className="bg-gradient-to-br from-blue-50 to-indigo-50 text-blue-600">
-              {row.original.firstName.charAt(0)}{row.original.lastName.charAt(0)}
+              {initials}
             </AvatarFallback>
           )}
         </Avatar>
         <div className="space-y-1">
           <div className="flex items-center space-x-2">
-            <p className="font-medium text-sm">{row.original.firstName} {row.original.lastName}</p>
+            <p className="font-medium text-sm">{[firstName, lastName].filter(Boolean).join(" ") || (raw.studentId != null ? String(raw.studentId) : "") || "—"}</p>
             <Badge variant="outline" className="text-xs font-normal bg-blue-50/50 text-blue-600 border-blue-200">
-              {row.original.studentId}
+              {raw.studentId != null ? String(raw.studentId) : "—"}
             </Badge>
           </div>
           <div className="flex items-center text-xs text-muted-foreground">
@@ -56,59 +62,80 @@ export const columns: ColumnDef<Student>[] = [
           </div>
         </div>
       </div>
-    ),
+    );
+    },
   },
   {
     accessorKey: "contact",
     header: () => <BilingualText {...getT("pages.contactInfo")} as="span" />,
-    cell: ({ row }) => (
+    cell: ({ row }) => {
+      const raw = row?.original;
+      if (!raw || typeof raw !== "object") return <span className="text-muted-foreground">—</span>;
+      return (
       <div className="space-y-2">
-        {row.original.phone && (
+        {raw.phone && (
           <div className="flex items-center text-sm group">
             <div className="p-1.5 rounded-full bg-green-50 mr-2 group-hover:bg-green-100 transition-colors">
               <Phone className="h-3.5 w-3.5 text-green-600" />
             </div>
-            <span className="text-gray-600 group-hover:text-green-600 transition-colors">{row.original.phone}</span>
+            <span className="text-gray-600 group-hover:text-green-600 transition-colors">{raw.phone}</span>
           </div>
         )}
-        {row.original.email && (
+        {raw.email && (
           <div className="flex items-center text-sm group">
             <div className="p-1.5 rounded-full bg-blue-50 mr-2 group-hover:bg-blue-100 transition-colors">
               <Mail className="h-3.5 w-3.5 text-blue-600" />
             </div>
-            <span className="text-gray-600 group-hover:text-blue-600 transition-colors">{row.original.email}</span>
+            <span className="text-gray-600 group-hover:text-blue-600 transition-colors">{raw.email}</span>
           </div>
         )}
       </div>
-    ),
+    );
+    },
   },
   {
     accessorKey: "details",
     header: () => <BilingualText {...getT("pages.studentDetails")} as="span" />,
-    cell: ({ row }) => (
-      <div className="space-y-2">
-        <div className="flex items-center">
-          <div className="p-1.5 rounded-full bg-purple-50 mr-2">
-            <User2 className="h-3.5 w-3.5 text-purple-600" />
+    cell: ({ row }) => {
+      const raw = row?.original;
+      if (!raw || typeof raw !== "object") return <span className="text-muted-foreground">—</span>;
+      const gender = raw.gender != null ? String(raw.gender) : "—";
+      const admissionDate = raw.admissionDate;
+      const dateStr =
+        admissionDate != null
+          ? (() => {
+              try {
+                const d = new Date(admissionDate as Date);
+                return Number.isNaN(d.getTime()) ? "—" : format(d, "MMM d, yyyy");
+              } catch {
+                return "—";
+              }
+            })()
+          : "—";
+      return (
+        <div className="space-y-2">
+          <div className="flex items-center">
+            <div className="p-1.5 rounded-full bg-purple-50 mr-2">
+              <User2 className="h-3.5 w-3.5 text-purple-600" />
+            </div>
+            <span className="text-sm text-gray-600">{gender}</span>
           </div>
-          <span className="text-sm text-gray-600">{row.original.gender}</span>
-        </div>
-        <div className="flex items-center">
-          <div className="p-1.5 rounded-full bg-amber-50 mr-2">
-            <CalendarDays className="h-3.5 w-3.5 text-amber-600" />
+          <div className="flex items-center">
+            <div className="p-1.5 rounded-full bg-amber-50 mr-2">
+              <CalendarDays className="h-3.5 w-3.5 text-amber-600" />
+            </div>
+            <span className="text-sm text-gray-600">{dateStr}</span>
           </div>
-          <span className="text-sm text-gray-600">
-            {format(new Date(row.original.admissionDate), "MMM d, yyyy")}
-          </span>
         </div>
-      </div>
-    ),
+      );
+    },
   },
   {
     id: "actions",
     header: () => <BilingualText {...getT("pages.actions")} as="span" />,
     cell: ({ row }) => {
-      const student = row.original;
+      const student = row?.original;
+      if (!student || typeof student !== "object") return null;
       return (
         <div className="flex items-center gap-2">
           <TooltipProvider delayDuration={100}>

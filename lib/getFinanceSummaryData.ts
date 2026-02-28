@@ -9,6 +9,7 @@ export type FinanceSummaryData = {
   balance: number;
   donationCount: number;
   expenseCount: number;
+  totalAllocated: number;
   breakdownExpensesByCategory: Record<string, number>;
   breakdownByMonth: { month: string; donations: number; expenses: number }[];
   recentTransactions: { id: string; type: "donation" | "expense"; amount: number; date: Date; sponsorId?: string; title?: string; category?: string }[];
@@ -49,7 +50,7 @@ export async function getFinanceSummaryData(
 
   const expenseWhere: Prisma.ExpenseWhereInput = { AND: expenseAnd };
 
-  const [donationAgg, expenseAgg, donations, expenses] = await Promise.all([
+  const [donationAgg, expenseAgg, donations, expenses, allocationAgg] = await Promise.all([
     prisma.donation.aggregate({
       where: donationWhere,
       _sum: { amount: true },
@@ -70,6 +71,10 @@ export async function getFinanceSummaryData(
       select: { id: true, amount: true, title: true, category: true, expenseDate: true },
       orderBy: { expenseDate: "desc" },
     }),
+    prisma.donationAllocation.aggregate({
+      where: { donation: donationWhere },
+      _sum: { amount: true },
+    }),
   ]);
 
   const totalDonations = Number(donationAgg._sum?.amount ?? 0);
@@ -77,6 +82,7 @@ export async function getFinanceSummaryData(
   const balance = totalDonations - totalExpenses;
   const donationCount = donationAgg._count?.id ?? 0;
   const expenseCount = expenseAgg._count?.id ?? 0;
+  const totalAllocated = Number(allocationAgg._sum?.amount ?? 0);
 
   const breakdownExpensesByCategory: Record<string, number> = {};
   for (const e of expenses) {
@@ -128,6 +134,7 @@ export async function getFinanceSummaryData(
     balance,
     donationCount,
     expenseCount,
+    totalAllocated,
     breakdownExpensesByCategory,
     breakdownByMonth,
     recentTransactions,

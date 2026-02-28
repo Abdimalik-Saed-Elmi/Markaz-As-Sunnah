@@ -31,6 +31,7 @@ export async function GET(request: NextRequest) {
 
     return apiJson({
       ...data,
+      totalAllocated: data.totalAllocated ?? 0,
       breakdownByMonth: groupBy === "category" ? undefined : data.breakdownByMonth,
     });
   } catch (error) {

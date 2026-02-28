@@ -14,7 +14,12 @@ import { t } from "@/lib/i18n/bilingual";
 export default function List() {
   const { data, isError, isLoading } = useQuery({
     queryKey: ["student"],
-    queryFn: () => axios.get(`${API}/admin/student`).then((res) => res.data),
+    queryFn: async () => {
+      const res = await axios.get(`${API}/admin/student`);
+      const raw = res.data;
+      const list = Array.isArray(raw) ? raw : raw?.data ?? raw?.students ?? [];
+      return Array.isArray(list) ? list : [];
+    },
     staleTime: 60 * 1000,
     retry: 3,
   });
@@ -46,7 +51,7 @@ export default function List() {
         </div>
       </div>
 
-      <DataTable columns={columns} data={data} search={'firstName'} />
+      <DataTable columns={columns} data={data ?? []} search={'firstName'} />
     </div>
   );
 }
