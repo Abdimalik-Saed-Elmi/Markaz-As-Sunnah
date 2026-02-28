@@ -21,6 +21,7 @@ const teacherBaseSchema = z
       required_error: "Hire date is required",
       invalid_type_error: "Hire date must be a valid date",
     }),
+    profileImage: z.union([z.string(), z.null()]).optional(),
   })
   .merge(addressSchema)
   .merge(clanSchema)

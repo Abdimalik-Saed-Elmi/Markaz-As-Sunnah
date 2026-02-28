@@ -61,6 +61,7 @@ const adminNav: NavigationItem[] = [
     icon: School,
     items: [
       { titleKey: "sidebar.manageTeachers", url: "/dashboard/admin/teacher" },
+      { titleKey: "sidebar.createTeacher", url: "/dashboard/admin/teacher/add" },
       { titleKey: "sidebar.createTeacherUser", url: "/dashboard/admin/teacher/user" },
     ],
   },

@@ -84,6 +84,7 @@ export const t = {
     attendanceManagement: { en: "Attendance Management", ar: "إدارة الحضور" },
     teachers: { en: "Teachers", ar: "المعلمون" },
     manageTeachers: { en: "Manage Teachers", ar: "إدارة المعلمين" },
+    createTeacher: { en: "Create Teacher", ar: "إنشاء معلم" },
     createTeacherUser: { en: "Create Teacher user", ar: "إنشاء مستخدم معلم" },
     parent: { en: "Parent", ar: "أولياء الأمور" },
     manageParents: { en: "Manage Parents", ar: "إدارة أولياء الأمور" },

@@ -1,20 +1,128 @@
-import React from 'react';
+'use client';
+
+import React, { useRef, useCallback, useState } from 'react';
+import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Button } from '@/components/ui/button';
+import TeacherIdCard from './TeacherIdCard';
+import { User, IdCard, Pencil, FileDown, Loader2 } from 'lucide-react';
 
 const orNotProvided = (v: string | null | undefined) => (v != null && v !== "" ? v : "Not provided");
 
 const TeacherProfile = ({ teacher }: { teacher: any }) => {
+    const idCardRef = useRef<HTMLDivElement>(null);
+    const [downloadingPdf, setDownloadingPdf] = useState(false);
+
+    const downloadIdCardPdf = useCallback(async () => {
+        const el = idCardRef.current;
+        if (!el) return;
+        setDownloadingPdf(true);
+        try {
+            // Brief delay so profile image and QR code are fully rendered at full resolution
+            await new Promise((r) => setTimeout(r, 400));
+            const [html2canvas, jsPDF] = await Promise.all([
+                import('html2canvas').then((m) => m.default),
+                import('jspdf').then((m) => m.default),
+            ]);
+            const canvas = await html2canvas(el, {
+                scale: 4,
+                useCORS: true,
+                allowTaint: false,
+                logging: false,
+                backgroundColor: '#1e293b',
+                imageTimeout: 8000,
+                onclone: (clonedDoc, cloneEl) => {
+                    const imgs = cloneEl.querySelectorAll('img');
+                    imgs.forEach((img) => {
+                        if (img.complete && img.naturalWidth > 0) return;
+                        (img as HTMLImageElement).style.imageRendering = 'auto';
+                    });
+                },
+            });
+            const imgData = canvas.toDataURL('image/png', 1.0);
+            const cardWidthMm = 132;
+            const cardHeightMm = 79;
+            const pdf = new (jsPDF as typeof import('jspdf').default)({
+                orientation: 'landscape',
+                unit: 'mm',
+                format: [cardWidthMm, cardHeightMm],
+            });
+            pdf.addImage(imgData, 'PNG', 0, 0, cardWidthMm, cardHeightMm);
+            const name = `${teacher.firstName}_${teacher.lastName}_ID_Card`.replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_.-]/g, '');
+            pdf.save(`${name}.pdf`);
+        } catch (e) {
+            console.error('Failed to download ID card PDF', e);
+        } finally {
+            setDownloadingPdf(false);
+        }
+    }, [teacher.firstName, teacher.lastName]);
+
     return (
-        <div className="flex flex-col md:flex-row gap-6 p-6 bg-gray-50 rounded-lg shadow-lg">
+        <div className="p-6 bg-gray-50 dark:bg-slate-900/30 rounded-lg shadow-lg">
+            <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
+                <h2 className="text-xl font-semibold text-gray-800 dark:text-slate-100">
+                    {teacher.firstName} {teacher.lastName}
+                </h2>
+                <Link href={`/dashboard/admin/teacher/edit/${teacher.id}`}>
+                    <Button variant="default" className="gap-2">
+                        <Pencil className="w-4 h-4" />
+                        Edit Profile
+                    </Button>
+                </Link>
+            </div>
+            <Tabs defaultValue="profile" className="w-full">
+                <TabsList className="mb-4 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                    <TabsTrigger value="profile" className="gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                        <User className="w-4 h-4" />
+                        Profile
+                    </TabsTrigger>
+                    <TabsTrigger value="id-card" className="gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                        <IdCard className="w-4 h-4" />
+                        ID Card
+                    </TabsTrigger>
+                </TabsList>
+
+                <TabsContent value="id-card" className="mt-0">
+                    <div className="flex flex-col items-center gap-4">
+                        <div className="flex justify-center py-8 bg-slate-100 dark:bg-slate-900/50 rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-700 min-h-[380px] items-center w-full">
+                            <div ref={idCardRef} className="inline-block">
+                                <TeacherIdCard teacher={teacher} />
+                            </div>
+                        </div>
+                        <Button
+                            onClick={downloadIdCardPdf}
+                            disabled={downloadingPdf}
+                            variant="default"
+                            className="gap-2"
+                        >
+                            {downloadingPdf ? (
+                                <>
+                                    <Loader2 className="w-4 h-4 animate-spin" />
+                                    Generating PDF...
+                                </>
+                            ) : (
+                                <>
+                                    <FileDown className="w-4 h-4" />
+                                    Download ID Card as PDF
+                                </>
+                            )}
+                        </Button>
+                    </div>
+                </TabsContent>
+
+                <TabsContent value="profile" className="mt-0">
+        <div className="flex flex-col md:flex-row gap-6">
             {/* Left Section - Teacher Profile */}
-            <div className="md:w-1/3">
-            <Card className="bg-white overflow-hidden">
+            <div className="md:w-1/3 flex flex-col gap-6">
+            <Card className="bg-white dark:bg-slate-900 overflow-hidden w-full">
                 <div className="relative h-32 bg-gradient-to-r from-blue-500 to-indigo-600">
                 <div className="absolute -bottom-16 left-1/2 transform -translate-x-1/2">
                     <img
-                    src={`https://ui-avatars.com/api/?name=${teacher.firstName}+${teacher.lastName}&background=random&size=128`}
+                    key={teacher.profilePicture ?? 'avatar'}
+                    src={teacher.profilePicture ?? `https://ui-avatars.com/api/?name=${encodeURIComponent(teacher.firstName + ' ' + teacher.lastName)}&background=random&size=128`}
                     alt="Teacher Avatar"
-                    className="w-32 h-32 rounded-full border-4 border-white shadow-lg"
+                    className="w-32 h-32 rounded-full border-4 border-white shadow-lg object-cover"
                     />
                 </div>
                 </div>
@@ -250,6 +358,9 @@ const TeacherProfile = ({ teacher }: { teacher: any }) => {
                 </CardContent>
             </Card>
             </div>
+        </div>
+                </TabsContent>
+            </Tabs>
         </div>
     );
 };

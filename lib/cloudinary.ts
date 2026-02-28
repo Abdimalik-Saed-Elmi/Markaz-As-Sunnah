@@ -15,15 +15,19 @@ cloudinary.config({
  */
 export async function uploadImage(imageBase64: string, folder: string = 'students'): Promise<any> {
   try {
-    // Validate input
-    if (!imageBase64) {
+    // Validate input - must be a non-empty string (Cloudinary expects object/buffer for payload)
+    if (imageBase64 == null || typeof imageBase64 !== "string") {
       throw new Error("No image data provided");
     }
-    
+    const trimmed = imageBase64.trim();
+    if (trimmed.length === 0) {
+      throw new Error("No image data provided");
+    }
+
     // Remove data URI prefix if present (e.g., "data:image/jpeg;base64,")
-    const base64Data = imageBase64.includes('base64')
-      ? imageBase64
-      : `data:image/jpeg;base64,${imageBase64}`;
+    const base64Data = trimmed.includes('base64')
+      ? trimmed
+      : `data:image/jpeg;base64,${trimmed}`;
 
     // Check if Cloudinary is properly configured
     if (!process.env.CLOUDINARY_CLOUD_NAME || !process.env.CLOUDINARY_API_KEY || !process.env.CLOUDINARY_API_SECRET) {

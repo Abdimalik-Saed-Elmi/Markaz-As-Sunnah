@@ -1,10 +1,14 @@
 'use client'
-import React from 'react';
+import React, { useRef, useCallback, useState } from 'react';
+import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
-import { Mail, Phone, MapPin, Calendar, GraduationCap, Users, Award, DollarSign, BookOpen, Clock, FileText } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Button } from '@/components/ui/button';
+import { Mail, Phone, MapPin, Calendar, GraduationCap, Users, Award, BookOpen, Clock, FileText, User, IdCard, FileDown, Loader2, Pencil } from 'lucide-react';
 import ProfileImageUpload from './ProfileImageUpload';
+import StudentIdCard from './StudentIdCard';
 import { BilingualText } from '@/components/ui/BilingualText';
 import { t } from '@/lib/i18n/forms';
 
@@ -12,24 +16,63 @@ const orNotProvided = (v: string | null | undefined) =>
   (v != null && v !== "" ? v : t.common.notProvided.en);
 
 const StudentProfile = ({ student }: { student: any }) => {
-    // Calculate attendance percentage (mock data)
-    // Calculate attendance percentage based on actual data
+    const idCardRef = useRef<HTMLDivElement>(null);
+    const [downloadingPdf, setDownloadingPdf] = useState(false);
+
+    const downloadIdCardPdf = useCallback(async () => {
+        const el = idCardRef.current;
+        if (!el) return;
+        setDownloadingPdf(true);
+        try {
+            await new Promise((r) => setTimeout(r, 400));
+            const [html2canvas, jsPDF] = await Promise.all([
+                import('html2canvas').then((m) => m.default),
+                import('jspdf').then((m) => m.default),
+            ]);
+            const canvas = await html2canvas(el, {
+                scale: 4,
+                useCORS: true,
+                allowTaint: false,
+                logging: false,
+                backgroundColor: '#0f1c18',
+                imageTimeout: 8000,
+                onclone: (_clonedDoc, cloneEl) => {
+                    const imgs = cloneEl.querySelectorAll('img');
+                    imgs.forEach((img) => {
+                        if (img.complete && img.naturalWidth > 0) return;
+                        (img as HTMLImageElement).style.imageRendering = 'auto';
+                    });
+                },
+            });
+            const imgData = canvas.toDataURL('image/png', 1.0);
+            const cardWidthMm = 132;
+            const cardHeightMm = 79;
+            const pdf = new (jsPDF as typeof import('jspdf').default)({
+                orientation: 'landscape',
+                unit: 'mm',
+                format: [cardWidthMm, cardHeightMm],
+            });
+            pdf.addImage(imgData, 'PNG', 0, 0, cardWidthMm, cardHeightMm);
+            const name = `${student.firstName}_${student.lastName}_Student_ID_Card`.replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_.-]/g, '');
+            pdf.save(`${name}.pdf`);
+        } catch (e) {
+            console.error('Failed to download student ID card PDF', e);
+        } finally {
+            setDownloadingPdf(false);
+        }
+    }, [student.firstName, student.lastName]);
+
     const attendancePercentage = React.useMemo(() => {
         if (!student.attendances || student.attendances.length === 0) return 0;
-        
         const presentCount = student.attendances.filter(
             (a: any) => a.status === 'PRESENT' || a.status === 'LATE'
         ).length;
-        
         return Math.round((presentCount / student.attendances.length) * 100);
     }, [student.attendances]);
-    // Calculate average grade (mock data)
     const averageGrade = 'A';
 
-    // Define state at component level for filtered attendances
     const [filteredAttendances, setFilteredAttendances] = React.useState<any[]>(student.attendances || []);
 
-    // Update filteredAttendances when student.attendances changes
     React.useEffect(() => {
         if (student.attendances) {
             setFilteredAttendances(student.attendances);
@@ -37,7 +80,60 @@ const StudentProfile = ({ student }: { student: any }) => {
     }, [student.attendances]);
 
     return (
-        <div className="flex flex-col md:flex-row gap-6 p-6 bg-gradient-to-br from-gray-50 to-blue-50 min-h-screen">
+        <div className="p-6 bg-gradient-to-br from-gray-50 to-blue-50 min-h-screen">
+            <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
+                <h2 className="text-xl font-semibold text-gray-800">
+                    {student.firstName} {student.lastName}
+                </h2>
+                <Link href={`/dashboard/admin/student/edit/${student.id}`}>
+                    <Button variant="default" className="gap-2">
+                        <Pencil className="w-4 h-4" />
+                        Edit Profile
+                    </Button>
+                </Link>
+            </div>
+            <Tabs defaultValue="profile" className="w-full">
+                <TabsList className="mb-4 bg-white/80 border border-slate-200 shadow-sm">
+                    <TabsTrigger value="profile" className="gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                        <User className="w-4 h-4" />
+                        Profile
+                    </TabsTrigger>
+                    <TabsTrigger value="id-card" className="gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                        <IdCard className="w-4 h-4" />
+                        ID Card
+                    </TabsTrigger>
+                </TabsList>
+
+                <TabsContent value="id-card" className="mt-0">
+                    <div className="flex flex-col items-center gap-4">
+                        <div className="flex justify-center py-8 bg-slate-100 rounded-xl border-2 border-dashed border-slate-200 min-h-[380px] items-center w-full">
+                            <div ref={idCardRef} className="inline-block">
+                                <StudentIdCard student={student} />
+                            </div>
+                        </div>
+                        <Button
+                            onClick={downloadIdCardPdf}
+                            disabled={downloadingPdf}
+                            variant="default"
+                            className="gap-2"
+                        >
+                            {downloadingPdf ? (
+                                <>
+                                    <Loader2 className="w-4 h-4 animate-spin" />
+                                    Generating PDF...
+                                </>
+                            ) : (
+                                <>
+                                    <FileDown className="w-4 h-4" />
+                                    Download ID Card as PDF
+                                </>
+                            )}
+                        </Button>
+                    </div>
+                </TabsContent>
+
+                <TabsContent value="profile" className="mt-0">
+        <div className="flex flex-col md:flex-row gap-6">
             {/* Left Section - Student Profile */}
             <div className="md:w-1/3 space-y-6">
                 <Card className="bg-white/80 backdrop-blur-md overflow-hidden border-0 shadow-xl hover:shadow-2xl transition-all duration-300">
@@ -576,6 +672,9 @@ const StudentProfile = ({ student }: { student: any }) => {
                     </CardContent>
                 </Card>
             </div>
+        </div>
+                </TabsContent>
+            </Tabs>
         </div>
     );
 };

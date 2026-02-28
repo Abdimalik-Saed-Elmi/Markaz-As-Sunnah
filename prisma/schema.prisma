@@ -151,6 +151,8 @@ model Teacher {
   identityDocUrl        String?
   identityDocType       String?
   otherAttachments      Json?   // [{ label: string, url: string }, ...]
+  profilePicture        String?
+  profilePictureId      String?
 }
 
 enum TeacherType {

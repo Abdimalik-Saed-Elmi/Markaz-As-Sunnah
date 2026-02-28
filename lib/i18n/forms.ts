@@ -125,6 +125,7 @@ export const t = {
     importFromExcel: { en: "Import from Excel", ar: "استيراد من Excel" },
     updateProfilePicture: { en: "Update Profile Picture", ar: "تحديث صورة الملف الشخصي" },
     addProfilePicture: { en: "Add Profile Picture", ar: "إضافة صورة الملف الشخصي" },
+    uploadPhoto: { en: "Upload Photo", ar: "رفع صورة" },
     enterFirstName: { en: "Enter first name", ar: "أدخل الاسم الأول" },
     enterLastName: { en: "Enter last name", ar: "أدخل الاسم الأخير" },
     enterAddress: { en: "Enter address", ar: "أدخل العنوان" },

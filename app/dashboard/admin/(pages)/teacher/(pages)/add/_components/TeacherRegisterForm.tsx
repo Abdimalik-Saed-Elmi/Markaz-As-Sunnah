@@ -1,7 +1,7 @@
 "use client";
 import { z } from "zod";
 import React, { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Form,
@@ -24,7 +24,7 @@ import axios from "axios";
 import { API } from "@/lib/config";
 import toast, { Toaster } from "react-hot-toast";
 import { useRouter } from "next/navigation";
-import { Loader2, Upload } from "lucide-react";
+import { Loader2, Upload, Plus } from "lucide-react";
 import { Teacher } from "@prisma/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { teacherSchema } from "@/app/validationSchema/teacherSchema";
@@ -57,6 +57,8 @@ type TeacherRegistrationExtras = {
   identityDocUrl?: string | null;
   identityDocType?: string | null;
   otherAttachments?: { label: string; url: string }[] | null;
+  profilePicture?: string | null;
+  profilePictureId?: string | null;
 };
 
 const TeacherRegisterForm = ({ teacher }: { teacher?: Teacher }) => {
@@ -94,21 +96,48 @@ const TeacherRegisterForm = ({ teacher }: { teacher?: Teacher }) => {
       identityDocUrl: source?.identityDocUrl ?? "",
       identityDocType: (source?.identityDocType ?? undefined) as z.infer<typeof teacherSchema>["identityDocType"],
       otherAttachments: Array.isArray(source?.otherAttachments) ? source.otherAttachments : [],
+      profileImage: (source?.profilePicture ?? null) as string | null,
     },
   });
 
   const onSubmit = async (values: z.infer<typeof teacherSchema>) => {
     setLoading(true);
     const payload = { ...values };
+    delete (payload as Record<string, unknown>).profileImage;
     if (payload.medicalCertificateUrl === "") payload.medicalCertificateUrl = undefined;
     if (payload.identityDocUrl === "") payload.identityDocUrl = undefined;
     if (String(payload.identityDocType ?? "").trim() === "") delete (payload as Record<string, unknown>).identityDocType;
     const others = Array.isArray(payload.otherAttachments) ? payload.otherAttachments.filter((a) => a?.label?.trim() && a?.url?.trim()) : [];
     (payload as Record<string, unknown>).otherAttachments = others.length ? others : undefined;
     try {
-      await (teacher
-        ? axios.patch(`${API}/admin/teacher/${teacher.id}`, payload)
-        : axios.post(`${API}/admin/teacher`, payload));
+      const response = teacher
+        ? await axios.patch(`${API}/admin/teacher/${teacher.id}`, payload)
+        : await axios.post(`${API}/admin/teacher`, payload);
+
+      // Upload profile picture the same way as StudentRegisterForm
+      if (values.profileImage) {
+        let teacherId: string | undefined;
+        if (teacher) {
+          teacherId = teacher.id;
+        } else {
+          const data = response?.data;
+          teacherId = Array.isArray(data) ? data[0]?.id : data?.id;
+        }
+        if (teacherId) {
+          try {
+            await axios.post(`${API}/admin/teacher/${teacherId}/upload-image`, {
+              image: values.profileImage,
+            });
+          } catch (uploadErr) {
+            console.error("Failed to upload teacher image", uploadErr);
+            toast.error(toastMessage(formT.common.error));
+          }
+        } else {
+          console.error("Failed to get teacher ID for image upload");
+          toast.error(toastMessage(formT.common.error));
+        }
+      }
+
       queryClient.invalidateQueries({ queryKey: ["teacher"] });
       router.refresh();
       toast.success(toastMessage(teacher ? formT.teacher.updateSuccess : formT.teacher.createSuccess));
@@ -183,6 +212,56 @@ const TeacherRegisterForm = ({ teacher }: { teacher?: Teacher }) => {
                     </div>
                     <BilingualText {...formT.formSections.personalInfo} as="span" />
                   </h3>
+
+                  {/* Profile Picture - matching reference design */}
+                  <Controller
+                    name="profileImage"
+                    control={form.control}
+                    render={({ field: { onChange, value } }) => (
+                      <div className="flex flex-col items-center mb-6">
+                        <p className="text-gray-700 dark:text-gray-300 font-medium mb-3">
+                          <BilingualText {...formT.fields.addProfilePicture} as="span" />
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => document.getElementById("teacher-profile-photo")?.click()}
+                          className="w-40 h-40 rounded-full overflow-hidden border-0 flex items-center justify-center bg-gradient-to-br from-blue-500 to-blue-400 shadow-inner focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+                        >
+                          {value ? (
+                            <img src={value} alt="Profile" className="w-full h-full object-cover" />
+                          ) : (
+                            <Plus className="w-14 h-14 text-white" strokeWidth={2.5} />
+                          )}
+                        </button>
+                        <input
+                          id="teacher-profile-photo"
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (!file || !file.type.startsWith("image/")) return;
+                            if (file.size > 5 * 1024 * 1024) {
+                              toast.error("Image must be under 5MB");
+                              return;
+                            }
+                            const reader = new FileReader();
+                            reader.onload = () => onChange(reader.result as string);
+                            reader.readAsDataURL(file);
+                          }}
+                        />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="mt-4 gap-2 border border-slate-200 bg-white hover:bg-slate-50 text-gray-700"
+                          onClick={() => document.getElementById("teacher-profile-photo")?.click()}
+                        >
+                          <Upload className="w-4 h-4" />
+                          <BilingualText {...formT.fields.uploadPhoto} as="span" />
+                        </Button>
+                      </div>
+                    )}
+                  />
 
                   <div className="grid gap-6 sm:grid-cols-2">
                     <FormField
