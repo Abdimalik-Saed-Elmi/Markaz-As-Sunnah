@@ -90,6 +90,19 @@ body {
   }
 }
 
+/* Hero background subtle zoom animation */
+@keyframes hero-zoom {
+  from {
+    transform: scale(1.05);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+.animate-hero-zoom {
+  animation: hero-zoom 8s ease-out forwards;
+}
+
 /* Custom scrollbar styles */
 .sidebar::-webkit-scrollbar {
   width: 1px;
