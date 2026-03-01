@@ -104,18 +104,18 @@ export default function SupportForm() {
 
         {/* Bank partner strip – builds trust */}
         <div
-          className="rounded-2xl border-2 mb-8 p-8 sm:p-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6 min-w-0"
+          className="rounded-2xl border-2 mb-8 p-6 sm:p-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6 min-w-0"
           style={{
             backgroundColor: colors.white,
             borderColor: "#0EA5E9",
             boxShadow: "0 8px 24px rgba(14, 165, 233, 0.18)",
           }}
         >
-          <div className="flex items-center gap-6 min-w-0 flex-1 sm:flex-initial">
-            <SalaamSomaliBankLogo height={80} className="flex-shrink-0" />
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 sm:gap-6 min-w-0 flex-1 sm:flex-initial w-full sm:w-auto">
+            <SalaamSomaliBankLogo height={80} blockOnMobile className="flex-shrink-0" />
             <div className="hidden sm:block w-px self-stretch min-h-14 bg-gray-200 flex-shrink-0" />
           </div>
-          <div className="flex items-center gap-3 text-base font-semibold shrink-0" style={{ color: colors.navy }}>
+          <div className="flex items-center justify-center sm:justify-end gap-3 text-base font-semibold shrink-0" style={{ color: colors.navy }}>
             <ShieldCheck className="h-6 w-6 shrink-0" style={{ color: colors.green }} />
             <span>Pay securely via Salaam Somali Bank</span>
           </div>
@@ -338,9 +338,9 @@ export default function SupportForm() {
                   </h2>
                 </div>
                 <div className="rounded-xl border-2 overflow-hidden" style={{ borderColor: "#E0F2FE", backgroundColor: "#F0F9FF" }}>
-                  <div className="p-6 sm:p-8 border-b flex flex-col sm:flex-row sm:items-center sm:justify-between flex-wrap gap-4" style={{ borderColor: "#BAE6FD", backgroundColor: "rgba(255,255,255,0.6)" }}>
-                    <SalaamSomaliBankLogo height={64} className="flex-shrink-0" />
-                    <span className="text-sm font-semibold uppercase tracking-wider" style={{ color: colors.green }}>
+                  <div className="p-4 sm:p-8 border-b flex flex-col sm:flex-row sm:items-center sm:justify-between flex-wrap gap-4" style={{ borderColor: "#BAE6FD", backgroundColor: "rgba(255,255,255,0.6)" }}>
+                    <SalaamSomaliBankLogo height={64} blockOnMobile className="flex-shrink-0" />
+                    <span className="text-sm font-semibold uppercase tracking-wider text-center sm:text-left" style={{ color: colors.green }}>
                       Enter recipient account (or keep Markaz default)
                     </span>
                   </div>

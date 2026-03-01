@@ -103,6 +103,19 @@ body {
   animation: hero-zoom 8s ease-out forwards;
 }
 
+/* Salaam logo: full-width block on mobile, fixed size on sm+ */
+.salaam-logo-block-mobile {
+  width: 100%;
+  aspect-ratio: 2.4 / 1;
+}
+@media (min-width: 640px) {
+  .salaam-logo-block-mobile {
+    width: var(--logo-w, 192px);
+    height: var(--logo-h, 80px);
+    aspect-ratio: auto;
+  }
+}
+
 /* Custom scrollbar styles */
 .sidebar::-webkit-scrollbar {
   width: 1px;
