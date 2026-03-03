@@ -13,7 +13,9 @@ import {
   ChevronRight,
   ChevronLeft,
   CreditCard,
+  FileText,
 } from "lucide-react";
+import { getResources } from "@/lib/resourcesData";
 import { useState, useEffect, useCallback } from "react";
 
 const colors = {
@@ -515,6 +517,76 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* Resources — dynamic list from data (replace with API when ready) */}
+      <section
+        id="resources"
+        className="py-16 sm:py-24 px-4"
+        style={{ backgroundColor: colors.cream }}
+      >
+        <div className="max-w-6xl mx-auto">
+          <div className="flex flex-col sm:flex-row sm:items-start gap-4 sm:gap-6 mb-12">
+            <div
+              className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0"
+              style={{ backgroundColor: `${colors.green}20` }}
+            >
+              <BookOpen className="w-6 h-6" style={{ color: colors.green }} />
+            </div>
+            <div>
+              <h2 className="text-3xl sm:text-4xl font-bold tracking-tight" style={{ color: colors.navy }}>
+                <span style={{ color: colors.green }}>Resources</span> for learning
+              </h2>
+              <p className="mt-3 text-lg" style={{ color: colors.textMuted }}>
+                Guides, articles, and recommended reading from the Markaz.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-10">
+            {getResources().map((resource) => (
+              <Link
+                key={resource.id}
+                href={resource.href}
+                className="group rounded-2xl border border-gray-200/80 bg-white p-6 shadow-sm hover:shadow-md transition-all duration-200 text-left"
+                style={{ backgroundColor: colors.white }}
+              >
+                <div
+                  className="w-12 h-12 rounded-xl flex items-center justify-center mb-4"
+                  style={{ backgroundColor: `${colors.green}18` }}
+                >
+                  <FileText className="w-6 h-6" style={{ color: colors.green }} />
+                </div>
+                <h3 className="text-lg font-semibold group-hover:opacity-90" style={{ color: colors.navy }}>
+                  {resource.title}
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed line-clamp-2" style={{ color: colors.textMuted }}>
+                  {resource.description}
+                </p>
+                <span
+                  className="inline-flex items-center gap-1 mt-3 text-sm font-medium"
+                  style={{ color: colors.green }}
+                >
+                  Read more
+                  <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+                </span>
+              </Link>
+            ))}
+          </div>
+
+          <div className="text-center">
+            <Link href="/resources">
+              <Button
+                size="lg"
+                variant="outline"
+                className="rounded-xl font-semibold border-2"
+                style={{ borderColor: colors.navy, color: colors.navy }}
+              >
+                View all resources
+              </Button>
+            </Link>
+          </div>
+        </div>
+      </section>
+
       {/* Support section — footer-style, emphasizes direct payment */}
       <section
         id="support"
@@ -597,6 +669,9 @@ export default function LandingPage() {
               </Link>
               <Link href="#about" className="font-medium hover:opacity-80 transition-opacity" style={{ color: colors.navy }}>
                 Our Mission
+              </Link>
+              <Link href="#resources" className="font-medium hover:opacity-80 transition-opacity" style={{ color: colors.navy }}>
+                Resources
               </Link>
               <Link href="#about" className="font-medium hover:opacity-80 transition-opacity" style={{ color: colors.navy }}>
                 About Us

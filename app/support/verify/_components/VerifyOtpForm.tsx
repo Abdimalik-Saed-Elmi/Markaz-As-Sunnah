@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Loader2, ShieldCheck } from "lucide-react";
 import toast from "react-hot-toast";
+import { verifyOtpSchema } from "@/app/validationSchema/verifyOtpSchema";
 
 const OTP_STORAGE_KEY = "support_otp_code";
 const OTP_LENGTH = 6;
@@ -88,6 +89,9 @@ export default function VerifyOtpForm({ lastTwoDigits = "" }: { lastTwoDigits?: 
 
   useEffect(() => {
     if (!isComplete) return;
+    const parsed = verifyOtpSchema.safeParse({ otpCode: otpString });
+    if (!parsed.success) return;
+
     const stored = typeof window !== "undefined" ? sessionStorage.getItem(OTP_STORAGE_KEY) : storedOtpRef.current;
     const codeToCheck = stored || storedOtpRef.current;
     if (!codeToCheck) return;

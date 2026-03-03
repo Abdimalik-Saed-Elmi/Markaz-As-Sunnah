@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/prisma/client";
+import { updateAcademicPeriodSchema } from "@/app/validationSchema/academicPeriodSchema";
 
 // GET: Fetch a specific academic period by ID
 export async function GET(
@@ -39,8 +40,12 @@ export async function PATCH(
     const { id } = await params;
     const body = await request.json();
 
-    // Validate request body - add proper schema validation
-    if (!body || Object.keys(body).length === 0) {
+    const validation = updateAcademicPeriodSchema.safeParse(body);
+    if (!validation.success) {
+      return NextResponse.json(validation.error.format(), { status: 400 });
+    }
+    const data = validation.data;
+    if (!data || Object.keys(data).length === 0) {
       return NextResponse.json(
         { error: "Request body is required" },
         { status: 400 }
@@ -60,15 +65,15 @@ export async function PATCH(
     }
 
     // If updating academicYear or term, check for duplicates
-    if (body.academicYear && body.term) {
+    if (data.academicYear && data.term) {
       const duplicate = await prisma.academicPeriod.findFirst({
         where: {
-          academicYear: body.academicYear,
-          term: body.term,
+          academicYear: data.academicYear,
+          term: data.term,
           id: { not: id },
         },
       });
-      
+
       if (duplicate) {
         return NextResponse.json(
           { error: "An academic period for this academic year and term already exists" },
@@ -79,11 +84,11 @@ export async function PATCH(
 
     // Prepare data for update
     const updateData = {
-      ...(body.academicYear && { academicYear: body.academicYear }),
-      ...(body.term && { term: body.term }),
-      ...(body.status && { status: body.status }),
-      ...(body.startDate && { startDate: new Date(body.startDate) }),
-      ...(body.endDate && { endDate: new Date(body.endDate) }),
+      ...(data.academicYear && { academicYear: data.academicYear }),
+      ...(data.term && { term: data.term }),
+      ...(data.status && { status: data.status }),
+      ...(data.startDate && { startDate: new Date(data.startDate) }),
+      ...(data.endDate && { endDate: new Date(data.endDate) }),
     };
 
     const updatedPeriod = await prisma.academicPeriod.update({

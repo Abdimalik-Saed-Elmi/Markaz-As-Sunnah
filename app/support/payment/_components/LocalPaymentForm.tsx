@@ -6,6 +6,7 @@ import Image from "next/image";
 import { ArrowLeft, AlertCircle, Smartphone, Loader2, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import evcPlusLogo from "./image.png";
 import {
   Dialog,
   DialogContent,
@@ -14,6 +15,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { localPaymentFormSchema } from "@/app/validationSchema/localPaymentSchema";
 
 const colors = {
   navy: "#1D3B6C",
@@ -33,7 +35,7 @@ const EVC_PREFIX = "+252 ";
 
 // Simulated API delay; replace with real EVC Plus API call when ready.
 // Future: API sends OTP to user → user confirms → API returns success.
-const PAYMENT_PROCESS_DELAY_MS = 3500;
+const PAYMENT_PROCESS_DELAY_MS = 4500;
 
 export default function LocalPaymentForm() {
   const [paymentType, setPaymentType] = useState<PaymentType>("local");
@@ -50,16 +52,23 @@ export default function LocalPaymentForm() {
   };
 
   const handleAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const v = e.target.value.replace(/[^\d.]/g, "");
+    let v = e.target.value.replace(/[^\d.]/g, "");
+    // Only one decimal point: keep first, drop rest
+    const idx = v.indexOf(".");
+    if (idx !== -1) v = v.slice(0, idx + 1) + v.slice(idx + 1).replace(/\./g, "");
+    // After a leading 0, only . is allowed before digits: 01 -> 0.1, 001 -> 0.01, 0123 -> 0.123; 00 -> 0
+    if (/^0+$/.test(v)) v = "0";
+    else if (/^0+([1-9]\d*)$/.test(v)) v = "0." + v.replace(/^0+/, "");
     setAmount(v);
   };
 
   const fullPhone = EVC_PREFIX + phoneSuffix;
-  const isValidPhone = phoneSuffix.length >= 9 && phoneSuffix.length <= 10;
-  const isValidAmount = amount !== "" && parseFloat(amount) > 0;
+  const validation = localPaymentFormSchema.safeParse({ phoneSuffix, amount });
+  const isValid = validation.success;
 
   const handlePayNow = async () => {
-    if (!isValidPhone || !isValidAmount) return;
+    const submitValidation = localPaymentFormSchema.safeParse({ phoneSuffix, amount });
+    if (!submitValidation.success) return;
     setIsSubmitting(true);
     setPaymentStatus("waiting");
     setDialogOpen(true);
@@ -173,9 +182,38 @@ export default function LocalPaymentForm() {
               ))}
             </div>
 
-            {/* EVC Plus: phone + amount + Pay now */}
+            {/* EVC Plus: logo, phone + amount + Pay now */}
             {isEVC && (
-              <div className="space-y-4">
+              <div className="space-y-5">
+                {/* EVC Plus branding – fits card, shows text clearly */}
+                <div
+                  className="rounded-xl flex items-center justify-center overflow-hidden border"
+                  style={{
+                    backgroundColor: colors.cream,
+                    borderColor: colors.border,
+                    padding: "0.875rem 1.25rem",
+                  }}
+                >
+                  <div
+                    className="overflow-hidden flex items-center justify-center"
+                    style={{ width: "100%", maxWidth: 260, height: 48 }}
+                  >
+                    <Image
+                      src={evcPlusLogo}
+                      alt="EVC Plus Service"
+                      width={520}
+                      height={96}
+                      className="object-cover object-left h-full w-full"
+                      style={{
+                        width: "200%",
+                        maxWidth: "none",
+                        objectPosition: "left center",
+                      }}
+                      priority
+                    />
+                  </div>
+                </div>
+
                 <div>
                   <label className="block text-sm font-medium mb-2" style={{ color: colors.navy }}>
                     Enter your payment number
@@ -206,19 +244,36 @@ export default function LocalPaymentForm() {
                   <label className="block text-sm font-medium mb-2" style={{ color: colors.navy }}>
                     Enter your amount (USD)
                   </label>
-                  <Input
-                    type="text"
-                    placeholder="0.00"
-                    value={amount}
-                    onChange={handleAmountChange}
-                    inputMode="decimal"
-                    style={{ borderColor: colors.border }}
-                  />
+                  <div className="flex rounded-lg border overflow-hidden" style={{ borderColor: colors.border }}>
+                    <span
+                      className="flex items-center pl-3 text-sm font-semibold shrink-0"
+                      style={{ backgroundColor: "#f1f5f9", color: colors.textMuted }}
+                    >
+                      $
+                    </span>
+                    <Input
+                      type="text"
+                      placeholder="0.00"
+                      value={amount}
+                      onChange={handleAmountChange}
+                      inputMode="decimal"
+                      className="border-0 rounded-none focus-visible:ring-0 focus-visible:ring-offset-0"
+                    />
+                  </div>
                 </div>
+
+                {!isValid && (phoneSuffix !== "" || amount !== "") && (
+                  <p
+                    className="text-sm text-center py-2 px-3 rounded-lg"
+                    style={{ backgroundColor: "rgba(29, 59, 108, 0.06)", color: colors.textMuted }}
+                  >
+                    Please enter a valid payment number (9–10 digits) and amount to continue.
+                  </p>
+                )}
 
                 <Button
                   onClick={handlePayNow}
-                  disabled={!isValidPhone || !isValidAmount || isSubmitting}
+                  disabled={!isValid || isSubmitting}
                   className="w-full py-6 text-base font-semibold hover:opacity-95"
                   style={{ backgroundColor: colors.green, color: colors.white }}
                 >
