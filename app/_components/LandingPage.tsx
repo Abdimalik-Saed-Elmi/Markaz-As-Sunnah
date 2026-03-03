@@ -12,6 +12,7 @@ import {
   Play,
   ChevronRight,
   ChevronLeft,
+  CreditCard,
 } from "lucide-react";
 import { useState, useEffect, useCallback } from "react";
 
@@ -57,6 +58,7 @@ const NAV_LINKS = [
   { label: "About Us", href: "#about" },
   { label: "Education", href: "#education" },
   { label: "Resources", href: "#resources" },
+  { label: "Support", href: "#support" },
 ];
 
 function HeroSlide({ slide, isActive }: { slide: (typeof HERO_SLIDES)[0]; isActive: boolean }) {
@@ -170,7 +172,7 @@ function HeroSection() {
           Your support sends students to school. One donation helps build education on the Book and the Sunnah for the next generation.
         </p>
         <div className="mt-12 flex flex-col sm:flex-row items-center justify-center gap-4">
-          <Link href="/support">
+          <Link href="/support/payment">
             <Button
               size="lg"
               className="text-base font-bold px-12 py-6 rounded-xl shadow-xl hover:shadow-2xl hover:opacity-95 transition-all duration-200 flex items-center gap-2"
@@ -265,7 +267,7 @@ export default function LandingPage() {
                 Sign in
               </Button>
             </Link>
-            <Link href="/support">
+            <Link href="/support/payment">
               <Button
                 className="font-semibold text-white rounded-xl shadow-md hover:shadow-lg hover:opacity-95 transition-all duration-200"
                 style={{ backgroundColor: colors.green }}
@@ -333,7 +335,7 @@ export default function LandingPage() {
           <div className="absolute right-0 top-0 bottom-6 w-12 bg-gradient-to-l from-[#F5F7FA] to-transparent pointer-events-none z-10" />
         </div>
         <div className="max-w-6xl mx-auto px-4 mt-8 text-center">
-          <Link href="/support">
+          <Link href="/support/payment">
             <Button
               size="lg"
               variant="outline"
@@ -419,7 +421,7 @@ export default function LandingPage() {
             The Quran places significant value on education, study, and research.
           </p>
           <div className="mt-8">
-            <Link href="/support">
+            <Link href="/support/payment">
               <Button
                 size="lg"
                 className="font-semibold rounded-xl shadow-md hover:shadow-lg hover:opacity-95 transition-all duration-200"
@@ -500,7 +502,7 @@ export default function LandingPage() {
           </div>
 
           <div className="text-center">
-            <Link href="/support">
+            <Link href="/support/payment">
               <Button
                 size="lg"
                 className="font-semibold rounded-xl shadow-md hover:shadow-lg hover:opacity-95 transition-all duration-200"
@@ -509,6 +511,60 @@ export default function LandingPage() {
                 Support Now
               </Button>
             </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* Support section — footer-style, emphasizes direct payment */}
+      <section
+        id="support"
+        className="relative py-16 sm:py-20 px-4 overflow-hidden"
+        style={{ backgroundColor: colors.navy }}
+      >
+        <div
+          className="absolute inset-0 opacity-[0.06] pointer-events-none"
+          style={{
+            backgroundImage: "radial-gradient(circle at 2px 2px, white 1px, transparent 0)",
+            backgroundSize: "32px 32px",
+          }}
+        />
+        <div className="relative z-10 max-w-6xl mx-auto">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-10 lg:gap-16">
+            <div className="flex-1">
+              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight" style={{ color: colors.white }}>
+                Support the Markaz
+              </h2>
+              <p className="mt-3 text-base sm:text-lg max-w-xl opacity-90" style={{ color: colors.textOnNavy }}>
+                Send your donation directly via EVC Plus. Fast, secure, and goes straight to the Markaz.
+              </p>
+            </div>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
+              <Link href="/support/payment" className="inline-flex">
+                <Button
+                  size="lg"
+                  className="w-full sm:w-auto text-base font-bold px-8 py-6 rounded-xl shadow-xl hover:shadow-2xl hover:opacity-95 transition-all duration-200 flex items-center justify-center gap-2"
+                  style={{ backgroundColor: colors.green, color: colors.white }}
+                >
+                  <CreditCard className="w-5 h-5" />
+                  Pay directly via EVC Plus
+                </Button>
+              </Link>
+            </div>
+          </div>
+          <div className="mt-10 pt-8 border-t border-white/20 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
+            <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+              <Link
+                href="/support/payment"
+                className="font-medium hover:opacity-90 transition-opacity"
+                style={{ color: colors.textOnNavy }}
+              >
+                Direct payment (EVC Plus)
+              </Link>
+            
+            </div>
+            <p className="text-xs opacity-70" style={{ color: colors.textOnNavy }}>
+              All donations support Islamic education at Markaz As-Sunnah.
+            </p>
           </div>
         </div>
       </section>
@@ -533,6 +589,12 @@ export default function LandingPage() {
               </span>
             </div>
             <div className="flex flex-wrap gap-6 text-sm">
+              <Link href="/support/payment" className="font-semibold hover:opacity-80 transition-opacity" style={{ color: colors.green }}>
+                Pay directly (EVC Plus)
+              </Link>
+              <Link href="/support" className="font-medium hover:opacity-80 transition-opacity" style={{ color: colors.navy }}>
+                Standing order
+              </Link>
               <Link href="#about" className="font-medium hover:opacity-80 transition-opacity" style={{ color: colors.navy }}>
                 Our Mission
               </Link>

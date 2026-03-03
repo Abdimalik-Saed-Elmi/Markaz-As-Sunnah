@@ -102,6 +102,20 @@ export default function SupportForm() {
           </div>
         </div>
 
+        {/* Primary: Direct payment via EVC Plus */}
+        <div className="mb-6 p-4 rounded-2xl border-2" style={{ borderColor: colors.green, backgroundColor: "rgba(46, 125, 50, 0.08)" }}>
+          <p className="text-sm font-medium mb-3" style={{ color: colors.navy }}>
+            Prefer to pay directly? Use EVC Plus for instant transfer.
+          </p>
+          <Link
+            href="/support/payment"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors hover:opacity-90"
+            style={{ backgroundColor: colors.green, color: colors.white }}
+          >
+            Pay via EVC Plus (Hormuud)
+          </Link>
+        </div>
+
         {/* Bank partner strip – builds trust */}
         <div
           className="rounded-2xl border-2 mb-8 p-6 sm:p-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6 min-w-0"
