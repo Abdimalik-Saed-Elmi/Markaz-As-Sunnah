@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowLeft, AlertCircle, Smartphone, Loader2, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, AlertCircle, Smartphone, Loader2, CheckCircle2, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import evcPlusLogo from "./image.png";
@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { localPaymentFormSchema } from "@/app/validationSchema/localPaymentSchema";
+import toast from "react-hot-toast";
 
 const colors = {
   navy: "#1D3B6C",
@@ -29,13 +30,9 @@ const colors = {
 
 type PaymentType = "local" | "online";
 type LocalProvider = "zaad" | "evc" | "sahal";
-type PaymentStatus = "waiting" | "success";
+type PaymentStatus = "waiting" | "success" | "rejected";
 
 const EVC_PREFIX = "+252 ";
-
-// Simulated API delay; replace with real EVC Plus API call when ready.
-// Future: API sends OTP to user → user confirms → API returns success.
-const PAYMENT_PROCESS_DELAY_MS = 4500;
 
 export default function LocalPaymentForm() {
   const [paymentType, setPaymentType] = useState<PaymentType>("local");
@@ -51,14 +48,23 @@ export default function LocalPaymentForm() {
     if (raw.length <= 10) setPhoneSuffix(raw);
   };
 
+  const MAX_DECIMAL_PLACES = 4;
+
   const handleAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     let v = e.target.value.replace(/[^\d.]/g, "");
     // Only one decimal point: keep first, drop rest
     const idx = v.indexOf(".");
     if (idx !== -1) v = v.slice(0, idx + 1) + v.slice(idx + 1).replace(/\./g, "");
-    // After a leading 0, only . is allowed before digits: 01 -> 0.1, 001 -> 0.01, 0123 -> 0.123; 00 -> 0
+    // After a leading 0, only . is allowed before digits: 01 -> 0.1, 001 -> 0.01
     if (/^0+$/.test(v)) v = "0";
-    else if (/^0+([1-9]\d*)$/.test(v)) v = "0." + v.replace(/^0+/, "");
+    else if (/^0+([1-9]\d*)$/.test(v)) v = "0." + v.replace(/^0+/, "").slice(0, MAX_DECIMAL_PLACES);
+    // Always cap decimal part to 4 digits (0.9999 valid, 0.12349 → 0.1234)
+    const dotIdx = v.indexOf(".");
+    if (dotIdx !== -1) {
+      const whole = v.slice(0, dotIdx);
+      const dec = v.slice(dotIdx + 1, dotIdx + 1 + MAX_DECIMAL_PLACES);
+      v = dec.length > 0 ? `${whole}.${dec}` : whole || "0";
+    }
     setAmount(v);
   };
 
@@ -72,11 +78,35 @@ export default function LocalPaymentForm() {
     setIsSubmitting(true);
     setPaymentStatus("waiting");
     setDialogOpen(true);
+    const phone = "252" + phoneSuffix;
+    const amountNum = parseFloat(amount);
     try {
-      // Placeholder: replace with real EVC Plus API when ready.
-      // Future: API initiates payment → sends OTP to user → user confirms → API returns success.
-      await new Promise((r) => setTimeout(r, PAYMENT_PROCESS_DELAY_MS));
-      setPaymentStatus("success");
+      const res = await fetch("/api/local", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone, amount: amountNum }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data?.error || "Payment failed. Please try again.");
+        setDialogOpen(false);
+        return;
+      }
+      const desc = (data?.params?.description || "").toLowerCase();
+      const code = (data?.params?.responseCode || data?.params?.resultCode || data?.params?.status || "").toLowerCase();
+      const isRejected =
+        /reject|cancel|fail|denied|declined/.test(desc) ||
+        /reject|cancel|fail|denied|declined/.test(code);
+      if (isRejected) {
+        setPaymentStatus("rejected");
+        toast.error(data?.params?.description || "Payment was rejected.");
+      } else {
+        setPaymentStatus("success");
+        toast.success(data?.params?.description || "Payment request sent. Confirm on your phone.");
+      }
+    } catch {
+      toast.error("Network error. Please try again.");
+      setDialogOpen(false);
     } finally {
       setIsSubmitting(false);
     }
@@ -88,6 +118,11 @@ export default function LocalPaymentForm() {
       setPhoneSuffix("");
       setAmount("");
     }
+  };
+
+  const handleUserRejectedOrCancelled = () => {
+    setPaymentStatus("rejected");
+    setIsSubmitting(false);
   };
 
   const isEVC = provider === "evc";
@@ -369,6 +404,43 @@ export default function LocalPaymentForm() {
                   <p className="mt-4 text-sm" style={{ color: colors.textMuted }}>
                     Confirm the payment on your phone. You may receive an OTP to complete the transaction.
                   </p>
+                  <button
+                    type="button"
+                    onClick={handleUserRejectedOrCancelled}
+                    className="mt-6 text-sm font-medium underline hover:no-underline"
+                    style={{ color: colors.textMuted }}
+                  >
+                    I cancelled or the payment was rejected on my phone
+                  </button>
+                </div>
+              </>
+            ) : paymentStatus === "rejected" ? (
+              <>
+                <div className="flex flex-col items-center text-center">
+                  <div
+                    className="w-20 h-20 rounded-full flex items-center justify-center mb-6"
+                    style={{ backgroundColor: "rgba(185, 28, 28, 0.1)" }}
+                  >
+                    <XCircle className="w-12 h-12" style={{ color: "#B91C1C" }} />
+                  </div>
+                  <DialogHeader>
+                    <DialogTitle className="text-xl font-bold" style={{ color: "#B91C1C" }}>
+                      Payment was not successfully sent
+                    </DialogTitle>
+                    <DialogDescription className="mt-2 text-base" style={{ color: colors.textMuted }}>
+                      The payment to <strong>{fullPhone}</strong> for <strong>${amount} USD</strong> was cancelled or
+                      rejected. No amount was deducted. You can try again when you are ready.
+                    </DialogDescription>
+                  </DialogHeader>
+                </div>
+                <div className="mt-8 flex justify-center">
+                  <Button
+                    onClick={handleCloseDialog}
+                    className="px-8 py-6 text-base font-semibold rounded-xl"
+                    style={{ backgroundColor: colors.navy, color: colors.white }}
+                  >
+                    Close
+                  </Button>
                 </div>
               </>
             ) : (
