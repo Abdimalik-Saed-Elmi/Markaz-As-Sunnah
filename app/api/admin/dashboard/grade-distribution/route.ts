@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/prisma/client";
 import { getServerSession } from "next-auth";
 import AuthOptions from "@/app/api/auth/[...nextauth]/AuthOptions";
-import { getBranchIdFromSession, requireBranchIdForRole } from "@/lib/apiHelpers";
+import { getEffectiveBranchId, requireBranchIdForRole } from "@/lib/apiHelpers";
+import type { SessionWithBranch } from "@/lib/branchContext";
 
 export async function GET(request: NextRequest) {
   try {
@@ -11,13 +12,14 @@ export async function GET(request: NextRequest) {
     const forbidden = requireBranchIdForRole(session);
     if (forbidden) return forbidden;
 
-    const branchId = getBranchIdFromSession(session);
+    const scopeAll = request.nextUrl.searchParams.get("scope") === "all";
+    const branchId = scopeAll ? null : getEffectiveBranchId(request, session as SessionWithBranch);
 
     const activePeriod = await prisma.academicPeriod.findFirst({
       where: { status: "ACTIVE" },
     });
     if (!activePeriod)
-      return NextResponse.json({ distribution: [], message: "No active academic period" }, { status: 200 });
+      return NextResponse.json([], { status: 200 });
 
     const gradeDistribution = await prisma.grade.findMany({
       where: { ...(branchId && { branchId }) },

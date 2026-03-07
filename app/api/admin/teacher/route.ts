@@ -3,7 +3,8 @@ import prisma from "@/prisma/client";
 import { teacherSchema } from "@/app/validationSchema/teacherSchema";
 import { getServerSession } from "next-auth";
 import AuthOptions from "@/app/api/auth/[...nextauth]/AuthOptions";
-import { parseJsonBody, handlePrismaError, hasPayload, getBranchIdFromSession, requireBranchIdForRole, apiJson } from "@/lib/apiHelpers";
+import { parseJsonBody, handlePrismaError, hasPayload, getEffectiveBranchId, apiJson } from "@/lib/apiHelpers";
+import type { SessionWithBranch } from "@/lib/branchContext";
 
 // POST: Create a new teacher
 export async function POST(request: NextRequest) {
@@ -19,6 +20,7 @@ export async function POST(request: NextRequest) {
     if (!validation.success) return NextResponse.json(validation.error.format(), { status: 400 });
 
     const data = validation.data;
+    const branchId = getEffectiveBranchId(request, session as SessionWithBranch) ?? undefined;
     const teacher = await prisma.teacher.create({
       data: {
         firstName: data.firstName,
@@ -46,6 +48,7 @@ export async function POST(request: NextRequest) {
         identityDocUrl: data.identityDocUrl ?? null,
         identityDocType: data.identityDocType ?? null,
         otherAttachments: Array.isArray(data.otherAttachments) ? data.otherAttachments : null,
+        ...(branchId && { branchId }),
       },
     });
 
@@ -61,15 +64,13 @@ export async function POST(request: NextRequest) {
   }
 }
 
-// GET: Fetch teachers with optional pagination (?page=1&limit=20) and branch scope
+// GET: Fetch teachers with optional pagination (?page=1&limit=20) and branch scope (session or active-institution cookie)
 export async function GET(request: NextRequest) {
   try {
     const session = await getServerSession(AuthOptions);
     if (!session?.user?.id) return NextResponse.json({ success: false, message: "Unauthorized" }, { status: 401 });
-    const forbidden = requireBranchIdForRole(session);
-    if (forbidden) return forbidden;
 
-    const branchId = getBranchIdFromSession(session);
+    const branchId = getEffectiveBranchId(request, session as SessionWithBranch);
     const where = { ...(branchId && { branchId }) };
     const { searchParams } = new URL(request.url);
     const pageParam = searchParams.get("page");

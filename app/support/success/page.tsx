@@ -29,7 +29,7 @@ export default function SupportSuccessPage() {
           </Link>
         </div>
         <div className="flex justify-center mt-8">
-          <Image src="/logo.png" alt="Markaz As-Sunnah" width={40} height={40} className="rounded-lg opacity-80" />
+          <Image src="/logo.jpeg" alt="RIDWAN FOUNDATION" width={40} height={40} className="rounded-lg opacity-80" />
         </div>
       </div>
     </div>

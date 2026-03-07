@@ -3,7 +3,10 @@ import { withAuth, NextRequestWithAuth } from "next-auth/middleware";
 import { getDashboardForRole } from "@/lib/dashboardRoutes";
 import { isPathAllowedForRole } from "@/lib/middlewareAuth";
 
-type User = { role: string };
+type User = { role: string; branchId?: string };
+
+const INSTITUTION_SLUG_PATTERN = /^\/dashboard\/admin\/(al-mehrah|markaz-as-sunnah|al-ixsaan)(\/|$)/;
+const ACTIVE_BRANCH_COOKIE = "activeBranchId";
 
 export default withAuth(
   function middleware(request: NextRequestWithAuth) {
@@ -12,7 +15,6 @@ export default withAuth(
 
     if (pathname === "/") return NextResponse.next();
 
-    // Not authenticated: redirect to login (avoid protecting /auth/* to prevent loops)
     if (!token) {
       if (!pathname.startsWith("/auth/")) {
         return NextResponse.redirect(new URL("/auth/sign-in", request.url));
@@ -22,16 +24,12 @@ export default withAuth(
 
     const userRole = (token.user as User)?.role;
 
-    // Authenticated on auth page: redirect to role dashboard (no loop; we leave /auth)
     if (pathname.startsWith("/auth/")) {
       const dashboard = getDashboardForRole(userRole);
       return NextResponse.redirect(new URL(dashboard, request.url));
     }
 
-    // Dashboard route: redirect to canonical dashboard first, then 403 on role mismatch
     if (pathname.startsWith("/dashboard/")) {
-      const dashboard = getDashboardForRole(userRole);
-      // Redirect to canonical dashboard to avoid wrong-area access
       if (userRole === "teacher" && !pathname.startsWith("/dashboard/teacher")) {
         return NextResponse.redirect(new URL("/dashboard/teacher", request.url));
       }
@@ -47,11 +45,9 @@ export default withAuth(
       if (userRole === "sponsor" && !pathname.startsWith("/dashboard/admin") && !pathname.startsWith("/dashboard/sponsor")) {
         return NextResponse.redirect(new URL("/dashboard/admin", request.url));
       }
-      // Admin: redirect /deleted to dashboard home
       if (["admin", "GLOBAL_SUPER_ADMIN", "BRANCH_SUPER_ADMIN", "BRANCH_ADMIN", "branchAdmin"].includes(userRole) && pathname.includes("/deleted")) {
         return NextResponse.redirect(new URL("/dashboard/admin", request.url));
       }
-      // Role mismatch: path not allowed for this role → 403 (not 404)
       if (!isPathAllowedForRole(pathname, userRole)) {
         return NextResponse.redirect(new URL("/forbidden", request.url));
       }

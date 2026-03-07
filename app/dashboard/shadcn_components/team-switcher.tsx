@@ -14,15 +14,21 @@ import Image from "next/image"
 
 export function TeamSwitcher({
   teams,
+  currentInstitutionName,
+  currentInstitutionPlan,
 }: {
   teams: {
     name: string
     logo: React.ElementType
     plan: string
   }[]
+  currentInstitutionName?: string
+  currentInstitutionPlan?: string
 }) {
   const { isMobile } = useSidebar()
   const [activeTeam, setActiveTeam] = React.useState(teams[0])
+  const displayName = currentInstitutionName ?? activeTeam.name
+  const displayPlan = currentInstitutionPlan ?? activeTeam.plan
 
   const handleTeamClick = (team: { name: string; logo: React.ElementType; plan: string }) => {
     setActiveTeam(team)
@@ -30,14 +36,16 @@ export function TeamSwitcher({
 
   return (
     <>
-      <div className="flex justify-center  py-2">
+      {/* Main logo – do not change */}
+      <div className="w-full px-2 py-3 flex items-center justify-center rounded-lg border border-sidebar-border min-h-[56px]">
         <Image
-          src="/logo.png"
-          alt="School Management System Logo"
-          height={100}
-          width={100}
-          className="object-contain transition-transform hover:scale-105"
+          src="/logo.jpeg"
+          alt="Ridwan Foundation - School Management"
+          width={220}
+          height={56}
+          className="object-contain w-full h-auto max-h-14"
           priority
+          sizes="220px"
         />
       </div>
       <SidebarMenu>
@@ -53,9 +61,9 @@ export function TeamSwitcher({
               </div>
               <div className="grid flex-1 text-start text-sm leading-tight">
                 <span className="truncate font-semibold">
-                  {activeTeam.name}
+                  {displayName}
                 </span>
-                <span className="truncate text-xs text-muted-foreground">{activeTeam.plan}</span>
+                <span className="truncate text-xs text-muted-foreground">{displayPlan}</span>
               </div>
               <ChevronsUpDown className="ms-auto" />
             </SidebarMenuButton>

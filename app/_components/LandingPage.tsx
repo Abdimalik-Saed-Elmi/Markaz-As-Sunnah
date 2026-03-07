@@ -50,7 +50,7 @@ const STUDENT_MEDIA = [
   { type: "image" as const, id: 5, label: "Community" },
   { type: "video" as const, id: 6, label: "Events" },
   { type: "image" as const, id: 7, label: "Our students" },
-  { type: "image" as const, id: 8, label: "Markaz" },
+  { type: "image" as const, id: 8, label: "RIDWAN FOUNDATION" },
   { type: "video" as const, id: 9, label: "Stories" },
   { type: "image" as const, id: 10, label: "Impact" },
 ];
@@ -163,7 +163,7 @@ function HeroSection() {
       {/* Content overlay */}
       <div className="relative z-10 max-w-4xl mx-auto text-center">
         <p className="text-sm font-semibold uppercase tracking-widest mb-4" style={{ color: colors.greenBright }}>
-          Markaz As-Sunnah – مركز السنة
+          RIDWAN FOUNDATION – مركز السنة
         </p>
         <h1 className="text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-bold tracking-tight leading-tight">
           <span style={{ color: colors.textOnNavy }}>Be a </span>
@@ -232,8 +232,8 @@ export default function LandingPage() {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 flex items-center justify-between h-16">
           <Link href="/" className="flex items-center gap-3">
             <Image
-              src="/logo.png"
-              alt="Markaz As-Sunnah"
+              src="/logo.jpeg"
+              alt="RIDWAN FOUNDATION"
               width={40}
               height={40}
               className="rounded-lg"
@@ -242,7 +242,7 @@ export default function LandingPage() {
               className="text-lg font-semibold tracking-tight"
               style={{ color: colors.navy }}
             >
-              Markaz As-Sunnah
+              RIDWAN FOUNDATION
             </span>
           </Link>
 
@@ -274,7 +274,7 @@ export default function LandingPage() {
                 className="font-semibold text-white rounded-xl shadow-md hover:shadow-lg hover:opacity-95 transition-all duration-200"
                 style={{ backgroundColor: colors.green }}
               >
-                Support the Markaz
+                Support RIDWAN FOUNDATION
               </Button>
             </Link>
             <Button
@@ -362,7 +362,7 @@ export default function LandingPage() {
               Consider <span style={{ color: colors.green }}>giving</span> in the name of education
             </h2>
             <p className="mt-6 text-lg leading-relaxed" style={{ color: colors.textMuted }}>
-              The Quran and Sunnah place great value on knowledge and learning. By supporting Markaz As-Sunnah, you help provide structured Islamic and academic education, so the next generation grows upon sound understanding.
+              The Quran and Sunnah place great value on knowledge and learning. By supporting RIDWAN FOUNDATION, you help provide structured Islamic and academic education, so the next generation grows upon sound understanding.
             </p>
             <div className="mt-8">
               <Link href="/support">
@@ -536,7 +536,7 @@ export default function LandingPage() {
                 <span style={{ color: colors.green }}>Resources</span> for learning
               </h2>
               <p className="mt-3 text-lg" style={{ color: colors.textMuted }}>
-                Guides, articles, and recommended reading from the Markaz.
+                Guides, articles, and recommended reading from RIDWAN FOUNDATION.
               </p>
             </div>
           </div>
@@ -604,10 +604,10 @@ export default function LandingPage() {
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-10 lg:gap-16">
             <div className="flex-1">
               <h2 className="text-2xl sm:text-3xl font-bold tracking-tight" style={{ color: colors.white }}>
-                Support the Markaz
+                Support RIDWAN FOUNDATION
               </h2>
               <p className="mt-3 text-base sm:text-lg max-w-xl opacity-90" style={{ color: colors.textOnNavy }}>
-                Send your donation directly via EVC Plus. Fast, secure, and goes straight to the Markaz.
+                Send your donation directly via EVC Plus. Fast, secure, and goes straight to RIDWAN FOUNDATION.
               </p>
             </div>
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
@@ -635,7 +635,7 @@ export default function LandingPage() {
             
             </div>
             <p className="text-xs opacity-70" style={{ color: colors.textOnNavy }}>
-              All donations support Islamic education at Markaz As-Sunnah.
+              All donations support Islamic education at RIDWAN FOUNDATION.
             </p>
           </div>
         </div>
@@ -650,14 +650,14 @@ export default function LandingPage() {
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-8">
             <div className="flex items-center gap-3">
               <Image
-                src="/logo.png"
-                alt="Markaz As-Sunnah"
+                src="/logo.jpeg"
+                alt="RIDWAN FOUNDATION"
                 width={36}
                 height={36}
                 className="rounded-lg"
               />
               <span className="text-sm" style={{ color: colors.textMuted }}>
-                © {new Date().getFullYear()} Markaz As-Sunnah. All rights reserved.
+                © {new Date().getFullYear()} RIDWAN FOUNDATION. All rights reserved.
               </span>
             </div>
             <div className="flex flex-wrap gap-6 text-sm">

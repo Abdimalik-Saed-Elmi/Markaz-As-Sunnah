@@ -5,7 +5,8 @@ import {
 } from "@/app/validationSchema/subjectSchema";
 import { getServerSession } from "next-auth";
 import AuthOptions from "@/app/api/auth/[...nextauth]/AuthOptions";
-import { parseJsonBody, handlePrismaError, hasPayload } from "@/lib/apiHelpers";
+import { parseJsonBody, handlePrismaError, hasPayload, getEffectiveBranchId } from "@/lib/apiHelpers";
+import type { SessionWithBranch } from "@/lib/branchContext";
 
 // POST: Create a new subject
 export async function POST(request: NextRequest) {
@@ -21,11 +22,13 @@ export async function POST(request: NextRequest) {
     if (!validation.success) return NextResponse.json(validation.error.format(), { status: 400 });
 
     const { subjectName, subjectCode, curriculum } = validation.data;
+    const branchId = getEffectiveBranchId(request, session as SessionWithBranch) ?? undefined;
     const subject = await prisma.subject.create({
       data: {
         subjectName,
         subjectCode: subjectCode ?? undefined,
         curriculum: curriculum ?? undefined,
+        ...(branchId && { branchId }),
       },
     });
     if (!hasPayload(subject)) {
@@ -40,13 +43,15 @@ export async function POST(request: NextRequest) {
   }
 }
 
-// GET: Fetch all subjects
+// GET: Fetch all subjects (scoped by branch when admin has selected an institution)
 export async function GET(request: NextRequest) {
   try {
     const session = await getServerSession(AuthOptions);
     if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    const subjects = await prisma.subject.findMany({});
+    const branchId = getEffectiveBranchId(request, session as SessionWithBranch);
+    const where = branchId ? { branchId } : {};
+    const subjects = await prisma.subject.findMany({ where });
     return NextResponse.json(subjects, { status: 200 });
   } catch (error) {
     return handlePrismaError(error);

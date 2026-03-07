@@ -96,20 +96,20 @@ const SignInPage = () => {
         <div className="absolute bottom-0 left-0 right-0 h-1/3 bg-gradient-to-t from-black/10 to-transparent" />
         <div className="relative z-10 w-full flex justify-start">
           <span className="text-lg font-semibold tracking-tight" style={{ color: colors.textOnNavy }}>
-            Markaz As-Sunnah
+            RIDWAN FOUNDATION
           </span>
         </div>
         <div className="relative z-10 flex flex-col items-center justify-center flex-1 w-full">
           <Image
-            src="/logo.png"
-            alt="Markaz As-Sunnah"
+            src="/logo.jpeg"
+            alt="RIDWAN FOUNDATION"
             width={220}
             height={220}
             className="w-60 xl:w-80 h-auto max-w-[80%] drop-shadow-2xl"
             priority
           />
           <h1 className="text-2xl xl:text-3xl font-bold tracking-tight mt-8 text-center" style={{ color: colors.textOnNavy }}>
-            Markaz As-Sunnah - مركز السنة
+            RIDWAN FOUNDATION - مركز السنة
           </h1>
           <p className="text-sm mt-2 opacity-90 text-center max-w-xs" style={{ color: colors.textOnNavy }}>
             Sign in to access your dashboard
@@ -132,8 +132,8 @@ const SignInPage = () => {
             <Image
               width={140}
               height={140}
-              src="/logo.png"
-              alt="Markaz As-Sunnah"
+              src="/logo.jpeg"
+              alt="RIDWAN FOUNDATION"
               className="h-28 w-auto drop-shadow-lg"
             />
           </div>
@@ -147,7 +147,7 @@ const SignInPage = () => {
                 <Image
                   width={80}
                   height={80}
-                  src="/logo.png"
+                  src="/logo.jpeg"
                   alt="Logo"
                   className="h-20 w-auto mx-auto drop-shadow-md"
                 />

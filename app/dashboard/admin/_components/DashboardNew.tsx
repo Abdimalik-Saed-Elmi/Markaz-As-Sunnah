@@ -284,10 +284,10 @@ const DashboardImproved = () => {
     error: statsError,
     refetch: refetchStats
   } = useApiQuery<DashboardStats>(
-    ["admin-dashboard-stats"],
+    ["admin-dashboard-stats", "all"],
     async () => {
       try {
-        const response = await axios.get(`${API}/admin/dashboard/stats`);
+        const response = await axios.get(`${API}/admin/dashboard/stats?scope=all`);
         return response.data;
       } catch (error) {
         handleApiError(error as AxiosError, "dashboard stats");
@@ -321,10 +321,10 @@ const DashboardImproved = () => {
     error: examsError,
     refetch: refetchExams
   } = useApiQuery<UpcomingExam[]>(
-    ["admin-upcoming-exams"],
+    ["admin-upcoming-exams", "all"],
     async () => {
       try {
-        const response = await axios.get(`${API}/admin/dashboard/upcoming-exams`);
+        const response = await axios.get(`${API}/admin/dashboard/upcoming-exams?scope=all`);
         return response.data;
       } catch (error) {
         handleApiError(error as AxiosError, "upcoming exams");
@@ -339,10 +339,10 @@ const DashboardImproved = () => {
     error: attendanceError,
     refetch: refetchAttendance
   } = useApiQuery<WeeklyAttendance[]>(
-    ["admin-weekly-attendance"],
+    ["admin-weekly-attendance", "all"],
     async () => {
       try {
-        const response = await axios.get(`${API}/admin/dashboard/weekly-attendance`);
+        const response = await axios.get(`${API}/admin/dashboard/weekly-attendance?scope=all`);
         return response.data;
       } catch (error) {
         handleApiError(error as AxiosError, "weekly attendance");
@@ -357,10 +357,10 @@ const DashboardImproved = () => {
     error: gradeError,
     refetch: refetchGrade
   } = useApiQuery<GradeDistribution[]>(
-    ["admin-grade-distribution"],
+    ["admin-grade-distribution", "all"],
     async () => {
       try {
-        const response = await axios.get(`${API}/admin/dashboard/grade-distribution`);
+        const response = await axios.get(`${API}/admin/dashboard/grade-distribution?scope=all`);
         return response.data;
       } catch (error) {
         handleApiError(error as AxiosError, "grade distribution");
@@ -403,9 +403,14 @@ const DashboardImproved = () => {
       >
         <div className="flex items-center gap-3">
           <div className="bg-gradient-to-r from-blue-500 to-indigo-600 h-8 w-1 rounded-full"></div>
-          <h1 className="text-xl font-semibold leading-tight bg-gradient-to-r from-blue-600 to-indigo-600 text-transparent bg-clip-text tracking-tight text-start [&_.text-muted-foreground]:text-sm">
-            {t("sidebar.markazAsSunnah")}
-          </h1>
+          <div>
+            <h1 className="text-xl font-semibold leading-tight bg-gradient-to-r from-blue-600 to-indigo-600 text-transparent bg-clip-text tracking-tight text-start">
+              RIDWAN FOUNDATION
+            </h1>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              {t("dashboard.allInstitutionsCombined")}
+            </p>
+          </div>
         </div>
 
         <div className="flex items-center gap-2 sm:gap-4 w-full sm:w-auto">
@@ -727,7 +732,7 @@ const DashboardImproved = () => {
               <ChartSkeleton items={5} />
             ) : (
               <div className="space-y-1">
-                {gradeDistribution?.map((item) => (
+                {(Array.isArray(gradeDistribution) ? gradeDistribution : []).map((item) => (
                   <motion.div
                     key={item.grade}
                     initial={{ opacity: 0, y: 10 }}
@@ -746,7 +751,7 @@ const DashboardImproved = () => {
                     </div>
                   </motion.div>
                 ))}
-                {(!gradeDistribution || gradeDistribution.length === 0) && (
+                {(!Array.isArray(gradeDistribution) || gradeDistribution.length === 0) && (
                   <div className="text-center py-4 text-gray-500 text-sm">
                     {t("dashboard.noBranchDistributionData")}
                   </div>

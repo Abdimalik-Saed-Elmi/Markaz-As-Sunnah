@@ -39,6 +39,9 @@ model User {
   financier   Financier? @relation(name: "UserFinancier", fields: [financierId], references: [id])
   financierId String?    @db.ObjectId
 
+  // Institution assignment: null = global admin (sees all)
+  institution InstitutionType?
+
   // Branch: branchAdmin is locked to one branch; admin can switch
   branchId   String?   @db.ObjectId
   branch     Branch?   @relation(fields: [branchId], references: [id], onDelete: SetNull)
@@ -56,6 +59,13 @@ enum BranchType {
   QURAAN_BRANCH   // Dugsi/Quraan
   SCHOOL_BRANCH   // Masjid/School
   UNIVERSITY_BRANCH // Jaamacad
+}
+
+// Institution identity: each maps to a BranchType
+enum InstitutionType {
+  AL_MEHRAH         // School branch
+  MARKAZ_AS_SUNNAH  // Quraan branch
+  AL_IXSAAN         // University branch
 }
 
 model Branch {
@@ -126,6 +136,7 @@ model Teacher {
   hireDate         DateTime
   branchId         String?            @db.ObjectId
   branch           Branch?            @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  institutions     TeacherInstitution[]
   users            User[]             @relation(name: "UserTeacher")
   createdAt        DateTime           @default(now())
   updatedAt        DateTime           @updatedAt
@@ -160,6 +171,19 @@ enum TeacherType {
   partTime
   substitute
   specialNeeds
+}
+
+// Teachers can belong to multiple institutions
+model TeacherInstitution {
+  id          String          @id @default(auto()) @map("_id") @db.ObjectId
+  teacherId   String          @db.ObjectId
+  teacher     Teacher         @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  institution InstitutionType
+  createdAt   DateTime        @default(now())
+
+  @@unique([teacherId, institution])
+  @@index([teacherId])
+  @@index([institution])
 }
 
 // Parent Information (basic fields only; no address/clan/guarantor/attachments)

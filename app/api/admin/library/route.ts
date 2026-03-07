@@ -1,10 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/prisma/client";
 import { createLibrarySchema } from "@/app/validationSchema/librarySchema";
+import { getServerSession } from "next-auth";
+import AuthOptions from "@/app/api/auth/[...nextauth]/AuthOptions";
+import { getEffectiveBranchId } from "@/lib/apiHelpers";
+import type { SessionWithBranch } from "@/lib/branchContext";
 
-// POST: Create a new library book
+// POST: Create a new library book (scoped to active branch when set)
 export async function POST(request: NextRequest) {
   try {
+    const session = await getServerSession(AuthOptions);
+    if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
     const body = await request.json();
     const validation = createLibrarySchema.safeParse(body);
 
@@ -12,6 +19,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(validation.error.format(), { status: 400 });
     }
 
+    const branchId = getEffectiveBranchId(request, session as SessionWithBranch) ?? undefined;
     const library = await prisma.library.create({
       data: {
         title: body.title,
@@ -19,6 +27,7 @@ export async function POST(request: NextRequest) {
         isbn: body.isbn,
         quantity: body.quantity,
         category: body.category,
+        ...(branchId && { branchId }),
       },
     });
 
@@ -32,14 +41,18 @@ export async function POST(request: NextRequest) {
   }
 }
 
-// GET: Fetch all library books
+// GET: Fetch all library books (scoped by branch when admin has selected an institution)
 export async function GET(request: NextRequest) {
   try {
+    const session = await getServerSession(AuthOptions);
+    if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+    const branchId = getEffectiveBranchId(request, session as SessionWithBranch);
     const { searchParams } = new URL(request.url);
     const search = searchParams.get("search");
     const category = searchParams.get("category");
 
-    const whereClause: any = {};
+    const whereClause: any = { ...(branchId && { branchId }) };
 
     if (search) {
       whereClause.OR = [

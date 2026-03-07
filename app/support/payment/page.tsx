@@ -1,8 +1,8 @@
 import LocalPaymentForm from "./_components/LocalPaymentForm";
 
 export const metadata = {
-  title: "Local Payment | Support Markaz As-Sunnah",
-  description: "Pay via EVC Plus (Hormuud), ZAAD, or SAHAL to support Markaz As-Sunnah.",
+  title: "Local Payment | Support RIDWAN FOUNDATION",
+  description: "Pay via EVC Plus (Hormuud), ZAAD, or SAHAL to support RIDWAN FOUNDATION.",
 };
 
 export default function PaymentPage() {

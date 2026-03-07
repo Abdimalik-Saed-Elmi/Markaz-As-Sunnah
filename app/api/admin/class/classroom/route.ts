@@ -5,7 +5,8 @@ import {
 } from "@/app/validationSchema/classroomSchema";
 import { getServerSession } from "next-auth";
 import AuthOptions from "@/app/api/auth/[...nextauth]/AuthOptions";
-import { parseJsonBody, handlePrismaError, hasPayload } from "@/lib/apiHelpers";
+import { parseJsonBody, handlePrismaError, hasPayload, getEffectiveBranchId } from "@/lib/apiHelpers";
+import type { SessionWithBranch } from "@/lib/branchContext";
 
 // POST: Create a new classroom
 export async function POST(request: NextRequest) {
@@ -21,11 +22,13 @@ export async function POST(request: NextRequest) {
     if (!validation.success) return NextResponse.json(validation.error.format(), { status: 400 });
 
     const { className, gradeId, academicPeriodId } = validation.data;
+    const branchId = getEffectiveBranchId(request, session as SessionWithBranch) ?? undefined;
     const classroom = await prisma.classroom.create({
       data: {
         className,
         gradeId,
         academicPeriodId,
+        ...(branchId && { branchId }),
       },
     });
     if (!hasPayload(classroom)) {
@@ -46,13 +49,15 @@ export async function GET(request: NextRequest) {
     const session = await getServerSession(AuthOptions);
     if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
+    const branchId = getEffectiveBranchId(request, session as SessionWithBranch);
     const searchParams = request.nextUrl.searchParams;
     const gradeId = searchParams.get("gradeId");
     const academicPeriodId = searchParams.get("academicPeriodId");
 
-    const whereClause: { gradeId?: string; academicPeriodId?: string } = {};
+    const whereClause: { gradeId?: string; academicPeriodId?: string; branchId?: string } = {};
     if (gradeId) whereClause.gradeId = gradeId;
     if (academicPeriodId) whereClause.academicPeriodId = academicPeriodId;
+    if (branchId) whereClause.branchId = branchId;
 
     const classrooms = await prisma.classroom.findMany({
       where: Object.keys(whereClause).length ? whereClause : undefined,

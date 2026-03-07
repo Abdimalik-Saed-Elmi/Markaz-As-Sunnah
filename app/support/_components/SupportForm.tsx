@@ -91,10 +91,10 @@ export default function SupportForm() {
 
         {/* Markaz header */}
         <div className="flex items-center gap-4 mb-6">
-          <Image src="/logo.png" alt="Markaz As-Sunnah" width={56} height={56} className="rounded-xl" />
+          <Image src="/logo.jpeg" alt="RIDWAN FOUNDATION" width={56} height={56} className="rounded-xl" />
           <div>
             <h1 className="text-xl font-bold" style={{ color: colors.navy }}>
-              Markaz As-Sunnah
+              RIDWAN FOUNDATION
             </h1>
             <p className="text-sm mt-0.5" style={{ color: colors.textMuted }}>
               Standing Order / Support Form

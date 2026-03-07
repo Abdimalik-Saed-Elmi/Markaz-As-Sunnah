@@ -1,4 +1,7 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import { getActiveBranchId } from "@/lib/branchContext";
+import { ACTIVE_BRANCH_COOKIE } from "@/lib/branchContext";
+import type { SessionWithBranch } from "@/lib/branchContext";
 
 /**
  * Consistent API JSON format: { success, data, message? }.
@@ -23,6 +26,18 @@ const BRANCH_SCOPED_ROLES = ["BRANCH_ADMIN", "BRANCH_SUPER_ADMIN", "branchAdmin"
  */
 export function getBranchIdFromSession(session: { user?: { branchId?: string | null; role?: string } } | null): string | null {
   return session?.user?.branchId ?? null;
+}
+
+/**
+ * Get effective branch ID for admin list/create APIs: session.branchId for branch-scoped roles,
+ * or activeBranchId cookie for global admins (so institution switcher scopes data).
+ */
+export function getEffectiveBranchId(
+  request: NextRequest,
+  session: SessionWithBranch | null
+): string | null {
+  const cookieValue = request.cookies.get(ACTIVE_BRANCH_COOKIE)?.value;
+  return getActiveBranchId(session, cookieValue);
 }
 
 /**

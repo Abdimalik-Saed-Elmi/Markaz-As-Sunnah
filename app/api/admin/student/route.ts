@@ -3,6 +3,8 @@ import prisma from "@/prisma/client";
 import { createStudentSchema } from "@/app/validationSchema/studentSchema";
 import { getServerSession } from "next-auth";
 import AuthOptions from "@/app/api/auth/[...nextauth]/AuthOptions";
+import { getEffectiveBranchId } from "@/lib/apiHelpers";
+import type { SessionWithBranch } from "@/lib/branchContext";
 
 function toDate(value: any) {
   // Ensures Prisma DateTime fields get a real Date object
@@ -10,11 +12,13 @@ function toDate(value: any) {
   return isNaN(d.getTime()) ? null : d;
 }
 
-// POST: Create a new student (supports single or bulk)
+// POST: Create a new student (supports single or bulk); scoped to active branch when set
 export async function POST(request: NextRequest) {
   try {
     const session = await getServerSession(AuthOptions);
     if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+    const branchId = getEffectiveBranchId(request, session as SessionWithBranch) ?? undefined;
 
     const body = await request.json();
     const studentsData = Array.isArray(body) ? body : [body];
@@ -138,6 +142,7 @@ export async function POST(request: NextRequest) {
             identityDocUrl: studentData.identityDocUrl ?? null,
             identityDocType: studentData.identityDocType ?? null,
             otherAttachments: Array.isArray(studentData.otherAttachments) ? studentData.otherAttachments : null,
+            ...(branchId && { branchId }),
           },
         });
 
@@ -162,13 +167,19 @@ export async function POST(request: NextRequest) {
   }
 }
 
-// GET: Fetch all students
+// GET: Fetch all students (scoped by branch). Use ?branchId= when on institution page so data refreshes per institution.
 export async function GET(request: NextRequest) {
   try {
     const session = await getServerSession(AuthOptions);
     if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
+    const url = new URL(request.url);
+    const queryBranchId = url.searchParams.get("branchId") ?? undefined;
+    const branchId = queryBranchId || getEffectiveBranchId(request, session as SessionWithBranch);
+    const where = branchId ? { branchId } : {};
+
     const students = await prisma.student.findMany({
+      where,
       orderBy: { createdAt: "desc" },
       include: {
         parent: true,

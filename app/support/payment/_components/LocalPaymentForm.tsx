@@ -143,13 +143,13 @@ export default function LocalPaymentForm() {
         </div>
 
         <div className="flex items-center gap-4 mb-6">
-          <Image src="/logo.png" alt="Markaz As-Sunnah" width={56} height={56} className="rounded-xl" />
+          <Image src="/logo.jpeg" alt="RIDWAN FOUNDATION" width={56} height={56} className="rounded-xl" />
           <div>
             <h1 className="text-xl font-bold" style={{ color: colors.navy }}>
               Payments
             </h1>
             <p className="text-sm mt-0.5" style={{ color: colors.textMuted }}>
-              Support Markaz As-Sunnah
+              Support RIDWAN FOUNDATION
             </p>
           </div>
         </div>

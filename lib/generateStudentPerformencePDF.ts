@@ -42,7 +42,7 @@ export const generatePaymentReceiptPDF = (receipt: Receipts): void => {
   
   // Load company logo
   const img = new Image();
-  img.src = "/logo.png";
+  img.src = "/logo.jpeg";
 
   img.onload = function () {
     // Header section

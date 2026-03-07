@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
           invoiceId: "inv_" + Date.now(),
           amount,
           currency: "USD",
-          description: "Donation – Markaz As-Sunnah",
+          description: "Donation – RIDWAN FOUNDATION",
         },
       },
     };

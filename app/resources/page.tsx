@@ -14,8 +14,8 @@ const colors = {
 };
 
 export const metadata = {
-  title: "Resources | Markaz As-Sunnah",
-  description: "Guides, articles, and recommended reading from Markaz As-Sunnah.",
+  title: "Resources | RIDWAN FOUNDATION",
+  description: "Guides, articles, and recommended reading from RIDWAN FOUNDATION.",
 };
 
 export default function ResourcesPage() {
@@ -37,8 +37,8 @@ export default function ResourcesPage() {
 
         <div className="flex items-center gap-4 mb-10">
           <Image
-            src="/logo.png"
-            alt="Markaz As-Sunnah"
+            src="/logo.jpeg"
+            alt="RIDWAN FOUNDATION"
             width={56}
             height={56}
             className="rounded-xl"
