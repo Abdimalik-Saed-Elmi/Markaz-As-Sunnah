@@ -9,5 +9,5 @@ export default async function DashboardRootPage() {
     redirect("/auth/sign-in");
   }
   const role = (session.user as { role?: string }).role;
-  redirect(getDashboardForRole(role));
+  redirect(getDashboardForRole(role, session));
 }

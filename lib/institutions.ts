@@ -29,11 +29,37 @@ export const INSTITUTION_BRANCH_TYPE: Record<InstitutionSlug, BranchType> = {
   "al-ixsaan": BranchType.UNIVERSITY_BRANCH,
 };
 
+/** BranchType → slug (for resolving institution from branchId). */
+export const BRANCH_TYPE_TO_SLUG: Record<BranchType, InstitutionSlug> = {
+  [BranchType.SCHOOL_BRANCH]: "al-mehrah",
+  [BranchType.QURAAN_BRANCH]: "markaz-as-sunnah",
+  [BranchType.UNIVERSITY_BRANCH]: "al-ixsaan",
+};
+
+/** Resolve branchId → institution slug (for BRANCH_ADMIN redirect and sidebar). */
+export async function getInstitutionSlugForBranchId(branchId: string | null): Promise<InstitutionSlug | null> {
+  if (!branchId) return null;
+  const branch = await prisma.branch.findUnique({
+    where: { id: branchId, isActive: true },
+    select: { type: true },
+  });
+  if (!branch) return null;
+  return BRANCH_TYPE_TO_SLUG[branch.type] ?? null;
+}
+
 /** i18n label key per institution (sidebar display). */
 export const INSTITUTION_LABEL_KEYS: Record<InstitutionSlug, string> = {
   "al-mehrah": "sidebar.institutionAlMehrah",
   "markaz-as-sunnah": "sidebar.institutionMarkazAsSunnah",
   "al-ixsaan": "sidebar.institutionAlIxsaan",
+};
+
+/** Dashboard wording variant: which set of labels to use (school / dugsi / university). */
+export type InstitutionDashboardVariant = "school" | "dugsi" | "university";
+export const INSTITUTION_DASHBOARD_VARIANT: Record<InstitutionSlug, InstitutionDashboardVariant> = {
+  "al-mehrah": "dugsi",
+  "markaz-as-sunnah": "school",
+  "al-ixsaan": "university",
 };
 
 /** Resolve institution slug → branchId (cached per request via Prisma). */

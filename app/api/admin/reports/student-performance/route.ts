@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import AuthOptions from "@/app/api/auth/[...nextauth]/AuthOptions";
 import { isAdminSession } from "@/lib/auth";
+import { getEffectiveBranchId } from "@/lib/apiHelpers";
+import type { SessionWithBranch } from "@/lib/branchContext";
 import prisma from "@/prisma/client";
 
 export async function GET(request: NextRequest) {
@@ -13,6 +15,8 @@ export async function GET(request: NextRequest) {
     }
 
     const { searchParams } = new URL(request.url);
+    const branchIdParam = searchParams.get("branchId");
+    const branchId = branchIdParam || getEffectiveBranchId(request, session as SessionWithBranch);
     const search = searchParams.get("search");
     const grade = searchParams.get("grade");
     const subject = searchParams.get("subject");
@@ -21,8 +25,8 @@ export async function GET(request: NextRequest) {
     const limit = parseInt(searchParams.get("limit") || "50");
     const skip = (page - 1) * limit;
 
-    // Build where conditions for students
-    const studentWhere: any = {};
+    // Build where conditions for students (branch-scoped when in institution context)
+    const studentWhere: Record<string, unknown> = { ...(branchId && { branchId }) };
     if (search) {
       studentWhere.OR = [
         { firstName: { contains: search, mode: "insensitive" } },

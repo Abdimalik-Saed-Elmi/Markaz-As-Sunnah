@@ -3,7 +3,7 @@ import { withAuth, NextRequestWithAuth } from "next-auth/middleware";
 import { getDashboardForRole } from "@/lib/dashboardRoutes";
 import { isPathAllowedForRole } from "@/lib/middlewareAuth";
 
-type User = { role: string; branchId?: string };
+type User = { role: string; branchId?: string; institutionSlug?: string };
 
 const INSTITUTION_SLUG_PATTERN = /^\/dashboard\/admin\/(al-mehrah|markaz-as-sunnah|al-ixsaan)(\/|$)/;
 const ACTIVE_BRANCH_COOKIE = "activeBranchId";
@@ -25,11 +25,25 @@ export default withAuth(
     const userRole = (token.user as User)?.role;
 
     if (pathname.startsWith("/auth/")) {
-      const dashboard = getDashboardForRole(userRole);
+      const sessionLike = token ? { user: { role: userRole, institutionSlug: (token as User).institutionSlug } } : undefined;
+      const dashboard = getDashboardForRole(userRole, sessionLike);
       return NextResponse.redirect(new URL(dashboard, request.url));
     }
 
     if (pathname.startsWith("/dashboard/")) {
+      if (userRole === "BRANCH_ADMIN") {
+        const institutionSlug = (token as User)?.institutionSlug;
+        const match = pathname.match(INSTITUTION_SLUG_PATTERN);
+        const pathInstitution = match ? match[1] : null;
+        if (institutionSlug) {
+          if (!pathInstitution && pathname.startsWith("/dashboard/admin")) {
+            return NextResponse.redirect(new URL(`/dashboard/admin/${institutionSlug}`, request.url));
+          }
+          if (pathInstitution && pathInstitution !== institutionSlug) {
+            return NextResponse.redirect(new URL(`/dashboard/admin/${institutionSlug}`, request.url));
+          }
+        }
+      }
       if (userRole === "teacher" && !pathname.startsWith("/dashboard/teacher")) {
         return NextResponse.redirect(new URL("/dashboard/teacher", request.url));
       }

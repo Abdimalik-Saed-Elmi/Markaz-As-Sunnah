@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import AuthOptions from "@/app/api/auth/[...nextauth]/AuthOptions";
 import { isAdminSession } from "@/lib/auth";
+import { getEffectiveBranchId } from "@/lib/apiHelpers";
+import type { SessionWithBranch } from "@/lib/branchContext";
 import prisma from "@/prisma/client";
 
 export async function GET(request: NextRequest) {
@@ -13,6 +15,8 @@ export async function GET(request: NextRequest) {
     }
 
     const { searchParams } = new URL(request.url);
+    const branchIdParam = searchParams.get("branchId");
+    const branchId = branchIdParam || getEffectiveBranchId(request, session as SessionWithBranch);
     const search = searchParams.get("search");
     const exam = searchParams.get("exam");
     const subject = searchParams.get("subject");
@@ -22,23 +26,23 @@ export async function GET(request: NextRequest) {
     const limit = parseInt(searchParams.get("limit") || "50");
     const skip = (page - 1) * limit;
 
-    // Build where conditions for exams
-    const examWhere: any = {};
+    // Build where conditions for exams (branch-scoped when in institution context)
+    const examWhere: Record<string, unknown> = { ...(branchId && { branchId }) };
     if (search) {
-      examWhere.OR = [
+      (examWhere as { OR?: unknown[] }).OR = [
         { name: { contains: search, mode: "insensitive" } },
         { description: { contains: search, mode: "insensitive" } },
       ];
     }
 
     if (exam && exam !== "all") {
-      examWhere.examType = {
+      (examWhere as { examType?: { name: string } }).examType = {
         name: exam
       };
     }
 
     // Build date filter
-    let dateFilter: any = {};
+    let dateFilter: Record<string, unknown> = {};
     if (dateRange) {
       const now = new Date();
       switch (dateRange) {
@@ -66,7 +70,7 @@ export async function GET(request: NextRequest) {
     // Get exams with their results
     const exams = await prisma.exam.findMany({
       where: {
-        ...examWhere,
+        ...(examWhere as object),
         ...(dateRange !== "all" && { startDate: dateFilter }),
       },
       include: {

@@ -8,6 +8,7 @@ export const DASHBOARD_PATH_PREFIXES: Record<string, string[]> = {
   BRANCH_SUPER_ADMIN: ["/dashboard/admin"],
   BRANCH_ADMIN: ["/dashboard/admin"],
   branchAdmin: ["/dashboard/admin"],
+  hr: ["/dashboard/admin"],
   teacher: ["/dashboard/teacher"],
   student: ["/dashboard/student"],
   parent: ["/dashboard/parent"],

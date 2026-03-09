@@ -4,6 +4,7 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import prisma from "@/prisma/client";
 import { z } from "zod";
+import { getInstitutionSlugForBranchId } from "@/lib/institutions";
 
 export const AuthOptions: NextAuthOptions = {
   secret: process.env.NEXTAUTH_SECRET,
@@ -94,12 +95,17 @@ export const AuthOptions: NextAuthOptions = {
   callbacks: {
     jwt: async ({ token, user }) => {
       if (user) {
+        const u = user as { id: string; email: string; role: string; branchId?: string };
         token.user = {
-          id: user.id,
-          email: user.email,
-          role: user.role,
-          branchId: (user as { branchId?: string }).branchId,
+          id: u.id,
+          email: u.email,
+          role: u.role,
+          branchId: u.branchId,
         };
+        if (u.role === "BRANCH_ADMIN" && u.branchId) {
+          const slug = await getInstitutionSlugForBranchId(u.branchId);
+          if (slug) token.institutionSlug = slug;
+        }
       }
       return token;
     },
@@ -107,7 +113,13 @@ export const AuthOptions: NextAuthOptions = {
       if (token.user) {
         const u = token.user as { id: string; email: string; role: string; branchId?: string };
         type SessionRole = "superAdmin" | "admin" | "employee" | "finance_manager" | "student" | "parent";
-        session.user = { id: u.id, email: u.email, role: u.role as SessionRole, branchId: u.branchId };
+        session.user = {
+          id: u.id,
+          email: u.email,
+          role: u.role as SessionRole,
+          branchId: u.branchId,
+          ...(token.institutionSlug && { institutionSlug: token.institutionSlug as string }),
+        };
       }
       return session;
     },

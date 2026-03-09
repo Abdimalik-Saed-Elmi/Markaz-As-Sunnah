@@ -1,34 +1,34 @@
-import React from 'react'
-import prisma from '@/prisma/client';
-import AdminProfile from '../_components/AdminProfile';
-const adminViewId = async ({ params }: { params: Promise<{ id: string }> }) => {
+import React from "react";
+import prisma from "@/prisma/client";
+import AdminProfile from "../_components/AdminProfile";
+
+export default async function AdminProfilePage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
   const { id } = await params;
 
-  let admin;
-  try {
-    admin = await prisma.admin.findUnique({
-      where: { id: id }, 
-      include: {
-        users: true,
+  const admin = await prisma.admin.findUnique({
+    where: { id },
+    include: {
+      users: {
+        include: {
+          branch: { select: { id: true, name: true, type: true } },
+        },
       },
-    });
-  } catch (err) {
-    console.error('error', err);
-    admin == null
-  }
-  // Convert null to undefined if necessary
-  if (admin == undefined) {
+    },
+  });
+
+  if (!admin) {
     return (
-      <div>
-        not found
-      </div>
+      <div className="p-6 text-destructive">Admin not found.</div>
     );
   }
+
   return (
-    <div>
+    <div className="min-h-screen bg-muted/30">
       <AdminProfile admin={admin} />
     </div>
-  )
+  );
 }
-
-export default adminViewId

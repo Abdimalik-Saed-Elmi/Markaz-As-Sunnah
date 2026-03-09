@@ -11,8 +11,9 @@ declare module "next-auth" {
     user: {
       id: string;
       email: string;
-      role: "superAdmin" | "admin" | "employee" | "finance_manager" | "student" | "parent";
+      role: "superAdmin" | "admin" | "employee" | "finance_manager" | "student" | "parent" | "GLOBAL_SUPER_ADMIN" | "BRANCH_SUPER_ADMIN" | "BRANCH_ADMIN" | "branchAdmin" | "hr" | "financier" | "teacher" | "sponsor";
       branchId?: string | null;
+      institutionSlug?: string | null;
     };
   }
 }

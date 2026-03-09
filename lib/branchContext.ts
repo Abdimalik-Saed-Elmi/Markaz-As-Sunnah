@@ -11,7 +11,8 @@ export type SessionWithBranch = Session & {
 };
 
 const BRANCH_SCOPED_ROLES = ["BRANCH_SUPER_ADMIN", "BRANCH_ADMIN", "branchAdmin"];
-const GLOBAL_ADMIN_ROLES = ["GLOBAL_SUPER_ADMIN", "admin"];
+/** Roles that can access all institutions (branch from cookie or selection). */
+const GLOBAL_ADMIN_ROLES = ["GLOBAL_SUPER_ADMIN", "admin", "hr"];
 
 /**
  * Get the branch ID that should be used to scope data for this request.

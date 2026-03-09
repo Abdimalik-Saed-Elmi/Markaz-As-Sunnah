@@ -2,51 +2,34 @@
 import React, { useState, useCallback, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  FiUsers,
-  FiBook,
-  FiCalendar,
-  FiDollarSign,
   FiBell,
   FiSearch,
   FiMoreHorizontal,
-  FiClock,
   FiCheck,
   FiX,
   FiRefreshCw,
-  FiAlertCircle,
-  FiWifi,
   FiWifiOff,
 } from "react-icons/fi";
 import Link from "next/link";
-import { BilingualText } from "@/app/dashboard/_components/BilingualText";
-import { getT } from "@/lib/i18n/bilingual";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import {
   Book,
   GraduationCap,
   Library,
   School,
-  User2,
-  UserCheck,
   Users,
-  Pencil,
   PencilRuler,
   BookOpen,
   Calendar,
-  Award,
   DollarSign,
   BarChart4,
   ListChecks,
-  Clock,
   UserIcon,
   AlertTriangle,
-  CheckCircle,
   XCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { API } from "@/lib/config";
 import axios, { AxiosError } from "axios";
@@ -161,8 +144,9 @@ const ChartSkeleton = ({ items = 5 }: { items?: number }) => (
   </div>
 );
 
-// Error Boundary Component
-const ErrorBoundary = ({
+// Error Boundary Component (available for use when needed)
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const _ErrorBoundary = ({
   error,
   retry,
   children
@@ -238,7 +222,7 @@ const DashboardImproved = () => {
   const { t } = useLanguage();
   const [searchTerm, setSearchTerm] = useState("");
   const [isOnline, setIsOnline] = useState(true);
-  const [error, setError] = useState<ErrorState | null>(null);
+  const [, setError] = useState<ErrorState | null>(null);
   const queryClient = useQueryClient();
 
   // Network status monitoring
@@ -500,8 +484,8 @@ const DashboardImproved = () => {
               <div className="flex items-center mb-4">
                 <FiSearch className="text-blue-500 me-2" />
                 <h2 className="text-lg font-semibold text-gray-800">
-                  {t("dashboard.searchResultsFor")} "
-                  <span className="text-blue-500">{searchTerm}</span>"
+                  {t("dashboard.searchResultsFor")} &quot;
+                  <span className="text-blue-500">{searchTerm}</span>&quot;
                 </h2>
               </div>
 
@@ -828,7 +812,7 @@ const DashboardImproved = () => {
             buttonColor="hover:bg-emerald-100"
             url="/dashboard/admin/finance"
             loading={false}
-            error={undefined}
+            error={null}
           >
             <div className="text-center py-6">
               <p className="text-sm text-gray-600 mb-2">{t("dashboard.financeDescription")}</p>
@@ -948,7 +932,7 @@ const StatsCard = ({
   value: string | number;
   icon: React.ReactNode;
   bgColor?: string;
-  error?: any;
+  error?: ErrorState | Error | null;
   retry?: () => void;
 }) => {
   const { t } = useLanguage();
@@ -1003,7 +987,7 @@ const ChartCard = ({
   buttonColor: string;
   url: string;
   loading: boolean;
-  error: any;
+  error: ErrorState | Error | null;
   retry?: () => void;
   children: React.ReactNode;
 }) => {
@@ -1070,7 +1054,7 @@ const TableCard = ({
   buttonColor: string;
   url: string;
   loading: boolean;
-  error: any;
+  error: ErrorState | Error | null;
   retry?: () => void;
   children: React.ReactNode;
 }) => {

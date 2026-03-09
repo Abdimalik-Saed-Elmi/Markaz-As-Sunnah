@@ -89,11 +89,20 @@ model Branch {
   libraries   Library[]
 }
 enum UserRole {
+  // MARKAZ_AS_SUNNAH resolves
+
+
+  //almihra resolves
+
+
+
+  // University Roles
   admin
   branchAdmin
   GLOBAL_SUPER_ADMIN
   BRANCH_SUPER_ADMIN
   BRANCH_ADMIN
+  hr
   teacher
   student
   financier

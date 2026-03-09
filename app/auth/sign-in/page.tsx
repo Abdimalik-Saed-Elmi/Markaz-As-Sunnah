@@ -109,7 +109,7 @@ const SignInPage = () => {
             priority
           />
           <h1 className="text-2xl xl:text-3xl font-bold tracking-tight mt-8 text-center" style={{ color: colors.textOnNavy }}>
-            RIDWAN FOUNDATION - مركز السنة
+            RIDWAN FOUNDATION  
           </h1>
           <p className="text-sm mt-2 opacity-90 text-center max-w-xs" style={{ color: colors.textOnNavy }}>
             Sign in to access your dashboard
@@ -130,8 +130,8 @@ const SignInPage = () => {
           {/* Logo on mobile */}
           <div className="lg:hidden flex justify-center mb-8">
             <Image
-              width={140}
-              height={140}
+              width={220}
+              height={220}
               src="/logo.jpeg"
               alt="RIDWAN FOUNDATION"
               className="h-28 w-auto drop-shadow-lg"

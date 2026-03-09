@@ -10,9 +10,16 @@ import { DataTable } from "@/components/ui/dataTable";
 import { columns } from "./columns";
 
 export default function List() {
-  const { data, isError, isLoading } = useQuery({
+  const { data, isError, isLoading, error } = useQuery({
     queryKey: ["admin"],
-    queryFn: () => axios.get(`${API}/admin/users/admin`).then((res) => res.data),
+    queryFn: async () => {
+      const res = await axios.get(`${API}/admin/users/admin`);
+      const data = res.data;
+      if (!Array.isArray(data)) {
+        throw new Error(data?.error ?? "Invalid response");
+      }
+      return data;
+    },
     staleTime: 60 * 1000,
     retry: 3,
   });
@@ -22,7 +29,15 @@ export default function List() {
   }
 
   if (isError) {
-    return <div>Error loading data</div>;
+    const message =
+      error && typeof error === "object" && "message" in error
+        ? String((error as { message?: string }).message)
+        : "Error loading data";
+    return (
+      <div className="my-4 p-4 text-destructive bg-destructive/10 rounded-md">
+        {message}
+      </div>
+    );
   }
 
   return (

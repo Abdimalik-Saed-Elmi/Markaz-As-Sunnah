@@ -5,6 +5,9 @@ import {
   adminIdSchema,
   updatedAdminSchema,
 } from "@/app/validationSchema/adminSchema";
+import { getBranchIdForInstitution } from "@/lib/institutions";
+import type { InstitutionSlug } from "@/lib/institutions";
+import { SLUG_TO_INSTITUTION } from "@/lib/institutions";
 
 // PATCH: Update an existing admin
 export async function PATCH(
@@ -13,24 +16,21 @@ export async function PATCH(
 ) {
   try {
     const body = await request.json();
-    const { id } =  await params;
+    const { id } = await params;
 
-    // Validate the ID
     const idValidation = adminIdSchema.safeParse({ id });
     if (!idValidation.success) {
       return NextResponse.json(idValidation.error.format(), { status: 400 });
     }
 
-    // Validate the request body
     const validation = updatedAdminSchema.safeParse({ ...body, id });
     if (!validation.success) {
       return NextResponse.json(validation.error.format(), { status: 400 });
     }
 
-    // Check if admin exists
     const existingAdmin = await prisma.admin.findUnique({
       where: { id },
-      include: { users: true }
+      include: { users: true },
     });
 
     if (!existingAdmin) {
@@ -40,32 +40,50 @@ export async function PATCH(
       );
     }
 
-    // Start a transaction to update both admin and user
+    const { role, institutionSlug } = validation.data;
+    let branchId: string | null = null;
+    let institution: "AL_MEHRAH" | "MARKAZ_AS_SUNNAH" | "AL_IXSAAN" | null = null;
+    if (role === "BRANCH_ADMIN" && institutionSlug) {
+      branchId = await getBranchIdForInstitution(institutionSlug as InstitutionSlug);
+      if (!branchId) {
+        return NextResponse.json(
+          { error: "No active branch found for the selected institution." },
+          { status: 400 }
+        );
+      }
+      institution = SLUG_TO_INSTITUTION[institutionSlug as InstitutionSlug];
+    } else if (role !== "BRANCH_ADMIN") {
+      branchId = null;
+      institution = null;
+    }
+    // If role is BRANCH_ADMIN but no institutionSlug in payload, keep existing user assignment
+
     const result = await prisma.$transaction(async (tx) => {
-      // Update the admin with all provided fields
       const updatedAdmin = await tx.admin.update({
         where: { id },
         data: {
-          name: body.name || undefined,
-          phone: body.phone || undefined,
-          email: body.email || undefined,
+          name: body.name ?? undefined,
+          phone: body.phone ?? undefined,
+          email: body.email ?? undefined,
         },
       });
 
-      // If there's an associated user and email changed, update the user record
-      if (existingAdmin.users[0] && body.email && body.email !== existingAdmin.email) {
+      const user = existingAdmin.users[0];
+      if (user) {
+        const update: Parameters<typeof tx.user.update>[0]["data"] = {};
+        if (body.email && body.email !== existingAdmin.email) update.email = body.email;
+        if (body.password) update.password = await bcrypt.hash(body.password, 12);
+        if (role !== undefined) update.role = role;
+        if (role === "BRANCH_ADMIN" && institutionSlug != null) {
+          update.branch = branchId ? { connect: { id: branchId } } : { disconnect: true };
+          update.institution = institution;
+        } else if (role !== undefined && role !== "BRANCH_ADMIN") {
+          update.branch = { disconnect: true };
+          update.institution = null;
+        }
         await tx.user.update({
-          where: { id: existingAdmin.users[0].id },
-          data: { email: body.email }
-        });
-      }
-
-      // Update password if provided
-      if (existingAdmin.users[0] && body.password) {
-        const hashedPassword = await bcrypt.hash(body.password, 12);
-        await tx.user.update({
-          where: { id: existingAdmin.users[0].id },
-          data: { password: hashedPassword }
+          where: { id: user.id },
+          data: update,
         });
       }
 

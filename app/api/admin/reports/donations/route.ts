@@ -4,10 +4,11 @@ import prisma from "@/prisma/client";
 import { getServerSession } from "next-auth";
 import AuthOptions from "@/app/api/auth/[...nextauth]/AuthOptions";
 import { isFinanceAllowed } from "@/lib/auth";
-import { getBranchIdFromSession, requireBranchIdForRole } from "@/lib/apiHelpers";
+import { getEffectiveBranchId } from "@/lib/apiHelpers";
+import type { SessionWithBranch } from "@/lib/branchContext";
 import { startOfDay, endOfDay } from "date-fns";
 
-// GET: Donation summary by date range (ADMIN/FINANCIER, branch-scoped). Same branch logic as finance summary.
+// GET: Donation summary by date range (ADMIN/FINANCIER). Branch-scoped when in institution context (cookie or ?branchId=).
 export async function GET(request: NextRequest) {
   try {
     const session = await getServerSession(AuthOptions);
@@ -17,10 +18,10 @@ export async function GET(request: NextRequest) {
     if (!isFinanceAllowed(session)) {
       return NextResponse.json({ success: false, message: "Forbidden" }, { status: 403 });
     }
-    const forbidden = requireBranchIdForRole(session);
-    if (forbidden) return forbidden;
 
-    const branchId = getBranchIdFromSession(session);
+    const { searchParams } = new URL(request.url);
+    const branchIdParam = searchParams.get("branchId");
+    const branchId = branchIdParam || getEffectiveBranchId(request, session as SessionWithBranch);
     const { searchParams } = new URL(request.url);
     const fromRaw = searchParams.get("from")?.trim() || null;
     const toRaw = searchParams.get("to")?.trim() || null;

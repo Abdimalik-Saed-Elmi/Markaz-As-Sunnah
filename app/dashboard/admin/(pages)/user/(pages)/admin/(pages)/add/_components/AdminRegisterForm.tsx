@@ -27,43 +27,88 @@ import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { Admin } from "@prisma/client";
 import { useQueryClient } from "@tanstack/react-query";
-import { adminSchema } from "@/app/validationSchema/adminSchema";
+import { adminSchema, adminEditFormSchema } from "@/app/validationSchema/adminSchema";
+import { INSTITUTION_SLUGS, type InstitutionSlug } from "@/lib/institutions";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
+/** Role options in create/edit UI. GLOBAL_SUPER_ADMIN is seed-only and not shown. */
+const ADMIN_ROLES = [
+  { value: "admin", label: "Admin" },
+  { value: "BRANCH_ADMIN", label: "Institution Admin" },
+  { value: "hr", label: "HR" },
+] as const;
 
+type UserForForm = {
+  role?: string;
+  institution?: string;
+  branchId?: string;
+  institutionSlug?: InstitutionSlug;
+};
 
-const AdminRegisterForm = ({ admin, user }: { admin?: Admin; user?: { password?: string } }) => {
+const AdminRegisterForm = ({
+  admin,
+  user,
+}: {
+  admin?: Admin;
+  user?: UserForForm;
+}) => {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const queryClient = useQueryClient();
 
+  const isEdit = !!admin;
   const form = useForm<z.infer<typeof adminSchema>>({
-    resolver: zodResolver(adminSchema),
+    resolver: zodResolver(isEdit ? adminEditFormSchema : adminSchema),
     defaultValues: {
-      name: admin?.name || "",
-      phone: admin?.phone || "",
-      email: admin?.email || "",
+      name: admin?.name ?? "",
+      phone: admin?.phone ?? "",
+      email: admin?.email ?? "",
       password: "",
+      role: (user?.role as "admin" | "GLOBAL_SUPER_ADMIN" | "BRANCH_ADMIN" | "hr") ?? "admin",
+      institutionSlug: user?.institutionSlug ?? undefined,
     },
   });
-  
 
-  console.log('form', form.getValues())
+  const selectedRole = form.watch("role");
+  const showInstitution = selectedRole === "BRANCH_ADMIN";
 
   const onSubmit = async (values: z.infer<typeof adminSchema>) => {
-    console.log("Submitting form values:", values); // Debug log
-
     setLoading(true);
-
     try {
-      const response = admin
-        ? await axios.patch(`${API}/admin/users/admin/${admin.id}`, values)
-        : await axios.post(`${API}/admin/users/admin`, values);
+      const payload = admin
+        ? {
+            name: values.name,
+            phone: values.phone,
+            email: values.email,
+            password: values.password?.trim() ? values.password : undefined,
+            role: values.role ?? "admin",
+            institutionSlug: values.institutionSlug ?? undefined,
+          }
+        : {
+            ...values,
+            role: values.role ?? "admin",
+            institutionSlug: values.institutionSlug ?? undefined,
+          };
+      if (admin) {
+        await axios.patch(`${API}/admin/users/admin/${admin.id}`, payload);
+      } else {
+        await axios.post(`${API}/admin/users/admin`, payload);
+      }
       queryClient.invalidateQueries({ queryKey: ["admin"] });
       toast.success(admin ? "Successfully updated admin" : "Successfully registered admin");
       router.push("/dashboard/admin/user/admin");
-    } catch (error: any) {
-      console.log("error occurred", error);
-      toast.error(error.response?.data?.error || "An error occurred while processing your request");
+    } catch (error: unknown) {
+      const msg =
+        error && typeof error === "object" && "response" in error
+          ? (error as { response?: { data?: { error?: string } } }).response?.data?.error
+          : undefined;
+      toast.error(msg ?? "An error occurred while processing your request");
     } finally {
       setLoading(false);
     }
@@ -181,6 +226,71 @@ const AdminRegisterForm = ({ admin, user }: { admin?: Admin; user?: { password?:
               )}
             />
             </div>
+
+            <div className="mt-6">
+              <FormField
+                control={form.control}
+                name="role"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-gray-700 font-medium">Role</FormLabel>
+                    <Select
+                      onValueChange={field.onChange}
+                      value={field.value}
+                      defaultValue={field.value}
+                    >
+                      <FormControl>
+                        <SelectTrigger className="h-12 text-lg">
+                          <SelectValue placeholder="Select role" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {ADMIN_ROLES.map((r) => (
+                          <SelectItem key={r.value} value={r.value}>
+                            {r.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage className="text-red-500" />
+                  </FormItem>
+                )}
+              />
+            </div>
+            {showInstitution && (
+              <div className="mt-6">
+                <FormField
+                  control={form.control}
+                  name="institutionSlug"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-gray-700 font-medium">
+                        Institution {showInstitution ? "(required for Institution Admin)" : ""}
+                      </FormLabel>
+                      <Select
+                        onValueChange={field.onChange}
+                        value={field.value ?? ""}
+                        required={showInstitution}
+                      >
+                        <FormControl>
+                          <SelectTrigger className="h-12 text-lg">
+                            <SelectValue placeholder="Select institution" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {INSTITUTION_SLUGS.map((slug) => (
+                            <SelectItem key={slug} value={slug}>
+                              {slug === "al-mehrah" ? "Al-Mehrah" : slug === "markaz-as-sunnah" ? "Markaz As-Sunnah" : "Al-Ixsaan"}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage className="text-red-500" />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            )}
           </div>
 
           <div className="bg-gradient-to-br from-gray-50 to-white p-7 rounded-2xl border border-gray-100 shadow-sm transform transition-all duration-300 hover:shadow-xl hover:border-indigo-100">

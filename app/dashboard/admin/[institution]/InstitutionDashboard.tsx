@@ -11,6 +11,7 @@ import {
   BookOpen,
   Library,
   Calendar,
+  CalendarDays,
   ChevronRight,
   BarChart4,
 } from "lucide-react";
@@ -19,9 +20,9 @@ import axios from "axios";
 import { API } from "@/lib/config";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { INSTITUTION_LABEL_KEYS } from "@/lib/institutions";
-import { pathForAdminInstitution } from "@/lib/institutions";
-import type { InstitutionSlug } from "@/lib/institutions";
+import { INSTITUTION_LABEL_KEYS, INSTITUTION_DASHBOARD_VARIANT, pathForAdminInstitution } from "@/lib/institutions";
+import type { InstitutionSlug, InstitutionDashboardVariant } from "@/lib/institutions";
+import { cn } from "@/lib/utils";
 
 interface DashboardStats {
   totalStudents: number;
@@ -33,6 +34,62 @@ interface DashboardStats {
   upcomingExams: number;
 }
 
+const QUICK_LINK_KEYS = [
+  "manageStudents",
+  "manageTeachers",
+  "classrooms",
+  "academicPeriod",
+  "manageSubject",
+  "bookInventory",
+  "manageExams",
+] as const;
+
+/** Subtle visual identity per institution (same layout, different accent). */
+const VARIANT_THEME: Record<
+  InstitutionDashboardVariant,
+  {
+    headerAccent: string;
+    statIconBg: string;
+    statIconStudents: string;
+    statIconTeachers: string;
+    statIconClasses: string;
+    statIconAttendance: string;
+    quickLinkBorder: string;
+    quickLinkHover: string;
+  }
+> = {
+  school: {
+    headerAccent: "border-l-4 border-l-blue-500 bg-blue-50/30 dark:bg-blue-950/20",
+    statIconBg: "bg-blue-500/10",
+    statIconStudents: "text-blue-600 dark:text-blue-400",
+    statIconTeachers: "text-green-600 dark:text-green-400",
+    statIconClasses: "text-amber-600 dark:text-amber-400",
+    statIconAttendance: "text-violet-600 dark:text-violet-400",
+    quickLinkBorder: "border-l-4 border-l-blue-500",
+    quickLinkHover: "hover:border-blue-200 hover:bg-blue-50/50 dark:hover:bg-blue-950/30",
+  },
+  dugsi: {
+    headerAccent: "border-l-4 border-l-emerald-500 bg-emerald-50/30 dark:bg-emerald-950/20",
+    statIconBg: "bg-emerald-500/10",
+    statIconStudents: "text-emerald-600 dark:text-emerald-400",
+    statIconTeachers: "text-teal-600 dark:text-teal-400",
+    statIconClasses: "text-amber-600 dark:text-amber-400",
+    statIconAttendance: "text-violet-600 dark:text-violet-400",
+    quickLinkBorder: "border-l-4 border-l-emerald-500",
+    quickLinkHover: "hover:border-emerald-200 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/30",
+  },
+  university: {
+    headerAccent: "border-l-4 border-l-indigo-500 bg-indigo-50/30 dark:bg-indigo-950/20",
+    statIconBg: "bg-indigo-500/10",
+    statIconStudents: "text-indigo-600 dark:text-indigo-400",
+    statIconTeachers: "text-slate-600 dark:text-slate-400",
+    statIconClasses: "text-amber-600 dark:text-amber-400",
+    statIconAttendance: "text-violet-600 dark:text-violet-400",
+    quickLinkBorder: "border-l-4 border-l-indigo-500",
+    quickLinkHover: "hover:border-indigo-200 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/30",
+  },
+};
+
 export function InstitutionDashboard({
   slug,
   branchId,
@@ -43,6 +100,9 @@ export function InstitutionDashboard({
   const { t } = useLanguage();
   const titleKey = INSTITUTION_LABEL_KEYS[slug];
   const institutionName = t(titleKey);
+  const variant = INSTITUTION_DASHBOARD_VARIANT[slug];
+  const theme = VARIANT_THEME[variant];
+  const label = (key: string) => t(`institutionDashboardLabels.${variant}.${key}`);
 
   const { data: stats, isLoading } = useQuery({
     queryKey: ["institution-dashboard-stats", slug, branchId],
@@ -56,12 +116,13 @@ export function InstitutionDashboard({
   });
 
   const quickLinks = [
-    { labelKey: "sidebar.manageStudents", url: "/student", icon: GraduationCap },
-    { labelKey: "sidebar.manageTeachers", url: "/teacher", icon: Users },
-    { labelKey: "sidebar.classrooms", url: "/class/classroom", icon: School },
-    { labelKey: "sidebar.manageSubject", url: "/class/subject", icon: BookOpen },
-    { labelKey: "sidebar.bookInventory", url: "/library", icon: Library },
-    { labelKey: "sidebar.manageExams", url: "/academic/exam", icon: Calendar },
+    { labelKey: QUICK_LINK_KEYS[0], url: "/student", icon: GraduationCap },
+    { labelKey: QUICK_LINK_KEYS[1], url: "/teacher", icon: Users },
+    { labelKey: QUICK_LINK_KEYS[2], url: "/class/classroom", icon: School },
+    { labelKey: QUICK_LINK_KEYS[3], url: "/academic/period", icon: CalendarDays, descriptionKey: "dashboard.academicPeriodDescription" },
+    { labelKey: QUICK_LINK_KEYS[4], url: "/class/subject", icon: BookOpen },
+    { labelKey: QUICK_LINK_KEYS[5], url: "/library", icon: Library },
+    { labelKey: QUICK_LINK_KEYS[6], url: "/academic/exam", icon: Calendar },
   ];
 
   return (
@@ -69,28 +130,31 @@ export function InstitutionDashboard({
       <motion.header
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
-        className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
+        className={cn(
+          "flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-xl border border-border/60 p-4 sm:p-5 shadow-sm",
+          theme.headerAccent
+        )}
       >
         <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-          <div className="flex-shrink-0 flex items-center justify-center">
+          <div className="flex-shrink-0 flex items-center justify-center rounded-xl bg-background/80 p-2 border border-border/50">
             <Image
               src="/logo.png"
               alt={institutionName}
-              width={112}
-              height={112}
+              width={80}
+              height={80}
               className="object-contain"
               priority
-              sizes="112px"
+              sizes="80px"
             />
           </div>
           <div>
-            <div className="flex items-center gap-2 text-muted-foreground text-sm">
+            <div className="flex items-center gap-2 text-muted-foreground text-sm font-medium">
               <BarChart4 className="h-4 w-4" />
-              <span>{t("dashboard.institutionDashboard")}</span>
+              <span>{label("sectionTitle")}</span>
             </div>
             <h1 className="text-2xl font-bold tracking-tight mt-1">{institutionName}</h1>
             <p className="text-sm text-muted-foreground mt-0.5">
-              {t("dashboard.institutionOnlyData")}
+              {label("headerSubtitle")}
             </p>
           </div>
         </div>
@@ -111,42 +175,46 @@ export function InstitutionDashboard({
           <>
             <StatCard
               key="students"
-              label={t("dashboardStats.totalStudents")}
+              label={label("totalStudents")}
               value={stats?.totalStudents ?? 0}
-              icon={<GraduationCap className="h-5 w-5 text-blue-500" />}
+              icon={<GraduationCap className={cn("h-5 w-5", theme.statIconStudents)} />}
+              iconBg={theme.statIconBg}
             />
             <StatCard
               key="teachers"
-              label={t("dashboardStats.totalTeachers")}
+              label={label("totalTeachers")}
               value={stats?.totalTeachers ?? 0}
-              icon={<Users className="h-5 w-5 text-green-500" />}
+              icon={<Users className={cn("h-5 w-5", theme.statIconTeachers)} />}
+              iconBg={theme.statIconBg}
             />
             <StatCard
               key="classes"
-              label={t("dashboardStats.totalClasses")}
+              label={label("totalClasses")}
               value={stats?.totalClasses ?? 0}
-              icon={<School className="h-5 w-5 text-amber-500" />}
+              icon={<School className={cn("h-5 w-5", theme.statIconClasses)} />}
+              iconBg={theme.statIconBg}
             />
             <StatCard
               key="attendance"
-              label={t("dashboardStats.todaysAttendance")}
+              label={label("todaysAttendance")}
               value={`${stats?.attendanceToday ?? 0}%`}
-              icon={<Calendar className="h-5 w-5 text-purple-500" />}
+              icon={<Calendar className={cn("h-5 w-5", theme.statIconAttendance)} />}
+              iconBg={theme.statIconBg}
             />
           </>
         )}
       </div>
 
       {/* Quick links */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">{t("dashboard.quickLinks")}</CardTitle>
-          <p className="text-sm text-muted-foreground">
-            {t("dashboard.manageInstitutionSections")}
+      <Card className="overflow-hidden">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-lg font-semibold">{t("dashboard.quickLinks")}</CardTitle>
+          <p className="text-sm text-muted-foreground mt-0.5">
+            {label("quickLinksIntro")}
           </p>
         </CardHeader>
         <CardContent>
-          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {quickLinks.map((item) => {
               const Icon = item.icon;
               const url = pathForAdminInstitution(slug, item.url);
@@ -154,15 +222,25 @@ export function InstitutionDashboard({
                 <Link key={item.url} href={url}>
                   <motion.div
                     whileHover={{ scale: 1.01 }}
-                    className="flex items-center justify-between rounded-lg border p-4 hover:bg-muted/50 transition-colors"
+                    whileTap={{ scale: 0.99 }}
+                    className={cn(
+                      "flex items-center justify-between rounded-lg border border-border/80 p-4 transition-colors",
+                      theme.quickLinkBorder,
+                      theme.quickLinkHover
+                    )}
                   >
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted">
-                        <Icon className="h-5 w-5 text-muted-foreground" />
+                    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <div className="flex items-center gap-3">
+                        <div className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-lg", theme.statIconBg)}>
+                          <Icon className="h-5 w-5 text-muted-foreground" />
+                        </div>
+                        <span className="font-medium">{label(item.labelKey)}</span>
                       </div>
-                      <span className="font-medium">{t(item.labelKey)}</span>
+                      {"descriptionKey" in item && item.descriptionKey && (
+                        <p className="text-xs text-muted-foreground pl-[52px]">{t(item.descriptionKey)}</p>
+                      )}
                     </div>
-                    <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                    <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
                   </motion.div>
                 </Link>
               );
@@ -178,10 +256,12 @@ function StatCard({
   label,
   value,
   icon,
+  iconBg = "bg-muted",
 }: {
   label: string;
   value: string | number;
   icon: React.ReactNode;
+  iconBg?: string;
 }) {
   return (
     <motion.div
@@ -189,14 +269,14 @@ function StatCard({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.2 }}
     >
-      <Card>
+      <Card className="overflow-hidden">
         <CardContent className="pt-6">
-          <div className="flex items-center justify-between">
-            <div>
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
               <p className="text-sm font-medium text-muted-foreground">{label}</p>
-              <p className="text-2xl font-bold mt-1">{value}</p>
+              <p className="text-2xl font-bold mt-1 tabular-nums">{value}</p>
             </div>
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-muted">
+            <div className={cn("flex h-12 w-12 shrink-0 items-center justify-center rounded-xl", iconBg)}>
               {icon}
             </div>
           </div>
